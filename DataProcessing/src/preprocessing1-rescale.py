@@ -79,7 +79,7 @@ for name in filenameStart:
             ctImg = sitk.ReadImage(ct_file)
             labelImg = sitk.ReadImage(label_file)
             try:
-                assert ctImg.GetSize() == labelImg.GetSize(), f'CT and Label image sizes do not match for {name}-{formatted_number}'
+                assert ctImg.GetSize() == labelImg.GetSize(), f'CT and Label image sizes do not match for {name}-{formatted_number} || Sizes: {ctImg.GetSize()} vs {labelImg.GetSize()}'
                 # Step 1 - Respace CT/Label to global spacing
                 globalSpacing = [1,1,3]
                 # build reference size according to ratio between original image spacing and globalSpacing
@@ -134,6 +134,6 @@ if __name__ == "__main__":
     if 0:
         pass
     
-    # Step 3 - Crop subvolume from CT and PET
+    # Step 3 - Crop subvolume from CT and PETc
     if 0:
         pass
