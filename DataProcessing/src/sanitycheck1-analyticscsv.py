@@ -19,7 +19,7 @@ DIR_DATA = DIR_FILE.parent / 'data' # /data
 DIR_PROCESSED_INPUT  = DIR_DATA / 'processed' # /data/processed
 DIR_PROCESSED_OUTPUT  = DIR_DATA / 'sanitycheck' # /data/sanitycheck
 
-filenameStart = ['CHUM']#, 'CHUP', 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
+filenameStart = ['CHUM', 'CHUP']#, 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
 
 ctSpacings = {clinicName: [] for clinicName in filenameStart}
 
