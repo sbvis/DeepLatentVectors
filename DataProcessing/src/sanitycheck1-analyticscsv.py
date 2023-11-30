@@ -16,10 +16,10 @@ def resolve_shortcut(path):
 
 DIR_FILE = Path(__file__).parent.absolute() # /src
 DIR_DATA = DIR_FILE.parent / 'data' # /data
-DIR_PROCESSED_INPUT  =Path(resolve_shortcut(DIR_DATA / 'processed.lnk'))  # /data/processed
+DIR_PROCESSED_INPUT  =DIR_DATA / 'processed-crop'  # /data/processed
 DIR_PROCESSED_OUTPUT  = DIR_DATA / 'sanitycheck' # /data/sanitycheck
 
-filenameStart = ['CHUM', 'CHUP']#, 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
+filenameStart = ['CHUM', 'CHUP', 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
 
 ctSpacings = {clinicName: [] for clinicName in filenameStart}
 
@@ -30,7 +30,7 @@ def connected_component_analysis(label_array):
     # Initialize dictionary to store voxel counts for each component
     component_voxel_counts = {1:[], 2:[]}
 
-    for labelId in [1,2]:
+    for labelId in [1,500]:
         labeled_array, num_components = ndimage.label(label_array == labelId)
 
         # Iterate through each connected component
@@ -82,9 +82,9 @@ with open(Path(DIR_PROCESSED_OUTPUT) /"sanitycheck1.csv", 'w', newline='') as cs
             if num_str > 500:
                 continue
             
-            ct_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_CT.nii.gz"
-            pt_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_PT.nii.gz"
-            label_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_Label.nii.gz"
+            ct_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Cropped_CT.nii.gz"
+            pt_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Cropped_PT.nii.gz"
+            label_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Cropped_Label.nii.gz"
             if ct_file.exists() and pt_file.exists() and label_file.exists():
 
                 ct_image = sitk.ReadImage(ct_file)
