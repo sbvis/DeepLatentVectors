@@ -11,10 +11,10 @@ def resolve_shortcut(path):
 
 DIR_FILE = Path(__file__).parent.absolute() # /src
 DIR_DATA = DIR_FILE.parent / 'data' # /data
-DIR_PROCESSED_INPUT  = DIR_DATA / 'processed' # /data/processed
+DIR_PROCESSED_INPUT  = Path(resolve_shortcut(DIR_DATA / 'processed.lnk')) # /data/processed
 DIR_PROCESSED_OUTPUT  = DIR_DATA / 'processed-crop' # /data/sanitycheck
 
-filenameStart = ['CHUM']#, 'CHUP', 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
+filenameStart = ['CHUM', 'CHUP', 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
 
 ctSpacings = {clinicName: [] for clinicName in filenameStart}
 
@@ -64,29 +64,37 @@ for name in filenameStart:
     if not Path(DIR_PROCESSED_OUTPUT).exists():
         Path.mkdir(DIR_PROCESSED_OUTPUT, exist_ok=True)
 
-    for num_str in range(1, 2):
+    for num_str in range(1, 500):
         formatted_number = str(num_str).zfill(3)
     
         if num_str > 500:
             continue
-        
-        ct_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_CT.nii.gz"
-        pt_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_PT.nii.gz"
-        label_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_Label.nii.gz"
-        if ct_file.exists() and pt_file.exists() and label_file.exists():
+        try:
+            ct_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_CT.nii.gz"
+            pt_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_PT.nii.gz"
+            label_file = Path(DIR_PROCESSED_INPUT) / f"{name}-{formatted_number}_Rescaled_Label.nii.gz"
+            if ct_file.exists() and pt_file.exists() and label_file.exists():
 
-            ct_image = sitk.ReadImage(ct_file)
-            label_image = sitk.ReadImage(label_file)
-            pt_image = sitk.ReadImage(pt_file)
-            print (' - - Patient: ', f'{name}-{num_str}')
-            # Calculate the average point for the largest connected component
-            avg_point_primary = calculate_avg_point(label_image)
+                ct_image = sitk.ReadImage(ct_file)
+                label_image = sitk.ReadImage(label_file)
+                pt_image = sitk.ReadImage(pt_file)
+                print (' - - Patient: ', f'{name}-{num_str}')
+                # Calculate the average point for the largest connected component
+                avg_point_primary = calculate_avg_point(label_image)
+                if(avg_point_primary[0] == np.nan or avg_point_primary[1] == np.nan or avg_point_primary[2] == np.nan):
+                    print("NaN found")
+                    continue
 
-            # Crop the images based on the average point of the largest connected component
-            cropped_ct_primary, cropped_label_primary = crop_image(ct_image, label_image, avg_point_primary, target_size)
-            cropped_pt_primary, _ = crop_image(pt_image, label_image, avg_point_primary, target_size)
+
+                # Crop the images based on the average point of the largest connected component
+                cropped_ct_primary, cropped_label_primary = crop_image(ct_image, label_image, avg_point_primary, target_size)
+                cropped_pt_primary, _ = crop_image(pt_image, label_image, avg_point_primary, target_size)
 
 
-            sitk.WriteImage(cropped_ct_primary, Path(DIR_PROCESSED_OUTPUT) / f'{name}-{formatted_number}_Cropped_CT.nii.gz')
-            sitk.WriteImage(cropped_pt_primary, Path(DIR_PROCESSED_OUTPUT) / f'{name}-{formatted_number}_Cropped_PT.nii.gz')
-            sitk.WriteImage(cropped_label_primary, Path(DIR_PROCESSED_OUTPUT) / f'{name}-{formatted_number}_Cropped_Label.nii.gz')
+                sitk.WriteImage(cropped_ct_primary, Path(DIR_PROCESSED_OUTPUT) / f'{name}-{formatted_number}_Cropped_CT.nii.gz')
+                sitk.WriteImage(cropped_pt_primary, Path(DIR_PROCESSED_OUTPUT) / f'{name}-{formatted_number}_Cropped_PT.nii.gz')
+                sitk.WriteImage(cropped_label_primary, Path(DIR_PROCESSED_OUTPUT) / f'{name}-{formatted_number}_Cropped_Label.nii.gz')
+                print (' - - - Done')
+        except Exception as e:
+            print(e)
+            continue

@@ -16,7 +16,7 @@ def resolve_shortcut(path):
 
 DIR_FILE = Path(__file__).parent.absolute() # /src
 DIR_DATA = DIR_FILE.parent / 'data' # /data
-DIR_PROCESSED_INPUT  = DIR_DATA / 'processed' # /data/processed
+DIR_PROCESSED_INPUT  =Path(resolve_shortcut(DIR_DATA / 'processed.lnk'))  # /data/processed
 DIR_PROCESSED_OUTPUT  = DIR_DATA / 'sanitycheck' # /data/sanitycheck
 
 filenameStart = ['CHUM', 'CHUP']#, 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
