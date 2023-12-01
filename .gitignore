@@ -1,3 +1,5 @@
 *.nii.gz
 *.csv
 *.xlsx
+*.pth
+.pth
