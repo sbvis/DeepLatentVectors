@@ -19,7 +19,7 @@ DIR_PROCESSED_OUTPUT  = DIR_DATA + 'embeddings/' # /data/sanitycheck
 
 filenameStart = ['CHUM', 'CHUP','CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
 
-global embeddingsFileSpace
+
 def parse_option():
     parser = argparse.ArgumentParser("SimMIM pre-training script", add_help=False)
 
@@ -197,7 +197,7 @@ def poisonCTwithPETAroundMask(ctArray, petArray, maskArray):
     return ctArrayCopy
 
 
-def save_embeddings(embeddings, imageName,embeddingsFileSpace):
+def save_embeddings(embeddings, imageName):
     if isinstance(embeddings, torch.Tensor):
         # If embeddings is a PyTorch tensor, use torch.flatten
         embeddings = torch.flatten(embeddings).numpy().tolist()
@@ -210,7 +210,10 @@ def save_embeddings(embeddings, imageName,embeddingsFileSpace):
     #print(embeddings)
     #print(len(embeddings))  # Assuming you want to print the length of the list
     embeddings.append(imageName)  # Now embeddings is a list, so append is valid
-    embeddingsFileSpace.append(embeddings)
+    embeddingsFileSpaceValue=[]
+    embeddingsFileSpaceValue.append(embeddings)
+    return embeddingsFileSpaceValue
+
 
 
 
@@ -236,13 +239,13 @@ def main(args):
             state_dict_model_crosschecked = {k: v for k, v in state_dict_pretrained['model'].items() if k in state_dict_model} # len=146
             state_dict_model_crosscheckedrev = {k: v for k, v in state_dict_model.items() if k in state_dict_pretrained['model']}
             state_dict_notpresentinmodel  = {k: v for k, v in state_dict_pretrained['model'].items() if k not in state_dict_model} # 
-            print ("[INFO] len(Model): ", len(state_dict_model))
-            print ("[INFO] len(is Pretrained in Model): ", len(state_dict_model_crosschecked))
-            print ("[INFO] len(is Model in Pretrained): ", len(state_dict_model_crosscheckedrev))
-            print ("[INFO] len(Model!=Pretrained): ", len(state_dict_notpresentinmodel))
+            #print ("[INFO] len(Model): ", len(state_dict_model))
+            #print ("[INFO] len(is Pretrained in Model): ", len(state_dict_model_crosschecked))
+            #print ("[INFO] len(is Model in Pretrained): ", len(state_dict_model_crosscheckedrev))
+            #print ("[INFO] len(Model!=Pretrained): ", len(state_dict_notpresentinmodel))
             
             if 0:
-                pdb.set_trace()
+                #pdb.set_trace()
                 for name, param in state_dict_pretrained['model'].items(): print(' - [Pretrained] Weights:', name, param.shape)
                 for name, param in state_dict_model.items(): print(' - [model] Weights:', name, param.shape)
                 for name, param in state_dict_model_crosschecked.items(): print(' - [Model==Pretrained] Weights:', name, param.shape)
@@ -256,13 +259,16 @@ def main(args):
             X = torch.randn(1, 1, 96, 96, 96)
             model.eval()
             x_rec, x_loss = model(X)
-            print ("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec.shape, x_loss))
+            #print ("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec.shape, x_loss))
         
         # Step 5 - Make dataloader
         if 1:
-            print (' ------------------------------------------------ ')
-            print ("[INFO] - Making dataloader ... ")
+            #print (' ------------------------------------------------ ')
+            #print ("[INFO] - Making dataloader ... ")
             import SimpleITK as sitk
+
+            embeddingsFileSpace = []  # Add this line
+            embeddingsFileSpacePoisoned = []  # Add this line
             if 1:
                 for name in filenameStart:
                     print (' - Clinic: ', name)
@@ -273,7 +279,7 @@ def main(args):
                     if not Path(DIR_PROCESSED_OUTPUT).exists():
                         Path.mkdir(DIR_PROCESSED_OUTPUT, exist_ok=True)
 
-                    for num_str in range(1, 501):
+                    for num_str in range(1, 500):
                         formatted_number = str(num_str).zfill(3)
                     
                         if num_str > 500:
@@ -283,9 +289,9 @@ def main(args):
                             ctPath = Path(DIR_PROCESSED_INPUT+f"{name}-{formatted_number}_Cropped_CT.nii.gz")
                             petPath = Path(DIR_PROCESSED_INPUT+ f"{name}-{formatted_number}_Cropped_PT.nii.gz")
                             labelPath = Path(DIR_PROCESSED_INPUT+ f"{name}-{formatted_number}_Cropped_Label.nii.gz")
-                            if not ctPath.exists():
-                                raise Exception("[ERROR] - CT file not found at: ", ctPath)
-                                pdb.set_trace()
+                            #if not ctPath.exists():
+                            #    raise Exception("[ERROR] - CT file not found at: ", ctPath)
+                            #    pdb.set_trace()
                             if ctPath.exists() and petPath.exists() and labelPath.exists():
                                 print (' - - Patient: ', f'{name}-{num_str}')
                             
@@ -328,30 +334,34 @@ def main(args):
                                         encoder_output_poisoned, _ = model.encoder(ctArrayPoisonedZNorm)
 
 
-                                    embeddingsFileSpace=[]
-                                    imageNameValue = f'{name}-{formatted_number}'+"-original"
-                                    save_embeddings(encoder_output_original,imageNameValue,embeddingsFileSpace)                
-                                    with open(DIR_PROCESSED_OUTPUT+'original_embeddings.csv', 'w', newline='') as csvfile:
-                                        csvwriter = csv.writer(csvfile)
-                                        for embeddingValues in embeddingsFileSpace:
-                                            csvwriter.writerow(embeddingValues)
 
- 
-                                    embeddingsFileSpace=[] 
+                                    imageNameValue = f'{name}-{formatted_number}'+"-original"
+                                    embeddingsFileSpaceValue=[]
+                                    embeddingsFileSpaceValue= save_embeddings(encoder_output_original,imageNameValue)
+                                    embeddingsFileSpace.append(embeddingsFileSpaceValue)  
+
                                     imageNameValue = f'{name}-{formatted_number}'+ "-poisoned"
-                                    save_embeddings(encoder_output_poisoned,imageNameValue, embeddingsFileSpace)
-                                    with open(DIR_PROCESSED_OUTPUT+'poisoned_embeddings.csv', 'w', newline='') as csvfile:
-                                        csvwriter = csv.writer(csvfile)
-                                        for embeddingValues in embeddingsFileSpace:
-                                            csvwriter.writerow(embeddingValues)
+                                    embeddingsFileSpaceValue=[]
+                                    embeddingsFileSpaceValue= save_embeddings(encoder_output_poisoned,imageNameValue)
+                                    embeddingsFileSpacePoisoned.append(embeddingsFileSpaceValue)
+
                         except:
                             traceback.print_exc()
-                            pdb.set_trace()
+                            #pdb.set_trace()
+            with open(DIR_PROCESSED_OUTPUT+'original_embeddings.csv', 'w', newline='') as csvfile:
+                csvwriter1 = csv.writer(csvfile)
+                for embeddingValues in embeddingsFileSpace:
+                    csvwriter1.writerow(embeddingValues)
+            csvfile.close()      
 
-
+            with open(DIR_PROCESSED_OUTPUT+'poisoned_embeddings.csv', 'w', newline='') as csvfile:
+                csvwriter2 = csv.writer(csvfile)
+                for embeddingValues in embeddingsFileSpacePoisoned:
+                    csvwriter2.writerow(embeddingValues)
+            csvfile.close()   
     except:
         traceback.print_exc()
-        pdb.set_trace()
+        #pdb.set_trace()
 
 
 if __name__ == "__main__":
