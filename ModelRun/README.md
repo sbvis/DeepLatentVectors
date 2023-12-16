@@ -56,3 +56,15 @@ conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
 
 
 # Hecktor Dataset
+
+## Sample Image
+<img src='./assets/sample-hecktor-with-pet-poisoning.jpeg'></a>
+
+    - Red=GTVp, Blue=GTVn
+    - 1st column=CT, 2ns column=PET, 3rd column=Poisoned CT, 4th column=difference in 3rd and 1st column
+
+## Reconstruction Quality
+<img src='./assets/sample-hecktor-with-reconstruction.jpeg'></a>
+
+    - Row 1: CT and reconstruction
+    - Row 2: Poisoned CT and reconstruction
