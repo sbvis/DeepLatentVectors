@@ -307,6 +307,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         x = self.norm(x)
         x = x.transpose(1, 2)
         x = x.view(-1, 2 * self.num_features, D // 32, H // 32, W // 32)
+        # 20736 = 2 * 384 * 3 * 3 * 3
 
         print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x.shape: ', x.shape)
         return x, x_out

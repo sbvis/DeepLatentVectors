@@ -39,6 +39,20 @@ conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
         - Set the `pretrained_weights_path=Path('../ckpt_best.pth')` from the above DAE link
         - Params
             <details>
-                1. img_size=96
-                2. embed_dim=48
+            
+                For the weights above, the params are:
+                    - model_type=swin_skip
+                    - img_size=96
+                    - embed_dim=48
+                    - feature_size=48
+                
+                That gives us
+                    - encoder = SwinTransformerSkipForSimMIM
+                    - decoder = SimMIMSkip
+                
+                We then get a output feature size of 20736
+            
             </details>
+
+
+# Hecktor Dataset
