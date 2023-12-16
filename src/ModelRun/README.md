@@ -2,34 +2,45 @@
 # Installation
 
 1. Make conda env
-```
-conda create --name hecktor2022 python=3.9
-conda activate hecktor2022
-```
+    ```
+    conda create --name hecktor2022 python=3.9
+    conda activate hecktor2022
+    ```
 
 2. Install pytorch
-```
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-pip install nvitop
+    ```
+    pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+    pip install nvitop
+    pip install einops
 
-print(' - cuda', torch.cuda.current_device(), torch.cuda.device_count(), torch.cuda.get_device_name(0))
-python -c "import torch; print (' - sum:', torch.rand((100,100,100)).cuda().sum())"
-```
+    print(' - cuda', torch.cuda.current_device(), torch.cuda.device_count(), torch.cuda.get_device_name(0))
+    python -c "import torch; print (' - sum:', torch.rand((100,100,100)).cuda().sum())"
+    ```
 
-3. Install other libs
-```
-pip install monai==1.2.0 tqdm matplotlib scikit-learn
-pip install timm==0.4.12
-conda install cryptacular
-git clone https://github.com/NVIDIA/apex
-cd apex
-python setup.py install
-pip install einops
-pip install tensorboardX
-conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
-```
+3.1 Install other libs
+    ```
+    pip install monai==1.2.0 tqdm matplotlib scikit-learn pandas SimpleITK tqdm
+    pip install timm==0.4.12
+    ```
+
+3.2 Install apex (_for mixed precision training_)
+    - alternatively, you could comment it out
+    ```
+    git clone https://github.com/NVIDIA/apex
+    cd apex
+    python setup.py install
+    ```
+
+3.3 Dunno
+    ```
+    conda install cryptacular
+    pip install tensorboardX
+    ```
 
 4. Test this [notebook](https://github.com/Project-MONAI/tutorials/blob/c7eb750419a9a68ad412e5a047d84655ff90ab9d/2d_classification/mednist_tutorial.ipynb)
+    ```
+    conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
+    ```
 
 # Notes
 1. To get latent vectors for your 3D medical scan
@@ -56,6 +67,7 @@ conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
 
 
 # Hecktor Dataset
+    - This dataset has 437 patients with 3D CT and PET scans
 
 ## Sample Image
 <img src='./assets/sample-hecktor-with-pet-poisoning.jpeg'></a>

@@ -3,3 +3,7 @@
 *.xlsx
 *.pth
 .pth
+
+# Folders
+_model
+_data
