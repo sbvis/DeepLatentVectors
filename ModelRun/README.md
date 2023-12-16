@@ -39,6 +39,6 @@ conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
         - Set the `pretrained_weights_path=Path('../ckpt_best.pth')` from the above DAE link
         - Params
             <details>
-                *  img_size=96
-                *  embed_dim=48
+                1. img_size=96
+                2. embed_dim=48
             </details>
