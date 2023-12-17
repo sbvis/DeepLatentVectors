@@ -1,3 +1,20 @@
+"""
+This script assumes a folder structure for "pathpatients" as follows:
+    - {pathpatients}
+        - {patientName1}_Cropped_CT.nii.gz
+        - {patientName1}_Cropped_PT.nii.gz
+        - {patientName1}_Cropped_Label.nii.gz
+        - ...
+
+For inference
+    1. We perform three types of normalizations:
+        - 0: No normalization
+        - 1: Z-score normalization
+        - 2: Min-max normalization
+    
+    2. We also tested with and without pre-trained weights
+"""
+
 # Import private packages
 from dae.simmim_advanced import build_simmim
 
@@ -26,13 +43,23 @@ DIR_MODEL = DIR_ROOT / "_models"
 KEY_FILENAME_CT_CROPPED    = '{}_Cropped_CT{}.nii.gz'
 KEY_FILENAME_PT_CROPPED    = '{}_Cropped_PT{}.nii.gz'
 KEY_FILENAME_LABEL_CROPPED = '{}_Cropped_Label{}.nii.gz'
+
 EXT_NII_GZ = '.nii.gz'
-EXT_NPY    = '.npy'
+EXT_NPZ    = '.npz'
 
 LABEL_GTVP = 1
 LABEL_GTVN = 2
 
-NORM_TYPE = 1 #[0=no-norm, 1=z-norm, 2=min-max-norm]
+KEY_PATH_CT_REC          = 'pathCTRec'
+KEY_PATH_CT_POISONED_REC = 'pathCTPoisonedRec'
+KEY_PATH_PT_REC          = 'pathPTRec'
+KEY_PATH_PT_LATENT       = 'pathLatentVecForPTRec'
+KEY_PATH_CT_LATENT              = 'pathLatentVecForRec'
+KEY_PATH_CT_POISONED_LATENT_REC = 'pathLatentVecForPoisonedRec'
+
+PREFIX_PRETRAINED = 'preTr'
+
+NORM_TYPE = 1 
 
 def poisonCTwithPETAroundMask(ctArray, petArray, maskArray, poisonFactor=30):
     """
@@ -224,40 +251,45 @@ def loadModel(pathWeights, verbose=False):
     try:
 
         # Step 1 - Define model
-        print ("\n [INFO] - Building model ... ")
+        if verbose: print ("\n [INFO] - Building model ... ")
         modelArgs = getModelArgs()
         model     = build_simmim(modelArgs)
 
         # Step 2 - Load pre-trained weight
-        print (" [INFO] - Loading pre-trained weights ... ")
-        if Path(pathWeights).exists() == False:
-            raise Exception("[ERROR] - Pre-trained weights not found at: ", pathWeights)
-            pdb.set_trace()
-        state_dict_pretrained           = torch.load(str(pathWeights)) # [NOTE: len(state_dict_pretrained['model'].items()) == 170]
+        if pathWeights is not None:
+            if verbose: print (" [INFO] - Loading pre-trained weights ... ")
+            if Path(pathWeights).exists():
+                state_dict_pretrained           = torch.load(str(pathWeights)) # [NOTE: len(state_dict_pretrained['model'].items()) == 170]
 
-        # Step 3 - Load model weights
-        state_dict_model              = model.state_dict()
-        state_dict_model_crosschecked    = {k: v for k, v in state_dict_pretrained['model'].items() if k in state_dict_model} # len=146
-        state_dict_model_crosscheckedrev = {k: v for k, v in state_dict_model.items() if k in state_dict_pretrained['model']}
-        state_dict_notpresentinmodel     = {k: v for k, v in state_dict_pretrained['model'].items() if k not in state_dict_model} # 
-        assert len(state_dict_model_crosschecked) == len(state_dict_model_crosscheckedrev), "[ERROR] - len(state_dict_model_crosschecked) != len(state_dict_model_crosscheckedrev)"
-        if verbose:
-            print ("[INFO] len(Model): ", len(state_dict_model))
-            print ("[INFO] len(is Pretrained in Model): ", len(state_dict_model_crosschecked))
-            print ("[INFO] len(is Model in Pretrained): ", len(state_dict_model_crosscheckedrev))
-            print ("[INFO] len(Model!=Pretrained): ", len(state_dict_notpresentinmodel))
+                # Step 3 - Load model weights
+                state_dict_model              = model.state_dict()
+                state_dict_model_crosschecked    = {k: v for k, v in state_dict_pretrained['model'].items() if k in state_dict_model} # len=146
+                state_dict_model_crosscheckedrev = {k: v for k, v in state_dict_model.items() if k in state_dict_pretrained['model']}
+                state_dict_notpresentinmodel     = {k: v for k, v in state_dict_pretrained['model'].items() if k not in state_dict_model} # 
+                assert len(state_dict_model_crosschecked) == len(state_dict_model_crosscheckedrev), "[ERROR] - len(state_dict_model_crosschecked) != len(state_dict_model_crosscheckedrev)"
+                if verbose:
+                    print ("[INFO] len(Model): ", len(state_dict_model))
+                    print ("[INFO] len(is Pretrained in Model): ", len(state_dict_model_crosschecked))
+                    print ("[INFO] len(is Model in Pretrained): ", len(state_dict_model_crosscheckedrev))
+                    print ("[INFO] len(Model!=Pretrained): ", len(state_dict_notpresentinmodel))
+            
+                if 0:
+                    pdb.set_trace()
+                    for name, param in state_dict_pretrained['model'].items(): print(' - [Pretrained] Weights:', name, param.shape)
+                    for name, param in state_dict_model.items(): print(' - [model] Weights:', name, param.shape)
+                    for name, param in state_dict_model_crosschecked.items(): print(' - [Model==Pretrained] Weights:', name, param.shape)
+                    for name, param in state_dict_notpresentinmodel.items(): print(' - [Model!=Pretrained] Weights:', name, param.shape)
+
+                # Step 4 - Update model weights
+                if len(state_dict_model_crosschecked):
+                    state_dict_model.update(state_dict_model_crosschecked)
+                    model.load_state_dict(state_dict_model)
+            else:
+                if verbose: print (" [INFO] - Pre-trained weights not found at: {}".format(pathWeights))
+                model = None
         
-        if 0:
-            pdb.set_trace()
-            for name, param in state_dict_pretrained['model'].items(): print(' - [Pretrained] Weights:', name, param.shape)
-            for name, param in state_dict_model.items(): print(' - [model] Weights:', name, param.shape)
-            for name, param in state_dict_model_crosschecked.items(): print(' - [Model==Pretrained] Weights:', name, param.shape)
-            for name, param in state_dict_notpresentinmodel.items(): print(' - [Model!=Pretrained] Weights:', name, param.shape)
-
-        # Step 4 - Update model weights
-        if len(state_dict_model_crosschecked):
-            state_dict_model.update(state_dict_model_crosschecked)
-            model.load_state_dict(state_dict_model)
+        else:    
+            if verbose: print (" [INFO] - Not updating model weights ... ")
         
         # Step 5 - Check model and input compatibility
         X = torch.randn(1, 1, 96, 96, 96)
@@ -276,10 +308,15 @@ def loadModel(pathWeights, verbose=False):
 #                  INFERENCE                   #
 ################################################
 
-def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonFactor=30, normType=1, verbose=False, show=False, save=False):
+def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonFactor=30, normType=1, paramsSave={}, verbose=False, show=False, save=False):
     
     # Step 0 - Init
     res = {}
+    pretrained = True
+    if pathWeights is None:
+        pretrained = False
+    
+    strIdForFile = "preTr{}-normType{}".format(pretrained, normType)
 
     try:
         
@@ -290,7 +327,7 @@ def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonF
             pdb.set_trace()
         
         # Step 2 - Loop over patientNames
-        print ("\n [INFO] - Looping over {} patients ... \n".format(len(patientNames)))
+        if verbose: print ("\n [INFO] - Looping over {} patients ... \n".format(len(patientNames)))
         with tqdm.tqdm(total=len(patientNames)) as pbar:
             for patientName in patientNames:
                 pbar.set_description(" [Processing {}] ".format(patientName))
@@ -298,7 +335,7 @@ def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonF
 
                 try:
                     tPatient = time.time()
-                    print (' ------------------------------------------------  ', patientName, end='')
+                    if verbose: print (' ------------------------------------------------  ', patientName, end='')
                     
                     # Step 2.1 - Define Paths
                     ctPath = Path(pathpatients) / KEY_FILENAME_CT_CROPPED.format(patientName,'')
@@ -330,38 +367,74 @@ def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonF
                     if normType == 1:
                         ctArrayNormed         = (ctArray - ctArray.mean()) / ctArray.std()
                         ctArrayPoisonedNormed = (ctArrayPoisoned - ctArrayPoisoned.mean()) / ctArrayPoisoned.std()
+                        ptArrayNormed         = (ptArray - ptArray.mean()) / ptArray.std()
+
                     # min-max norm
                     elif normType == 2:
                         ctArrayNormed         = (ctArray - ctArray.min()) / (ctArray.max() - ctArray.min())
                         ctArrayPoisonedNormed = (ctArrayPoisoned - ctArrayPoisoned.min()) / (ctArrayPoisoned.max() - ctArrayPoisoned.min())
+                        ptArrayNormed         = (ptArray - ptArray.min()) / (ptArray.max() - ptArray.min())
                     else:
-                        pass
+                        ctArrayNormed         = ctArray
+                        ctArrayPoisonedNormed = ctArrayPoisoned
+                        ptArrayNormed         = ptArray
                     
                     ctArrayNormedTorch         = torch.from_numpy(ctArrayNormed).unsqueeze(0).unsqueeze(0).float()
                     ctArrayPoisonedNormedTorch = torch.from_numpy(ctArrayPoisonedNormed).unsqueeze(0).unsqueeze(0).float() # ctArrayZNorm = (ctArray - ctArray.min()) / (ctArray.max() - ctArray.min())
-                        
+                    ptArrayNormedTorch         = torch.from_numpy(ptArrayNormed).unsqueeze(0).unsqueeze(0).float()
+
                     # Step 2.3 - Perform inference
                     latentVecForRec        , ctRec        , x_loss          = model(ctArrayNormedTorch)
                     latentVecForPoisonedRec, ctPoisonedRec, x_loss_poisoned = model(ctArrayPoisonedNormedTorch)
+                    latentVecForPTRec      , ptRec        , x_loss_pet      = model(ptArrayNormedTorch)
 
                     ctRecArray          = ctRec.detach().numpy()[0,0,:,:,:]
                     ctPoisonedRecArray  = ctPoisonedRec.detach().numpy()[0,0,:,:,:]
+                    ptRecArray          = ptRec.detach().numpy()[0,0,:,:,:]
                     
                     # Step 2.4 - Show
                     if show or save:
                         try:
                             import matplotlib.pyplot as plt
-                            f,axarr = plt.subplots(2,3)
+                            f,axarr = plt.subplots(3,4)
                             sliceNum = 48
-                            axarr[0,0].imshow(ctArray[sliceNum,:,:], cmap='gray'); axarr[0,0].set_title('CT')
-                            axarr[0,1].imshow(ctArrayNormed[sliceNum,:,:], cmap='gray'); axarr[0,1].set_title('CT (NormType=' + str(normType) + ')' )
-                            axarr[0,2].imshow(ctRecArray[sliceNum,:,:], cmap='gray'); axarr[0,2].set_title('CT rec')
-                            axarr[1,0].imshow(ctArrayPoisonedNormed[sliceNum,:,:], cmap='gray'); axarr[1,0].set_title('CT (poison factor={})'.format(poisonFactor))
-                            axarr[1,1].imshow(ctArrayPoisonedNormed[sliceNum,:,:], cmap='gray')
-                            axarr[1,2].imshow(ctPoisonedRecArray[sliceNum,:,:], cmap='gray')
-                            plt.suptitle(patientName)
-                            pathFig = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__rec-normType{}-poisonFac{}'.format(normType, poisonFactor) + '.png')
+                            fontSize = 8
+                            axarr[0,0].set_title('CT', fontsize=fontSize)
+                            axarr[0,0].set_ylabel('Normal', fontsize=fontSize)
+                            axarr[0,1].set_title('PT', fontsize=fontSize)
+                            axarr[0,2].set_title('NormType=' + str(normType), fontsize=fontSize)
+                            axarr[0,3].set_title('Rec', fontsize=fontSize)
+                            axarr[1,0].set_ylabel('Poison factor={}'.format(poisonFactor), fontsize=fontSize)
+
+                            axarr[0,0].imshow(ctArray[sliceNum,:,:], cmap='gray'); 
+                            axarr[0,0].contour(labelArray[sliceNum,:,:]==LABEL_GTVP, colors='g')
+                            axarr[0,0].contour(labelArray[sliceNum,:,:]==LABEL_GTVN, colors='b')
+                            axarr[0,1].imshow(ptArray[sliceNum,:,:], cmap='gray')
+                            axarr[0,1].contour(labelArray[sliceNum,:,:]==LABEL_GTVP, colors='g')
+                            axarr[0,1].contour(labelArray[sliceNum,:,:]==LABEL_GTVN, colors='b')
+                            axarr[0,2].imshow(ctArrayNormed[sliceNum,:,:], cmap='gray'); 
+                            axarr[0,3].imshow(ctRecArray[sliceNum,:,:], cmap='gray'); 
+
+                            axarr[1,0].imshow(ctArrayPoisonedNormed[sliceNum,:,:], cmap='gray')
+                            axarr[1,1].imshow(ptArray[sliceNum,:,:], cmap='gray')
+                            axarr[1,2].imshow(ctArrayPoisonedNormed[sliceNum,:,:], cmap='gray')
+                            axarr[1,3].imshow(ctPoisonedRecArray[sliceNum,:,:], cmap='gray'); 
+                            
+                            axarr[2,1].imshow(ptArray[sliceNum,:,:], cmap='gray')
+                            axarr[2,2].imshow(ptArrayNormed[sliceNum,:,:], cmap='gray')
+                            axarr[2,3].imshow(ptRecArray[sliceNum,:,:], cmap='gray')
+
+                            # Set all ticks fontsize to 5
+                            for ax in f.get_axes():
+                                ax.tick_params(axis='both', which='major', labelsize=5)
+                                ax.tick_params(axis='both', which='minor', labelsize=5)
+
+                            plt.suptitle('{} | normType={} | preTrained={}'.format(patientName, normType, pretrained))
+
+                            pathFig = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__rec__{}-poisonFac{}'.format(strIdForFile, poisonFactor) + '.png')
+                            Path(pathFig.parent).mkdir(parents=True, exist_ok=True)
                             plt.savefig(str(pathFig), bbox_inches='tight', pad_inches=0)    
+                            
                             if show:
                                 plt.show()
                             else:
@@ -371,34 +444,56 @@ def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonF
                             
                     # Step 2.5 - Save
                     if save:
+                        
+                        try:
+                            
+                            if len(paramsSave):
+                                if paramsSave[KEY_PATH_CT_REC]:
+                                    ctRecImage = sitk.GetImageFromArray(ctRecArray)
+                                    ctRecImage.SetSpacing(ctSpacing)
+                                    ctRecImage.SetOrigin(ctOrigin)
+                                    pathCTRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.format(patientName, '__rec__{}'.format(strIdForFile))
+                                    Path.mkdir(pathCTRec.parent, exist_ok=True, parents=True)
+                                    sitk.WriteImage(ctRecImage, str(pathCTRec))
+                                    res[patientName][KEY_PATH_CT_REC] = str(pathCTRec)
 
-                        ctRecImage = sitk.GetImageFromArray(ctRecArray)
-                        ctRecImage.SetSpacing(ctSpacing)
-                        ctRecImage.SetOrigin(ctOrigin)
-                        pathCTRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.format(patientName, '__rec-normType{}'.format(normType))
-                        Path.mkdir(pathCTRec.parent, exist_ok=True)
-                        sitk.WriteImage(ctRecImage, str(pathCTRec))
-                        res[patientName]['pathCTRec'] = str(pathCTRec)
+                                if paramsSave[KEY_PATH_CT_POISONED_REC]:
+                                    ctPoisonedRecImage = sitk.GetImageFromArray(ctPoisonedRecArray)
+                                    ctPoisonedRecImage.SetSpacing(ctSpacing)
+                                    ctPoisonedRecImage.SetOrigin(ctOrigin)
+                                    pathCTPoisonedRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.format(patientName, '__rec__{}-poisonFac{}'.format(strIdForFile, poisonFactor))
+                                    sitk.WriteImage(ctPoisonedRecImage, str(pathCTPoisonedRec))
+                                    res[patientName][KEY_PATH_CT_POISONED_REC] = str(pathCTPoisonedRec)
 
-                        ctPoisonedRecImage = sitk.GetImageFromArray(ctPoisonedRecArray)
-                        ctPoisonedRecImage.SetSpacing(ctSpacing)
-                        ctPoisonedRecImage.SetOrigin(ctOrigin)
-                        pathCTPoisonedRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.format(patientName, '__rec-normType{}-poisonFac{}'.format(normType, poisonFactor))
-                        sitk.WriteImage(ctPoisonedRecImage, str(pathCTPoisonedRec))
-                        res[patientName]['pathCTPoisonedRec'] = str(pathCTPoisonedRec)
+                                if paramsSave[KEY_PATH_PT_REC]:
+                                    ptRecImage = sitk.GetImageFromArray(ptRecArray)
+                                    ptRecImage.SetSpacing(ctSpacing)
+                                    ptRecImage.SetOrigin(ctOrigin)
+                                    pathPTRec = Path(pathPatientsOutput) / KEY_FILENAME_PT_CROPPED.format(patientName, '__rec__{}'.format(strIdForFile))
+                                    sitk.WriteImage(ptRecImage, str(pathPTRec))
+                                    res[patientName][KEY_PATH_PT_REC] = str(pathPTRec)
 
-                        # save latentVecForRec and latentVecForPoisonedRec as .npz
-                        pathLatentVecForRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__latentVector__normType{}'.format(normType) + str(EXT_NPY))
-                        np.savez(str(pathLatentVecForRec), latentVecForRec.detach().numpy())
-                        res[patientName]['pathLatentVecForRec'] = str(pathLatentVecForRec)
+                                if paramsSave[KEY_PATH_CT_LATENT]:
+                                    pathLatentVecForRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__latentVector__{}'.format(strIdForFile))
+                                    np.savez(str(pathLatentVecForRec), latentVecForRec.detach().numpy())
+                                    res[patientName][KEY_PATH_CT_LATENT] = str(pathLatentVecForRec)
 
-                        pathLatentVecForPoisonedRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__latentVector__normType{}-poisonFac{}'.format(normType, poisonFactor) + str(EXT_NPY))
-                        np.savez(str(pathLatentVecForPoisonedRec), latentVecForPoisonedRec.detach().numpy())
-                        res[patientName]['pathLatentVecForPoisonedRec'] = str(pathLatentVecForPoisonedRec)
+                                if paramsSave[KEY_PATH_CT_POISONED_LATENT_REC]:
+                                    pathLatentVecForPoisonedRec = Path(pathPatientsOutput) / KEY_FILENAME_CT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__latentVector__{}-poisonFac{}'.format(strIdForFile, poisonFactor))
+                                    np.savez(str(pathLatentVecForPoisonedRec), latentVecForPoisonedRec.detach().numpy())
+                                    res[patientName][KEY_PATH_CT_POISONED_LATENT_REC] = str(pathLatentVecForPoisonedRec)
+                                
+                                if paramsSave[KEY_PATH_PT_LATENT]:
+                                    pathLatentVecForPTRec = Path(pathPatientsOutput) / KEY_FILENAME_PT_CROPPED.split(EXT_NII_GZ)[0].format(patientName, '__latentVector__{}'.format(strIdForFile))
+                                    np.savez(str(pathLatentVecForPTRec), latentVecForPTRec.detach().numpy())
+                                    res[patientName][KEY_PATH_PT_LATENT] = str(pathLatentVecForPTRec)
+                            
+                        except:
+                            traceback.print_exc()
                     
                     # Step 2.99 - End patient
                     tPatient = time.time() - tPatient
-                    print (' | Time: {:.2f} sec'.format(tPatient))
+                    # print (' | Time: {:.2f} sec'.format(tPatient))
                 
                 except:
                     traceback.print_exc()
@@ -411,32 +506,160 @@ def main(pathWeights, pathpatients, pathPatientsOutput, patientNames=[], poisonF
         pdb.set_trace()
     
     # Step 99 - Save
+    del model
     if save:
         import json
         with open(str(Path(pathPatientsOutput) / "inference__normType{}-poisonFac{}.json".format(normType, poisonFactor)), 'w') as fp:
             json.dump(res, fp, indent=4)
 
+def performTSNE(patientNames, pathPatientsOutput, pathAnalyticsCSV, pathFinalCSV, tsnePerplexity, preTrained):
+
+    try:
+        
+        # Step 0 - Init
+        import pandas as pd
+        from sklearn.manifold import TSNE
+        from sklearn.decomposition import PCA
+
+        # Step 0.1 - Init data structures
+        patientList = [] # list of patient names whose latent vectors are available
+        res = {patientName: 0 for patientName in patientNames}
+        data = []
+        strCheck = "{}{}".format(PREFIX_PRETRAINED, preTrained)
+        print (" [INFO] - strCheck: ", strCheck)
+        
+        # Step 1 - Loop over output paths of files with EXT_NPZ
+        rowNumber = 0
+        for pathNPZ in Path(pathPatientsOutput).glob('*'+EXT_NPZ):
+            if strCheck not in str(pathNPZ):
+                continue
+            patientName = pathNPZ.name.split('_')[0]
+            if patientName in patientNames:
+                
+                patientList.append(patientName)
+                res[patientName] = rowNumber
+                rowNumber += 1
+
+                latentVector = np.load(str(pathNPZ))['arr_0'] # dim=1x768x(3,3,3)=20736
+                latentVector = np.mean(latentVector, axis=(2,3,4)) # dim=768
+                data.append(latentVector.flatten())
+        
+        # Step 2 - Perform TSNE
+        data = np.array(data)
+        print (" [INFO] - data.shape: ", data.shape)
+        if 0:
+            print (" [INFO] - Performing TSNE ... ")
+            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity).fit_transform(data)
+        else:
+            print (" [INFO] - Performing PCA ... ")
+            tsneData = PCA(n_components=2).fit_transform(data)
+
+        # Step 3 - Make a dataframe (from Patient, X,Y)
+        dfTSNEArray = np.concatenate((np.array(patientList).reshape(-1,1), tsneData), axis=1)
+        dfTSNE = pd.DataFrame(dfTSNEArray, columns=['Patient', 'X', 'Y'])
+        dfTSNE = dfTSNE.astype({"Patient": str, "X": float, "Y": float})
+        
+        # Read analytics.csv file
+        if Path(pathAnalyticsCSV).exists():
+            dfAnalytics = pd.read_csv(pathAnalyticsCSV)
+            dfAnalytics['Patient'] = dfAnalytics['Patient'].apply(lambda x: x.split('-')[0] + '-' + str(int(x.split('-')[1])).zfill(3))
+            dfFinal = pd.merge(dfAnalytics, dfTSNE, on='Patient', how='inner')
+
+            Path(pathFinalCSV.parent).mkdir(parents=True, exist_ok=True)
+            dfFinal.to_csv(pathFinalCSV, index=False)
+            print ("[INFO] - Saved: ", pathFinalCSV)
+        
+        # Step 3 - Plot
+        # import matplotlib.pyplot as plt
+        # plt.figure()
+        # plt.scatter(tsneData[:,0], tsneData[:,1])
+        # plt.show(block=False)
+        # pdb.set_trace()
+
+
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
 
 if __name__ == "__main__":
 
     # Step 1 - Define params
-    pathModel = DIR_MODEL / "DAE_SSL_WEIGHTS" / "ckpt_best.pth"
+    pathWeights = DIR_MODEL / "DAE_SSL_WEIGHTS" / "ckpt_best.pth"
     pathpatients = DIR_ROOT / "_data" / "hecktor2022" / "processed-crop"
     pathPatientsOutput = DIR_ROOT / "_data" / "hecktor2022" / "processed-crop-inferenced"
 
     # Step 2 - Get patient names
     patientNames = [x.name.split("_")[0] for x in pathpatients.glob('*' + KEY_FILENAME_CT_CROPPED[2:].format(''))] 
-    random.shuffle(patientNames)
-    patientNames = patientNames[:10]
     
-    # Step 3 - Experiments
-    if 1:
-        poisonFactor = 30
-        normType     = 2 # [0=no-norm, 1=z-norm, 2=min-max-norm]
+    # Step x - Experiments (single exp at-a-time)
+    if 0:
 
-    # Step 99 - Run main
-    if len(patientNames):
-        main(pathModel, pathpatients, pathPatientsOutput, patientNames, poisonFactor, normType, show=False, save=True, verbose=False)   
-    else:
-        print ("[INFO] - No patients found")
-        pdb.set_trace()
+        random.shuffle(patientNames)
+        patientNames = patientNames[:10]
+        print ("\n [INFO] - Random patients: ", patientNames)
+        patientNames = ['CHUM-001']
+        # patientNames = ['CHUV-009', 'CHUM-060', 'CHUM-032', 'CHUS-085', 'MDA-057', 'MDA-134', 'MDA-188', 'CHUS-019', 'CHUV-013', 'CHUV-030']
+
+        # Step 3 - Experiments
+        if 1:
+            poisonFactor = 30
+            normType     = 0 # [0=no-norm, 1=z-norm, 2=min-max-norm]
+            pathWeights    = None # [None, pathWeights]
+            pathPatientsOutput = DIR_ROOT / "_data" / "hecktor2022" / "processed-crop-inferenced-withPET"
+        
+        elif 1:
+            poisonFactor = 100
+            normType     = 2 # [0=no-norm, 1=z-norm, 2=min-max-norm]
+        
+        print ("\n [INFO] - poisonFactor={} | normType={} \n".format(poisonFactor, normType))
+
+        # Step 99 - Run main
+        if len(patientNames):
+            main(pathWeights, pathpatients, pathPatientsOutput, patientNames, poisonFactor, normType, show=False, save=True, verbose=False)   
+        else:
+            print ("[INFO] - No patients found")
+            pdb.set_trace()
+    
+    # Step y - Experiments (all exps at-a-time)
+    elif 1:
+        # patientNames = ['CHUV-009', 'CHUM-060']
+        patientNames = ['MDA-057']
+        # random.shuffle(patientNames)
+
+        pathPatientsOutput = DIR_ROOT / "_data" / "hecktor2022" / "processed-crop-inferenced-withPETRecon-V2"
+        paramsSave = {
+            KEY_PATH_CT_REC     : False
+            , KEY_PATH_CT_LATENT: False
+            , KEY_PATH_CT_POISONED_REC       : False
+            , KEY_PATH_CT_POISONED_LATENT_REC: False
+            , KEY_PATH_PT_REC   : True
+            , KEY_PATH_PT_LATENT: True
+        }
+
+        for pathWeightsTmp in [pathWeights, None]:
+            for poisonFactor in [100]:
+                for normType in [0]:
+                    print ("\n [INFO][{}] - poisonFactor={} | normType={} \n".format(type(pathWeightsTmp), poisonFactor, normType))
+                    main(pathWeightsTmp, pathpatients, pathPatientsOutput, patientNames, poisonFactor, normType, paramsSave, show=False, save=True, verbose=False)
+    
+    # with TSNE
+    elif 0:
+        preTrained         = True
+        strCheck           = "{}{}".format(PREFIX_PRETRAINED, preTrained)
+
+        tsnePerplexity     = 30
+        pathAnalyticsCSV   = DIR_ROOT / "_data" / "hecktor2022" /  "analytics_cropped__hecktor2022.csv"
+        pathPatientsOutput = DIR_ROOT / "_data" / "hecktor2022" / "processed-crop-inferenced-withPETRecon"
+        # pathFinalCSV       = pathPatientsOutput /  "analytics_cropped__hecktor2022__withTSNEper{:03d}__{}.csv".format(tsnePerplexity, strCheck)
+        # pathFinalCSV       = pathPatientsOutput /  "analytics_cropped__hecktor2022__withTSNEper{:03d}-avgpool__{}.csv".format(tsnePerplexity, strCheck)
+        # pathFinalCSV       = pathPatientsOutput /  "analytics_cropped__hecktor2022__withPCA__{}.csv".format(strCheck)
+        pathFinalCSV       = pathPatientsOutput /  "analytics_cropped__hecktor2022__withPCA-avgpool__{}.csv".format(strCheck)
+        performTSNE(patientNames, pathPatientsOutput, pathAnalyticsCSV, pathFinalCSV, tsnePerplexity, preTrained)
+
+
+"""
+To run
+- conda activate hecktor-2022
+- python src/me/infer_hecktor2022.py
+"""

@@ -7,3 +7,7 @@
 # Folders
 _model
 _data
+
+# Python
+__pycache__
+*.py[cod]

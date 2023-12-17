@@ -188,7 +188,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         self.layers3 = nn.ModuleList([self.layers3])
         self.layers4 = nn.ModuleList([self.layers4])
 
-    def forward(self, x, mask=None, choice=None):
+    def forward(self, x, mask=None, choice=None, verbose=False):
         """
         Parameters
         ----------
@@ -197,14 +197,17 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         mask : torch.Tensor
             Mask tensor of shape (B, 1, D, H, W).
         choice : str
-            Choice of (mask) augmentation: ["mae", "sld/all", "sld_noise"].
+            Choice of (mask) augmentation: ["mae", "sld/all", "sld_noise"]; sld=super-res + local disturbance
         """
         x_out = []
 
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
         _, _, D, H, W = x.size()
         x = self.patch_embed(x)
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
         x = x.flatten(2).transpose(1, 2)
         B, L, _ = x.shape
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
         
         if choice == "mae":
             assert mask is not None
@@ -214,6 +217,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
 
         x = self.pos_drop(x)
         x = x.view(-1, self.embed_dim, D // self.patch_size[0], H // self.patch_size[1], W // self.patch_size[2])
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
         # pdb.set_trace()
 
         if choice == "sld" or choice == "all":
@@ -235,6 +239,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
             x = x * mask
 
         x_out.append(x)
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
         for layer in self.layers1:
             x = layer[0](x)
 
@@ -244,7 +249,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         #     mask = torch.ones(x.shape).cuda()
         #     mask[:,rand_choice,:,:,:] = 0
         #     x = x* mask
-
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM][layer1] x: ', x.shape)
         x_out.append(x)
 
         for layer in self.layers2:
@@ -257,6 +262,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         #     mask[:,rand_choice,:,:,:] = 0
         #     x = x* mask
 
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM][layer2] x: ', x.shape)
         x_out.append(x)
 
         for layer in self.layers3:
@@ -268,7 +274,8 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         #     mask = torch.ones(x.shape).cuda()
         #     mask[:,rand_choice,:,:,:] = 0
         #     x = x* mask
-
+        
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM][layer3] x: ', x.shape)
         x_out.append(x)
 
         for layer in self.layers4:
@@ -281,12 +288,16 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         #     mask[:,rand_choice,:,:,:] = 0
         #     x = x* mask
 
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM][layer4] x: ', x.shape)
         x_out.append(x)
         reduction = self.patch_size[0] * 16
         x = x.reshape(-1, (D // reduction) * (H // reduction) * (W // reduction), 2 * self.num_features)
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
         x = self.norm(x)
         x = x.transpose(1, 2)
         x = x.view(-1, 2 * self.num_features, D // 32, H // 32, W // 32)
+        if verbose: print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x: ', x.shape)
+        if verbose: pdb.set_trace()
         # 20736 = 2 * 384 * 3 * 3 * 3
 
         # print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x.shape: ', x.shape)
