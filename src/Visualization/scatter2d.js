@@ -12,7 +12,20 @@ function visScatter2d(filedataFull,isData) {
       end_brush_tool(); // Checkbox is not checked..
     }
   });
-
+  var bufferValue =5.0;
+  // Calculate initial zoom extent based on the min and max values of XVal and YVal
+  var xExtent = d3.extent(filedataFull, function (d) {
+    return parseFloat(d.X);
+  });
+  xExtent[0] -= bufferValue;
+  xExtent[1] += bufferValue;
+  var yExtent = d3.extent(filedataFull, function (d) {
+    return parseFloat(d.Y);
+  });
+  yExtent[0] -= bufferValue;
+  yExtent[1] += bufferValue;
+  console.log("xExtent: " + xExtent);
+  console.log("yExtent: " + yExtent);
   // set the dimensions and margins of the graph
   var margin = { top: 10, right: 5, bottom: 30, left: 30 },
     plotwidth = chartWidth - margin.left - margin.right,
@@ -21,7 +34,7 @@ function visScatter2d(filedataFull,isData) {
   var zoom = d3
     .zoom()
     //.scaleExtent([1, 1]) // This control how much you can unzoom (x0.5) and zoom (x20)
-    //.translateExtent([[-100, -100], [height + 100, width + 100]])
+    //.translateExtent([[-1000, 1000], [height + 100, width + 100]])
     .on("zoom", zoomed);
 
   // append the SVG object to the body of the page
@@ -34,15 +47,11 @@ function visScatter2d(filedataFull,isData) {
     .append("g")
     .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
 
-  var x0 = [4, 8];
-  var y0 = [0, 9];
-
-  var x = d3.scaleLinear().domain(x0).range([0, plotwidth]);
-
-  var y = d3.scaleLinear().domain(y0).range([plotheight, 0]);
-
-  var newX = x;
-  var newY = y;
+    var x = d3.scaleLinear().domain(xExtent).range([0, plotwidth]);
+    var y = d3.scaleLinear().domain(yExtent).range([plotheight, 0]);
+    
+    var newX = x;
+    var newY = y;
 
   var brush = d3
       .brush()
