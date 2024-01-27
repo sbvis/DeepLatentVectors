@@ -469,6 +469,7 @@ function visScatter2d(filedataFull,isData) {
 let maxValueColor = d3.max(finalData, (d) => parseFloat(d[colorVariable]));
 let minValueColor = d3.min(finalData, (d) => parseFloat(d[colorVariable]));
 
+// Function to determine the appropriate color scale based on the type of data
 function getColorScale(variable, data) {
   if (typeof data[0][variable] === 'number') {
     // Numerical variable
@@ -478,9 +479,12 @@ function getColorScale(variable, data) {
   } else {
     // Categorical variable
     var uniqueCategories = [...new Set(data.map(d => d[variable]))];
+    // Filter out empty strings
+    uniqueCategories = uniqueCategories.filter(category => category !== "");
     return d3.scaleOrdinal().domain(uniqueCategories).range(d3.schemeCategory10);
   }
 }
+
 // Function to determine the appropriate size scale based on the type of data
 function getSizeScale(variable, data) {
   if (typeof data[0][variable] === 'number') {
@@ -491,9 +495,12 @@ function getSizeScale(variable, data) {
   } else {
     // Categorical variable
     var uniqueCategories = [...new Set(data.map(d => d[variable]))];
+    // Filter out empty strings
+    uniqueCategories = uniqueCategories.filter(category => category !== "");
     return d3.scaleSqrt().domain([0, uniqueCategories.length]).range([1, 20]);
   }
 }
+
 let colorScale = getColorScale(colorVariable, finalData);
 // Create the size scale based on the type of data
 let sizeScale = getSizeScale(sizeVariable, finalData);
