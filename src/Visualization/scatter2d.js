@@ -463,6 +463,7 @@ function visScatter2d(filedataFull,isData) {
     let colorScale = d3
       .scaleLinear()
       .domain([minValueGTVn, maxValueGTVn])
+      //.domain([minValueGTVp, maxValueGTVp])
       .range(["white", "blue"]);
     // Define a size scale
     let sizeScale = d3
@@ -484,6 +485,7 @@ function visScatter2d(filedataFull,isData) {
       //.style("fill", "#61a3a9")
       .attr("fill", function (d) {
         return colorScale(d.GTVn_Volume);
+        //return colorScale(d.GTVp_Volume);
       })
       .style("opacity", 0.5)
       .style("cursor", "pointer")
@@ -563,6 +565,7 @@ function visScatter2d(filedataFull,isData) {
       .style("margin-bottom", "10px");
 
     colorLegend.append("span").text("GTVn Volume");
+    //colorLegend.append("span").text("GTVp Volume");
 
     // Add color legend ticks
     var colorLegendTicks = colorLegend
@@ -624,6 +627,8 @@ var colorTicks = colorLegendTicks
       .append("span")
       .style("margin-left", "30px") // Adjust the margin as needed
       .text((d) => d.toFixed(2));
+      tipMouseout(data[0]);
+      tipMouseover(data[0]);
  // });
 }
 if (firstRun) {
