@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>DeepLatent Vis</title>
+    <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+    />
+    <link rel="stylesheet" type="text/css" href="index.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="first-div">
+
+
+        <label for="cars">Dataset:</label>
+
+        <select name="datasetselection" id="datasetselection" onchange='updateVisScatter2d()'>
+          <option value="original" selected>Original</option>
+          <option value="poisoned">Poisoned</option>
+          <option value="pretrainedpet">PreTrainedPET</option>
+          <option value="pretrainedpetTSNEFullDataset">pretrainedpetTSNEFullDataset</option>
+          <option value="pretrainedpetPCA">pretrainedpetPCA</option>
+          <option value="TSNEper030-avgpool__preTrTrue">TSNEper030-avgpool__preTrTrue</option>
+          <option value="PCA-avgpool__preTrTrue">PCA-avgpool__preTrTrue</option>
+        </select>
+        <label for="cars">Perplexity:</label>
+        <select name="optionselection" id="optionselection" onchange='updateVisScatter2d()'>
+          <option value="010">005</option>
+          <option value="010">010</option>
+          <option value="010">015</option>
+          <option value="020">020</option>
+          <option value="010">025</option>
+          <option value="030" selected>030</option>
+          <option value="010">035</option>
+          <option value="040">040</option>
+        </select>
+
+        <input id="brush" type="checkbox" />brush
+        <!--<input type="button" value="reset" onclick="reset_zoom()" /> -->
+        
+        <div id="dataviz_axisZoom"></div>
+      </div>
+      <div class="second-div">
+        <!-- <div id="menu-container">
+          <input
+            id="file-input"
+            type="file"
+            name="name"
+            style="display: none"
+          />
+          <ul>
+            <li class="dropdown">
+              <a href="javascript:void(0)" class="dropbtn" id="FileMenu"
+                >File</a
+              >
+              <div class="dropdown-content">
+                <a class="viewBtn" id="Open">Open</a>
+                <a class="viewBtn" id="SaveBitmap">Screen Shot</a>
+              </div>
+            </li>
+            <li class="dropdown">
+              <a href="javascript:void(0)" class="dropbtn" id="ViewMenu"
+                >View</a
+              >
+              <div class="dropdown-content">
+                <a class="viewBtn" id="L">Left</a>
+                <a class="viewBtn" id="R">Right</a>
+                <a class="viewBtn" id="P">Posterior</a>
+                <a class="viewBtn" id="A">Anterior</a>
+                <a class="viewBtn" id="I">Inferior</a>
+                <a class="viewBtn" id="S">Superior</a>
+              </div>
+            </li>
+            <li class="dropdown">
+              <a href="javascript:void(0)" class="dropbtn">Color</a>
+              <div class="dropdown-content">
+                <a class="viewBtn" id="!Gray">Gray</a>
+                <a class="viewBtn" id="!Plasma">Plasma</a>
+                <a class="viewBtn" id="!Viridis">Viridis</a>
+                <a class="viewBtn" id="!Inferno">Inferno</a>
+
+                <a class="divider" id="BackColor">Background Color</a>
+                <a class="viewBtn" id="ChangeContrast"
+                  >Adjust brightness and contrast</a
+                >
+                <a class="viewBtn" id="OpacityInc">Harder Edges</a>
+                <a class="viewBtn" id="OpacityDec">Softer Edges</a>
+              </div>
+            </li>
+            <li class="dropdown">
+              <a href="javascript:void(0)" class="dropbtn">Shader</a>
+              <div class="dropdown-content">
+                <a class="viewBtn" id="^Standard">Standard</a>
+                <a class="viewBtn" id="^Lighting">Lighting</a>
+                <a class="viewBtn" id="^MIP">Maximum Intensity</a>
+                <a class="viewBtn" id="^Gradients">Gradients</a>
+              </div>
+            </li>
+          </ul>
+        </div> -->
+        <div
+          id="gl-container"
+          //ondrop="drop(event)"
+          //ondragover="allowDrop(event)"
+        >
+          <canvas id="glcanvas"></canvas>
+        </div>
+        <div id="optionsDrawer"></div>
+      </div>
+    </div>
+  </body>
+
+  <script src="global.js"></script>
+  <script src="lib/d3.v4.js"></script>
+  <script src="https://d3js.org/d3-scale-chromatic.v1.min.js"></script>
+  <script src="lib/tsne.js"></script>
+  <script src="nifti/nifti-reader.js"></script>
+  <script src="volume/gl-matrix-min.js"></script>
+  <script src="volume/webgl-util.js"></script>
+  <script src="volume/shader-srcs.js"></script>
+  <script src="volume/FileSaver.js"></script>
+  <script src="volume3d.js"></script>
+
+  <script src="scatter2d.js"></script>
+
+<script>
+function updateVisScatter2d() {
+
+
+  var dataset="";
+  if(document.getElementById("datasetselection").value=="pretrainedpet")
+  {
+    dataset="analytics_cropped__hecktor2022__withTSNEper010.csv";
+    document.getElementById("optionselection").setAttribute("disabled", true);
+  }
+  else if(document.getElementById("datasetselection").value=="pretrainedpetTSNEFullDataset")
+  {
+    dataset="analytics_cropped__hecktor2022__withTSNEper010__preTrTrue.csv";
+    document.getElementById("optionselection").setAttribute("disabled", true);
+   
+    
+  }
+  else if(document.getElementById("datasetselection").value=="pretrainedpetPCA")
+  {
+    dataset="analytics_cropped__hecktor2022__withPCA__preTrTrue.csv";
+    document.getElementById("optionselection").setAttribute("disabled", true);
+    
+    
+  }
+
+  else if(document.getElementById("datasetselection").value=="TSNEper030-avgpool__preTrTrue")
+  {
+    dataset="analytics_cropped__hecktor2022__withTSNEper030-avgpool__preTrTrue.csv";
+    document.getElementById("optionselection").setAttribute("disabled", true);
+    
+    
+  }
+  else if(document.getElementById("datasetselection").value=="PCA-avgpool__preTrTrue")
+  {
+    
+    dataset="analytics_cropped__hecktor2022__withPCA-avgpool__preTrTrue.csv";
+    document.getElementById("optionselection").setAttribute("disabled", true);
+    
+  }
+  else{
+     dataset = document.getElementById("datasetselection").value;
+     document.getElementById("optionselection").removeAttribute("disabled");
+  }
+
+  var option = document.getElementById("optionselection").value;
+  visScatter2d(dataset, option);
+}
+</script>
+</html>
