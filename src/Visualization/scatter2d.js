@@ -14,7 +14,7 @@ function visScatter2d(filedataFull,isData) {
   });
 
   // set the dimensions and margins of the graph
-  var margin = { top: 10, right: 30, bottom: 30, left: 60 },
+  var margin = { top: 10, right: 5, bottom: 30, left: 30 },
     plotwidth = chartWidth - margin.left - margin.right,
     plotheight = height - margin.top - margin.bottom;
 
@@ -533,7 +533,7 @@ function visScatter2d(filedataFull,isData) {
     // Customize the ticks as needed
     var colorTicks = colorLegendTicks
       .selectAll(".tick")
-      .data(colorScale.ticks(5)) // Adjust the number of ticks as needed
+      .data(colorScale.ticks(3)) // Adjust the number of ticks as needed
       .enter()
       .append("div")
       .attr("class", "tick")
@@ -564,7 +564,7 @@ function visScatter2d(filedataFull,isData) {
     // Customize the ticks as needed
     var sizeTicks = sizeLegendTicks
       .selectAll(".tick")
-      .data(sizeScale.ticks(5)) // Adjust the number of ticks as needed
+      .data(sizeScale.ticks(3)) // Adjust the number of ticks as needed
       .enter()
       .append("div")
       .attr("class", "tick")

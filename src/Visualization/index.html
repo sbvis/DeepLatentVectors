@@ -1,36 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <style>
-      .custom-file-upload {
-          position: relative;
-          display: inline-block;
-      }
-  
-      #file-input {
-          display: none;
-      }
-  
-      .custom-file-upload::before {
-          content: 'click to upload new file';
-          display: inline-block;
-          background: -webkit-linear-gradient(top, #f9f9f9, #e3e3e3);
-          border: 1px solid #999;
-          border-radius: 3px;
-          padding: 1px 2px;
-          outline: none;
-          white-space: nowrap;
-          -webkit-user-select: none;
-          cursor: pointer;
-          text-shadow: 1px 1px #fff;
-          font-weight: 700;
-          font-size: 10pt;
-      }
-  
-      .custom-file-upload:hover::before {
-          border-color: black;
-      }
-  </style>
     <title>DeepLatent Vis</title>
     <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
     <meta charset="utf-8" />
@@ -48,10 +18,8 @@
   <span id="file-name"></span>
     <div class="container">
       <div class="first-div">
-
         <input id="brush" type="checkbox" />brush
-        <!--<input type="button" value="reset" onclick="reset_zoom()" /> -->
-        
+        <!--<input type="button" value="reset" onclick="reset_zoom()" /> -->      
         <div id="dataviz_axisZoom"></div>
       </div>
       <div class="second-div">
