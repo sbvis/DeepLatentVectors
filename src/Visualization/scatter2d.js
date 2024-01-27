@@ -3,7 +3,7 @@ var Backuphtml = "";
 function visScatter2d(filedataFull,isData) {
   d3.select("g").remove();
   d3.select("svg").remove();
- var checkbox = document.querySelector("#brush");
+  var checkbox = document.querySelector("#brush");
 
   checkbox.addEventListener("change", function () {
     if (this.checked) {
@@ -13,7 +13,6 @@ function visScatter2d(filedataFull,isData) {
     }
   });
 
-  
   // set the dimensions and margins of the graph
   var margin = { top: 10, right: 30, bottom: 30, left: 60 },
     plotwidth = chartWidth - margin.left - margin.right,
@@ -329,40 +328,10 @@ function visScatter2d(filedataFull,isData) {
 
     updateChart(newX, newY);
   }
- /*
-  var fileNameFull = "";
-  if (document.getElementById("datasetselection").value == "pretrainedpet") {
-    fileNameFull = "/dataFiles/meta/" + valueName;
-  } else if (
-    document.getElementById("datasetselection").value ==
-    "pretrainedpetTSNEFullDataset"
-  ) {
-    fileNameFull = "/dataFiles/meta/" + valueName;
-  } else if (
-    document.getElementById("datasetselection").value == "pretrainedpetPCA"
-  ) {
-    fileNameFull = "/dataFiles/meta/" + valueName;
-  } else if (
-    document.getElementById("datasetselection").value ==
-    "TSNEper030-avgpool__preTrTrue"
-  ) {
-    fileNameFull = "/dataFiles/meta/" + valueName;
-  } else if (
-    document.getElementById("datasetselection").value ==
-    "PCA-avgpool__preTrTrue"
-  ) {
-    fileNameFull = "/dataFiles/meta/" + valueName;
-  } else {
-    fileNameFull =
-      "/dataFiles/meta/tsne_" +
-      valueName +
-      "_embeddings_" +
-      perplexityVal +
-      ".csv";
-  } */
-data = filedataFull;
-  //console.log(filePathFull, "filePathFull");
-  //d3.csv(filedataFull, function (data) {
+
+ data = filedataFull;
+  //console.log(fileNameFull);
+  //d3.csv(fileNameFull, function (data) {
     // Add circles
     // Extract data from the "data" array
     /*      const inputData = data.map((item) => {
@@ -613,9 +582,16 @@ data = filedataFull;
       .append("span")
       .style("margin-left", "30px") // Adjust the margin as needed
       .text((d) => d.toFixed(2));
-  //});
+ // });
 }
 if (firstRun) {
+ /* function hasRequiredColumns(data) {
+    // Define the required columns
+    var requiredColumns = ['Iter','Patient','Labels','Voxel Counts','CT_Shape','CT_Spacing','PT_Shape','PT_Spacing','GTVp_Volume','GTVn_Volume','Total_Volume','Hospital','X','Y']; // replace with your column names; // Replace with your actual column names
+
+    // Check if all required columns are present in the CSV
+    return requiredColumns.every(column => data[0].hasOwnProperty(column));
+  }*/
   var filePath = "datafiles/meta/analytics_cropped__hecktor2022__withPCA__preTrTrue.csv";
 
   // Create an XMLHttpRequest object to load the file
@@ -651,4 +627,3 @@ if (firstRun) {
 
   firstRun = false;
 }
-

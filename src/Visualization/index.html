@@ -1,37 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
-  <style>
-    .custom-file-upload {
-        position: relative;
-        display: inline-block;
-    }
-
-    #file-input {
-        display: none;
-    }
-
-    .custom-file-upload::before {
-        content: 'click to upload new file';
-        display: inline-block;
-        background: -webkit-linear-gradient(top, #f9f9f9, #e3e3e3);
-        border: 1px solid #999;
-        border-radius: 3px;
-        padding: 1px 2px;
-        outline: none;
-        white-space: nowrap;
-        -webkit-user-select: none;
-        cursor: pointer;
-        text-shadow: 1px 1px #fff;
-        font-weight: 700;
-        font-size: 10pt;
-    }
-
-    .custom-file-upload:hover::before {
-        border-color: black;
-    }
-</style>
   <head>
-
+    <style>
+      .custom-file-upload {
+          position: relative;
+          display: inline-block;
+      }
+  
+      #file-input {
+          display: none;
+      }
+  
+      .custom-file-upload::before {
+          content: 'click to upload new file';
+          display: inline-block;
+          background: -webkit-linear-gradient(top, #f9f9f9, #e3e3e3);
+          border: 1px solid #999;
+          border-radius: 3px;
+          padding: 1px 2px;
+          outline: none;
+          white-space: nowrap;
+          -webkit-user-select: none;
+          cursor: pointer;
+          text-shadow: 1px 1px #fff;
+          font-weight: 700;
+          font-size: 10pt;
+      }
+  
+      .custom-file-upload:hover::before {
+          border-color: black;
+      }
+  </style>
     <title>DeepLatent Vis</title>
     <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon" />
     <meta charset="utf-8" />
@@ -40,7 +39,7 @@
       content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
     />
     <link rel="stylesheet" type="text/css" href="index.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="/lib/papaparse.min.js"></script>
   </head>
   <body>
     <label for="file-input" class="custom-file-upload">
@@ -49,8 +48,6 @@
   <span id="file-name"></span>
     <div class="container">
       <div class="first-div">
-
-
 
         <input id="brush" type="checkbox" />brush
         <!--<input type="button" value="reset" onclick="reset_zoom()" /> -->
@@ -141,53 +138,6 @@
   <script src="scatter2d.js"></script>
 
 <script>
-  /*
-function updateVisScatter2d() {
-
-
-  var dataset="";
-  if(document.getElementById("datasetselection").value=="pretrainedpet")
-  {
-    dataset="analytics_cropped__hecktor2022__withTSNEper010.csv";
-    document.getElementById("optionselection").setAttribute("disabled", true);
-  }
-  else if(document.getElementById("datasetselection").value=="pretrainedpetTSNEFullDataset")
-  {
-    dataset="analytics_cropped__hecktor2022__withTSNEper010__preTrTrue.csv";
-    document.getElementById("optionselection").setAttribute("disabled", true);
-   
-    
-  }
-  else if(document.getElementById("datasetselection").value=="pretrainedpetPCA")
-  {
-    dataset="analytics_cropped__hecktor2022__withPCA__preTrTrue.csv";
-    document.getElementById("optionselection").setAttribute("disabled", true);
-    
-    
-  }
-
-  else if(document.getElementById("datasetselection").value=="TSNEper030-avgpool__preTrTrue")
-  {
-    dataset="analytics_cropped__hecktor2022__withTSNEper030-avgpool__preTrTrue.csv";
-    document.getElementById("optionselection").setAttribute("disabled", true);
-    
-    
-  }
-  else if(document.getElementById("datasetselection").value=="PCA-avgpool__preTrTrue")
-  {
-    
-    dataset="analytics_cropped__hecktor2022__withPCA-avgpool__preTrTrue.csv";
-    document.getElementById("optionselection").setAttribute("disabled", true);
-    
-  }
-  else{
-     dataset = document.getElementById("datasetselection").value;
-     document.getElementById("optionselection").removeAttribute("disabled");
-  }
-
-  var option = document.getElementById("optionselection").value;
-  visScatter2d(dataset, option);
-}*/
 
 function handleFileUpload(event) {
       var input = event.target;
