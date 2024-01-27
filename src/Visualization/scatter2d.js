@@ -1,5 +1,9 @@
 var html = "";
 var equalAxes = false;
+var colorVariable = 'GTVp_Volume';
+var sizeVariable = 'Total_Volume';
+// Customize the number of ticks you want to display (e.g., 3)
+var numberOfTicks = 2;
 var Backuphtml = "";
 function visScatter2d(filedataFull,isData) {
   d3.select("g").remove();
@@ -460,33 +464,56 @@ function visScatter2d(filedataFull,isData) {
     let minSummation = d3.min(finalData, (d) =>
       parseFloat(d.GTVp_Volume + d.GTVn_Volume)
     );
-    let colorScale = d3
-      .scaleLinear()
-      .domain([minValueGTVn, maxValueGTVn])
-      //.domain([minValueGTVp, maxValueGTVp])
-      .range(["white", "blue"]);
-    // Define a size scale
-    let sizeScale = d3
-      .scaleSqrt()
-      .domain([minSummation, maxSummation])
-      .range([1, 20]);
-    scatter
-      .selectAll("circle")
-      .data(finalData)
-      .enter()
-      .append("circle")
-      .attr("cx", function (d) {
-        return x(d.XVal);
-      })
-      .attr("cy", function (d) {
-        return y(d.YVal);
-      })
-      .attr("r", (d) => sizeScale(d.GTVp_Volume + d.GTVn_Volume))
-      //.style("fill", "#61a3a9")
-      .attr("fill", function (d) {
-        return colorScale(d.GTVn_Volume);
-        //return colorScale(d.GTVp_Volume);
-      })
+
+// Calculate the domain and range based on the chosen variable
+let maxValueColor = d3.max(finalData, (d) => parseFloat(d[colorVariable]));
+let minValueColor = d3.min(finalData, (d) => parseFloat(d[colorVariable]));
+
+function getColorScale(variable, data) {
+  if (typeof data[0][variable] === 'number') {
+    // Numerical variable
+    let minValue = d3.min(data, (d) => parseFloat(d[variable]));
+    let maxValue = d3.max(data, (d) => parseFloat(d[variable]));
+    return d3.scaleLinear().domain([minValue, maxValue]).range(["white", "blue"]);
+  } else {
+    // Categorical variable
+    var uniqueCategories = [...new Set(data.map(d => d[variable]))];
+    return d3.scaleOrdinal().domain(uniqueCategories).range(d3.schemeCategory10);
+  }
+}
+// Function to determine the appropriate size scale based on the type of data
+function getSizeScale(variable, data) {
+  if (typeof data[0][variable] === 'number') {
+    // Numerical variable
+    let minValue = d3.min(data, (d) => parseFloat(d[variable]));
+    let maxValue = d3.max(data, (d) => parseFloat(d[variable]));
+    return d3.scaleSqrt().domain([minValue, maxValue]).range([1, 20]);
+  } else {
+    // Categorical variable
+    var uniqueCategories = [...new Set(data.map(d => d[variable]))];
+    return d3.scaleSqrt().domain([0, uniqueCategories.length]).range([1, 20]);
+  }
+}
+let colorScale = getColorScale(colorVariable, finalData);
+// Create the size scale based on the type of data
+let sizeScale = getSizeScale(sizeVariable, finalData);
+
+// Update the circle size using the chosen variable
+scatter
+  .selectAll("circle")
+  .data(finalData)
+  .enter()
+  .append("circle")
+  .attr("cx", function (d) {
+    return x(d.XVal);
+  })
+  .attr("cy", function (d) {
+    return y(d.YVal);
+  })
+  .attr("r", (d) => sizeScale(d[sizeVariable]))
+  .attr("fill", function (d) {
+    return colorScale(d[colorVariable]);
+  })
       .style("opacity", 0.5)
       .style("cursor", "pointer")
       .style("stroke", function (d, i) {
@@ -558,77 +585,71 @@ function visScatter2d(filedataFull,isData) {
       });*/
 
     // Add color legend with ticks
-    // Add color legend with ticks
     var colorLegend = legendContainer
-      .append("div")
-      .attr("class", "legend")
-      .style("margin-bottom", "10px");
+    .append("div")
+    .attr("class", "legend")
+    .style("margin-bottom", "10px");
+  
+  colorLegend.append("span").text(colorVariable);
 
-    colorLegend.append("span").text("GTVn Volume");
-    //colorLegend.append("span").text("GTVp Volume");
+// Add color legend ticks based on the chosen variable
+var colorLegendTicks = colorLegend
+  .append("div")
+  .attr("class", "legend-ticks");
 
-    // Add color legend ticks
-    var colorLegendTicks = colorLegend
-      .append("div")
-      .attr("class", "legend-ticks");
 
-// Customize the number of ticks you want to display (e.g., 3)
-var numberOfTicks = 2;
 
 // Filter the ticks data to display only the desired number of ticks
 var colorTicks = colorLegendTicks
   .selectAll(".tick")
-  .data(colorScale.ticks(10).filter((d, i) => i % Math.ceil(5 / numberOfTicks) === 0)) 
-      .enter()
-      .append("div")
-      .attr("class", "tick")
-      .style("width", "18px")
-      .style("height", "18px")
-      .style("border", "1px solid black") // Add border property instead of stroke
-      .style("background-color", (d) => colorScale(d))
-      .style("display", "flex")
-      .style("padding", "5px")
-      .style("margin", "5px");
+  .data(colorScale.domain())
+  .enter()
+  .append("div")
+  .attr("class", "tick")
+  .style("width", "18px")
+  .style("height", "18px")
+  .style("border", "1px solid black")
+  .style("background-color", (d) => colorScale(d))
+  .style("display", "flex")
+  .style("padding", "5px")
+  .style("margin", "5px");
 
-    // Add text to color legend ticks
-    colorTicks
+      colorTicks
       .append("span")
       .style("margin-left", "30px")
-      .text((d) => d.toFixed(2));
+      .text((d) => d);
 
-    // Add size legend with ticks
-    var sizeLegend = legendContainer.append("div").attr("class", "legend");
+// Add size legend with ticks based on the chosen variable
+var sizeLegend = legendContainer.append("div").attr("class", "legend");
 
-    sizeLegend.append("span").text("GTVp+GTVn Volume");
+sizeLegend.append("span").text(sizeVariable);
 
-    // Add size legend ticks
-    var sizeLegendTicks = sizeLegend
-      .append("div")
-      .attr("class", "legend-ticks");
+// Add size legend ticks based on the chosen variable
+var sizeLegendTicks = sizeLegend
+  .append("div")
+  .attr("class", "legend-ticks");
 
-    // Customize the ticks as needed
-    var sizeTicks = sizeLegendTicks
-      .selectAll(".tick")
-      .data(sizeScale.ticks(10).filter((d, i) => i % Math.ceil(5 / numberOfTicks) === 0)) // Adjust the number of ticks as needed
-      .enter()
-      .append("div")
-      .attr("class", "tick")
-      .style("width", (d) => sizeScale(d) + "px")
-      .style("height", (d) => sizeScale(d) + "px")
-      .style("border-radius", "50%")
-      .style("background-color", "transparent")
-      .style("border", "1px solid #000")
-      .style("display", "flex")
-      .style("padding", "5px")
-      .style("margin", "5px");
+// Customize the ticks as needed
+var sizeTicks = sizeLegendTicks
+  .selectAll(".tick")
+  .data(sizeScale.ticks(10).filter((d, i) => i % Math.ceil(5 / numberOfTicks) === 0)) // Adjust the number of ticks as needed
+  .enter()
+  .append("div")
+  .attr("class", "tick")
+  .style("width", (d) => sizeScale(d) + "px")
+  .style("height", (d) => sizeScale(d) + "px")
+  .style("border-radius", "50%")
+  .style("background-color", "transparent")
+  .style("border", "1px solid #000")
+  .style("display", "flex")
+  .style("padding", "5px")
+  .style("margin", "5px");
 
-    // Add text to size legend ticks with padding-left
-    sizeTicks
-      .append("span")
-      .style("margin-left", "30px") // Adjust the margin as needed
-      .text((d) => d.toFixed(2));
-      tipMouseout(data[0]);
-      tipMouseover(data[0]);
+// Add text to size legend ticks with padding-left
+sizeTicks
+  .append("span")
+  .style("margin-left", "30px") // Adjust the margin as needed
+  .text((d) => d.toFixed(2));
  // });
 }
 if (firstRun) {
