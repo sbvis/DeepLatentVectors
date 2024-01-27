@@ -1,4 +1,5 @@
 var html = "";
+var equalAxes = false;
 var Backuphtml = "";
 function visScatter2d(filedataFull,isData) {
   d3.select("g").remove();
@@ -27,7 +28,7 @@ function visScatter2d(filedataFull,isData) {
   console.log("xExtent: " + xExtent);
   console.log("yExtent: " + yExtent);
   // set the dimensions and margins of the graph
-  var margin = { top: 10, right: 5, bottom: 30, left: 30 },
+  var margin = { top: 20, right: 5, bottom: 40, left: 30 },
     plotwidth = chartWidth - margin.left - margin.right,
     plotheight = height - margin.top - margin.bottom;
 
@@ -46,10 +47,22 @@ function visScatter2d(filedataFull,isData) {
     .call(zoom)
     .append("g")
     .attr("transform", "translate(" + margin.left + "," + margin.top + ")");
+    var x;
+    var y;
+    if(equalAxes)
+    {
+      var scale = d3.scaleLinear().domain([Math.min(xExtent[0], yExtent[0]), Math.max(xExtent[1], yExtent[1])]).range([0, Math.min(plotwidth, plotheight)]);
 
-    var x = d3.scaleLinear().domain(xExtent).range([0, plotwidth]);
-    var y = d3.scaleLinear().domain(yExtent).range([plotheight, 0]);
+       x = scale;
+       y = scale;
+    }
+    else{
+       x = d3.scaleLinear().domain(xExtent).range([0, plotwidth]);
+       y = d3.scaleLinear().domain(yExtent).range([plotheight, 0]);
+    }
+
     
+
     var newX = x;
     var newY = y;
 
@@ -62,19 +75,36 @@ function visScatter2d(filedataFull,isData) {
       .on("end", brushended),
     idleTimeout,
     idleDelay = 350;
+    var xAxis ;
+    var yAxis;
+    if(equalAxes)
+    {
+       xAxis = SVG.append("g")
+  .attr("class", "x axis")
+  .attr("id", "axis--x")
+  .attr("transform", "translate(0," + plotheight + ")")
+  .call(d3.axisBottom(x));
 
+ yAxis = SVG.append("g")
+  .attr("class", "y axis")
+  .attr("id", "axis--y")
+  .call(d3.axisLeft(y));
+    }
+    else{
   // Add X axis
-  var xAxis = SVG.append("g")
+   xAxis = SVG.append("g")
     .attr("class", "x axis")
     .attr("id", "axis--x")
     .attr("transform", "translate(0," + plotheight + ")")
     .call(d3.axisBottom(x));
 
   // Add Y axis
-  var yAxis = SVG.append("g")
+   yAxis = SVG.append("g")
     .attr("class", "y axis")
     .attr("id", "axis--y")
     .call(d3.axisLeft(y));
+    }
+
 
   // Add a clipPath: everything out of this area won't be drawn.
   var clip = SVG.append("defs")
@@ -539,10 +569,13 @@ function visScatter2d(filedataFull,isData) {
       .append("div")
       .attr("class", "legend-ticks");
 
-    // Customize the ticks as needed
-    var colorTicks = colorLegendTicks
-      .selectAll(".tick")
-      .data(colorScale.ticks(3)) // Adjust the number of ticks as needed
+// Customize the number of ticks you want to display (e.g., 3)
+var numberOfTicks = 2;
+
+// Filter the ticks data to display only the desired number of ticks
+var colorTicks = colorLegendTicks
+  .selectAll(".tick")
+  .data(colorScale.ticks(10).filter((d, i) => i % Math.ceil(5 / numberOfTicks) === 0)) 
       .enter()
       .append("div")
       .attr("class", "tick")
@@ -573,7 +606,7 @@ function visScatter2d(filedataFull,isData) {
     // Customize the ticks as needed
     var sizeTicks = sizeLegendTicks
       .selectAll(".tick")
-      .data(sizeScale.ticks(3)) // Adjust the number of ticks as needed
+      .data(sizeScale.ticks(10).filter((d, i) => i % Math.ceil(5 / numberOfTicks) === 0)) // Adjust the number of ticks as needed
       .enter()
       .append("div")
       .attr("class", "tick")

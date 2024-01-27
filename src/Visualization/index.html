@@ -12,84 +12,94 @@
     <script src="/lib/papaparse.min.js"></script>
   </head>
   <body>
+<div class="mainContain">
+
+  <div class="options">
     <label for="file-input" class="custom-file-upload">
       <input type="file" id="file-input" accept=".csv" onchange="handleFileUpload(event)">
   </label>
+  <input id="brush" type="checkbox" />brush
   <span id="file-name"></span>
-    <div class="container">
-      <div class="first-div">
-        <input id="brush" type="checkbox" />brush
-        <!--<input type="button" value="reset" onclick="reset_zoom()" /> -->      
-        <div id="dataviz_axisZoom"></div>
-      </div>
-      <div class="second-div">
-        <!-- <div id="menu-container">
-          <input
-            id="file-input"
-            type="file"
-            name="name"
-            style="display: none"
-          />
-          <ul>
-            <li class="dropdown">
-              <a href="javascript:void(0)" class="dropbtn" id="FileMenu"
-                >File</a
-              >
-              <div class="dropdown-content">
-                <a class="viewBtn" id="Open">Open</a>
-                <a class="viewBtn" id="SaveBitmap">Screen Shot</a>
-              </div>
-            </li>
-            <li class="dropdown">
-              <a href="javascript:void(0)" class="dropbtn" id="ViewMenu"
-                >View</a
-              >
-              <div class="dropdown-content">
-                <a class="viewBtn" id="L">Left</a>
-                <a class="viewBtn" id="R">Right</a>
-                <a class="viewBtn" id="P">Posterior</a>
-                <a class="viewBtn" id="A">Anterior</a>
-                <a class="viewBtn" id="I">Inferior</a>
-                <a class="viewBtn" id="S">Superior</a>
-              </div>
-            </li>
-            <li class="dropdown">
-              <a href="javascript:void(0)" class="dropbtn">Color</a>
-              <div class="dropdown-content">
-                <a class="viewBtn" id="!Gray">Gray</a>
-                <a class="viewBtn" id="!Plasma">Plasma</a>
-                <a class="viewBtn" id="!Viridis">Viridis</a>
-                <a class="viewBtn" id="!Inferno">Inferno</a>
+  </div>
+  <div class="container">
 
-                <a class="divider" id="BackColor">Background Color</a>
-                <a class="viewBtn" id="ChangeContrast"
-                  >Adjust brightness and contrast</a
-                >
-                <a class="viewBtn" id="OpacityInc">Harder Edges</a>
-                <a class="viewBtn" id="OpacityDec">Softer Edges</a>
-              </div>
-            </li>
-            <li class="dropdown">
-              <a href="javascript:void(0)" class="dropbtn">Shader</a>
-              <div class="dropdown-content">
-                <a class="viewBtn" id="^Standard">Standard</a>
-                <a class="viewBtn" id="^Lighting">Lighting</a>
-                <a class="viewBtn" id="^MIP">Maximum Intensity</a>
-                <a class="viewBtn" id="^Gradients">Gradients</a>
-              </div>
-            </li>
-          </ul>
-        </div> -->
-        <div
-          id="gl-container"
-          //ondrop="drop(event)"
-          //ondragover="allowDrop(event)"
-        >
-          <canvas id="glcanvas"></canvas>
-        </div>
-        <div id="optionsDrawer"></div>
-      </div>
+    <div class="first-div">
+      
+      <!--<input type="button" value="reset" onclick="reset_zoom()" /> -->      
+      <div id="dataviz_axisZoom"></div>
     </div>
+    <div class="second-div">
+      <!-- <div id="menu-container">
+        <input
+          id="file-input"
+          type="file"
+          name="name"
+          style="display: none"
+        />
+        <ul>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn" id="FileMenu"
+              >File</a
+            >
+            <div class="dropdown-content">
+              <a class="viewBtn" id="Open">Open</a>
+              <a class="viewBtn" id="SaveBitmap">Screen Shot</a>
+            </div>
+          </li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn" id="ViewMenu"
+              >View</a
+            >
+            <div class="dropdown-content">
+              <a class="viewBtn" id="L">Left</a>
+              <a class="viewBtn" id="R">Right</a>
+              <a class="viewBtn" id="P">Posterior</a>
+              <a class="viewBtn" id="A">Anterior</a>
+              <a class="viewBtn" id="I">Inferior</a>
+              <a class="viewBtn" id="S">Superior</a>
+            </div>
+          </li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Color</a>
+            <div class="dropdown-content">
+              <a class="viewBtn" id="!Gray">Gray</a>
+              <a class="viewBtn" id="!Plasma">Plasma</a>
+              <a class="viewBtn" id="!Viridis">Viridis</a>
+              <a class="viewBtn" id="!Inferno">Inferno</a>
+
+              <a class="divider" id="BackColor">Background Color</a>
+              <a class="viewBtn" id="ChangeContrast"
+                >Adjust brightness and contrast</a
+              >
+              <a class="viewBtn" id="OpacityInc">Harder Edges</a>
+              <a class="viewBtn" id="OpacityDec">Softer Edges</a>
+            </div>
+          </li>
+          <li class="dropdown">
+            <a href="javascript:void(0)" class="dropbtn">Shader</a>
+            <div class="dropdown-content">
+              <a class="viewBtn" id="^Standard">Standard</a>
+              <a class="viewBtn" id="^Lighting">Lighting</a>
+              <a class="viewBtn" id="^MIP">Maximum Intensity</a>
+              <a class="viewBtn" id="^Gradients">Gradients</a>
+            </div>
+          </li>
+        </ul>
+      </div> -->
+      <div
+        id="gl-container"
+        //ondrop="drop(event)"
+        //ondragover="allowDrop(event)"
+      >
+        <canvas id="glcanvas"></canvas>
+      </div>
+      <div id="optionsDrawer"></div>
+    </div>
+  </div>
+
+</div>
+  
+
   </body>
 
   <script src="global.js"></script>
