@@ -1,9 +1,9 @@
 var html = "";
 var Backuphtml = "";
-function visScatter2d(valueName, perplexityVal) {
+function visScatter2d(filedataFull,isData) {
   d3.select("g").remove();
   d3.select("svg").remove();
-  var checkbox = document.querySelector("#brush");
+ var checkbox = document.querySelector("#brush");
 
   checkbox.addEventListener("change", function () {
     if (this.checked) {
@@ -13,6 +13,7 @@ function visScatter2d(valueName, perplexityVal) {
     }
   });
 
+  
   // set the dimensions and margins of the graph
   var margin = { top: 10, right: 30, bottom: 30, left: 60 },
     plotwidth = chartWidth - margin.left - margin.right,
@@ -328,6 +329,7 @@ function visScatter2d(valueName, perplexityVal) {
 
     updateChart(newX, newY);
   }
+ /*
   var fileNameFull = "";
   if (document.getElementById("datasetselection").value == "pretrainedpet") {
     fileNameFull = "/dataFiles/meta/" + valueName;
@@ -357,10 +359,10 @@ function visScatter2d(valueName, perplexityVal) {
       "_embeddings_" +
       perplexityVal +
       ".csv";
-  }
-
-  console.log(fileNameFull);
-  d3.csv(fileNameFull, function (data) {
+  } */
+data = filedataFull;
+  //console.log(filePathFull, "filePathFull");
+  //d3.csv(filedataFull, function (data) {
     // Add circles
     // Extract data from the "data" array
     /*      const inputData = data.map((item) => {
@@ -611,9 +613,42 @@ function visScatter2d(valueName, perplexityVal) {
       .append("span")
       .style("margin-left", "30px") // Adjust the margin as needed
       .text((d) => d.toFixed(2));
-  });
+  //});
 }
 if (firstRun) {
-  visScatter2d("original", "030");
+  var filePath = "datafiles/meta/analytics_cropped__hecktor2022__withPCA__preTrTrue.csv";
+
+  // Create an XMLHttpRequest object to load the file
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", filePath, true);
+
+  xhr.onload = function () {
+    if (xhr.status === 200) {
+      // Parse the CSV data using PapaParse
+      Papa.parse(xhr.responseText, {
+        header: true, // Treat the first row as header
+        dynamicTyping: true,
+        complete: function (results) {
+          // Check if the required columns are present
+          if (hasRequiredColumns(results.data)) {
+            // Update the span text with the name of the uploaded file
+            var fileNameSpan = document.getElementById('file-name');
+            fileNameSpan.textContent = "Current selected file: " + filePath;
+
+            console.log("File path:", filePath);
+            visScatter2d(results.data, 1);
+          } else {
+            alert("CSV columns do not match the required columns.");
+          }
+        }
+      });
+    } else {
+      alert("Failed to load file. Status code: " + xhr.status);
+    }
+  };
+
+  xhr.send();
+
   firstRun = false;
 }
+
