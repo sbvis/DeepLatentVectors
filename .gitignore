@@ -4,8 +4,8 @@
 *.pth
 .pth
 
-!src/Visualization/dataFiles/images/*.nii.gz
-!src/Visualization/dataFiles/meta/*.csv
+! _data/hecktor2022/processed-croppedv1-2_0/labels/*.nii.gz
+! _data/hecktor2022/processed-croppedv1-2_0/meta/*.csv
 
 # Folders
 _model
