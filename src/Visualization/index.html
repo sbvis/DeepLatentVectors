@@ -15,12 +15,26 @@
 <div class="mainContain">
 
   <div class="options">
-    <input id="brush" type="checkbox" />brush
-    <label for="file-input" class="custom-file-upload">
-      <input type="file" id="file-input" accept=".csv" onchange="handleFileUpload(event)">
-  </label>
 
-  <span id="file-name"></span>
+<div>
+  <label for="file-input" class="custom-file-upload">
+    <input type="file" id="file-input" accept=".csv" onchange="handleFileUpload(event)">
+</label>
+
+<span id="file-name"></span>
+</div>
+
+  <div>
+
+    <label for="dropdown">Color attribute:</label>
+<select id="dropdownColorOption" onchange="optionSelector()">
+</select>
+<label for="dropdown">Size attribute:</label>
+<select id="dropdownSizeOption" onchange="optionSelector()">
+</select>
+<input id="brush" type="checkbox" />brush
+  </div>
+
   </div>
   <div class="container">
 
@@ -105,7 +119,7 @@
 
   <script src="global.js"></script>
   <script src="lib/d3.v4.js"></script>
-  <script src="https://d3js.org/d3-scale-chromatic.v1.min.js"></script>
+  <script src="lib/d3js.org/d3-scale-chromatic.v1.min.js"></script>
   <script src="lib/tsne.js"></script>
   <script src="nifti/nifti-reader.js"></script>
   <script src="volume/gl-matrix-min.js"></script>
@@ -157,5 +171,12 @@ function handleFileUpload(event) {
       // Check if all required columns are present in the CSV
       return requiredColumns.every(column => data[0].hasOwnProperty(column));
     }
+
+    function optionSelector()
+    {
+      visScatter2d(globalData,0);
+    }
+
+
 </script>
 </html>

@@ -6,6 +6,9 @@ var sizeVariable = 'Total_Volume';
 var numberOfTicks = 2;
 var Backuphtml = "";
 function visScatter2d(filedataFull,isData) {
+  globalData = filedataFull;
+  colorVariable = document.getElementById("dropdownColorOption").value;
+  console.log("colorVariable: " + colorVariable);
   d3.select("g").remove();
   d3.select("svg").remove();
   var checkbox = document.querySelector("#brush");
@@ -699,6 +702,28 @@ if (firstRun) {
   };
 
   xhr.send();
+  // Function to populate dropdowns
+  function populateDropdown(dropdownId, preselectedOption,dataOptions) {
+    var dropdown = document.getElementById(dropdownId);
 
+    for (var i = 0; i < dataOptions.length; i++) {
+      var option = document.createElement("option");
+      option.value = dataOptions[i];
+      option.text = dataOptions[i];
+      
+      // Set the selected attribute for the preselected option
+      if (dataOptions[i] === preselectedOption) {
+        option.selected = true;
+      }
+
+      dropdown.add(option);
+    }
+  }
+  var optionValues = [
+    "Labels", "GTVp_Volume",
+    "GTVn_Volume", "Total_Volume", "Hospital"
+  ];
+  populateDropdown("dropdownColorOption","GTVn_Volume",optionValues);
+  populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
   firstRun = false;
 }
