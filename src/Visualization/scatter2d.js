@@ -10,7 +10,7 @@ function visScatter2d(filedataFull,isData) {
   d3.select(".legend-container").remove();
   colorVariable = document.getElementById("dropdownColorOption").value;
   sizeVariable = document.getElementById("dropdownSizeOption").value;
-  console.log("colorVariable: " + colorVariable);
+  //console.log("colorVariable: " + colorVariable);
   d3.select("g").remove();
   d3.select("svg").remove();
   var checkbox = document.querySelector("#brush");
@@ -34,8 +34,8 @@ function visScatter2d(filedataFull,isData) {
   });
   yExtent[0] -= bufferValue;
   yExtent[1] += bufferValue;
-  console.log("xExtent: " + xExtent);
-  console.log("yExtent: " + yExtent);
+  //console.log("xExtent: " + xExtent);
+  //console.log("yExtent: " + yExtent);
   // set the dimensions and margins of the graph
   var margin = { top: 20, right: 5, bottom: 40, left: 30 },
     plotwidth = chartWidth - margin.left - margin.right,
@@ -488,8 +488,8 @@ function getColorScale(variable, data) {
     let uniqueCategories = categoryValues
       .filter(category => category && typeof category === 'string' && category.trim() !== "");
 
-    console.log("original categoryValues: " + JSON.stringify(categoryValues));
-    console.log("filtered uniqueCategories: " + JSON.stringify(uniqueCategories));
+    //console.log("original categoryValues: " + JSON.stringify(categoryValues));
+    //console.log("filtered uniqueCategories: " + JSON.stringify(uniqueCategories));
 
     return d3.scaleOrdinal().domain(uniqueCategories).range(d3.schemeCategory10);
   }
@@ -675,7 +675,8 @@ if (firstRun) {
     return requiredColumns.every(column => data[0].hasOwnProperty(column));
   }*/
   var filePath = "/_data/hecktor2022/processed-croppedv1-2_0/meta/analytics_cropped__hecktor2022__withPCA__preTrTrue.csv";
-
+  var filename = filePath.substring(filePath.lastIndexOf('/') + 1);
+  //var filename = filePath.split('/').pop();
   // Create an XMLHttpRequest object to load the file
   var xhr = new XMLHttpRequest();
   xhr.open("GET", filePath, true);
@@ -691,9 +692,9 @@ if (firstRun) {
           if (hasRequiredColumns(results.data)) {
             // Update the span text with the name of the uploaded file
             var fileNameSpan = document.getElementById('file-name');
-            fileNameSpan.textContent = "Current selected file: " + filePath;
+            fileNameSpan.textContent = "Current selected file: " + filename;
 
-            console.log("File path:", filePath);
+            //console.log("File path:", filePath);
             visScatter2d(results.data, 1);
           } else {
             alert("CSV columns do not match the required columns.");

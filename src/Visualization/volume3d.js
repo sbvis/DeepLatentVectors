@@ -54,7 +54,7 @@ function adjustQuality(scale) {
   samplingRate = Math.min(samplingRate, 10.0);
   samplingRate = Math.max(samplingRate, 0.7);
   gl.uniform1f(shader.uniforms["dt_scale"], samplingRate);
-  console.log("quality ", samplingRate);
+  //console.log("quality ", samplingRate);
   if (isDrawOnDemand) glDraw();
 }
 
@@ -63,7 +63,7 @@ function adjustOpacity(scale) {
   colorOpacity = Math.min(colorOpacity, 10.0);
   colorOpacity = Math.max(colorOpacity, 0.1);
   selectColormap(colorName);
-  console.log("opacity ", colorOpacity);
+  //console.log("opacity ", colorOpacity);
   if (isDrawOnDemand) glDraw();
 }
 
@@ -72,7 +72,7 @@ var loadVolume = function (url, isURL, onload) {
     var reader = new FileReader();
     reader.readAsArrayBuffer(url);
     reader.addEventListener("load", function (event) {
-      console.log(event.target.result);
+      //console.log(event.target.result);
       //loadGeometryCore(object, isOverlay);
       var hdr = nifti.readHeader(event.target.result);
       var img;
