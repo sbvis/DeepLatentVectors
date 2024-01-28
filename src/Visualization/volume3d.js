@@ -582,7 +582,7 @@ window.onload = function () {
   // Load the default colormap and upload it, after which we
   // load the default volume.
   selectColormap("Black");
-  selectVolume("/dataFiles/images/CHUM-001_Cropped_Label.nii.gz");
+  selectVolume("dataFiles/images/CHUM-001_Cropped_Label.nii.gz");
 }; // window.onload()
 
 function setShader(shaderInt) {

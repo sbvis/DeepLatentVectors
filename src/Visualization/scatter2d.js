@@ -213,7 +213,7 @@ function visScatter2d(filedataFull,isData) {
     var parts = inputString.split("-");
 
     var result = parts[0] + "-" + parts[1].toString().padStart(3, "0");
-    var fileF = "/dataFiles/images/" + result + "_Cropped_Label.nii.gz";
+    var fileF = "dataFiles/images/" + result + "_Cropped_Label.nii.gz";
     selectColormap("Black");
     selectVolume(fileF);
     html = "";
