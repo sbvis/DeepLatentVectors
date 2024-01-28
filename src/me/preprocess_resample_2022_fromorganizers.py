@@ -137,4 +137,6 @@ if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format=log_fmt)
     logging.captureWarnings(True)
 
+    import pdb
+    pdb.set_trace()
     main()
