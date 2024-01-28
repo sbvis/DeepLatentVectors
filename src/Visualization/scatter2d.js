@@ -7,7 +7,9 @@ var numberOfTicks = 2;
 var Backuphtml = "";
 function visScatter2d(filedataFull,isData) {
   globalData = filedataFull;
+  d3.select(".legend-container").remove();
   colorVariable = document.getElementById("dropdownColorOption").value;
+  sizeVariable = document.getElementById("dropdownSizeOption").value;
   console.log("colorVariable: " + colorVariable);
   d3.select("g").remove();
   d3.select("svg").remove();
@@ -722,7 +724,7 @@ if (firstRun) {
   var optionValues = [
     "Labels", "GTVp_Volume",
     "GTVn_Volume", "Total_Volume", "Hospital"
-  ];
+  ]; 
   populateDropdown("dropdownColorOption","GTVn_Volume",optionValues);
   populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
   firstRun = false;
