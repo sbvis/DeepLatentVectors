@@ -4,8 +4,8 @@
 *.pth
 .pth
 
-!src/Visualization/dataFiles/images/*.nii.gz
-!src/Visualization/dataFiles/meta/*.csv
+!_data/VisData/images/*.nii.gz
+!_data/VisData/meta/*.csv
 
 # Folders
 _model
