@@ -457,7 +457,7 @@ function visScatter2d(filedataFull,isData) {
     //domainData = [...new Set(data.map((d) => d.Hospital))];
     //let colors = d3.schemeCategory10;
     //let colorScale = d3.scaleOrdinal().domain(domainData).range(colors);
-
+/*
     let maxValueGTVp = d3.max(finalData, (d) => parseFloat(d.GTVp_Volume));
     let minValueGTVp = d3.min(finalData, (d) => parseFloat(d.GTVp_Volume));
     let maxValueGTVn = d3.max(finalData, (d) => parseFloat(d.GTVn_Volume));
@@ -469,12 +469,11 @@ function visScatter2d(filedataFull,isData) {
     let minSummation = d3.min(finalData, (d) =>
       parseFloat(d.GTVp_Volume + d.GTVn_Volume)
     );
-
+*/
 // Calculate the domain and range based on the chosen variable
-let maxValueColor = d3.max(finalData, (d) => parseFloat(d[colorVariable]));
-let minValueColor = d3.min(finalData, (d) => parseFloat(d[colorVariable]));
+//let maxValueColor = d3.max(finalData, (d) => parseFloat(d[colorVariable]));
+///let minValueColor = d3.min(finalData, (d) => parseFloat(d[colorVariable]));
 
-// Function to determine the appropriate color scale based on the type of data
 function getColorScale(variable, data) {
   if (typeof data[0][variable] === 'number') {
     // Numerical variable
@@ -483,12 +482,20 @@ function getColorScale(variable, data) {
     return d3.scaleLinear().domain([minValue, maxValue]).range(["white", "blue"]);
   } else {
     // Categorical variable
-    var uniqueCategories = [...new Set(data.map(d => d[variable]))];
-    // Filter out empty strings
-    uniqueCategories = uniqueCategories.filter(category => category !== "");
+    var categoryValues = [...new Set(data.map(d => d[variable]))];
+
+    // Remove empty strings, undefined, and trim values
+    let uniqueCategories = categoryValues
+      .filter(category => category && typeof category === 'string' && category.trim() !== "");
+
+    console.log("original categoryValues: " + JSON.stringify(categoryValues));
+    console.log("filtered uniqueCategories: " + JSON.stringify(uniqueCategories));
+
     return d3.scaleOrdinal().domain(uniqueCategories).range(d3.schemeCategory10);
   }
 }
+// Create the color scale based on the type of data
+let colorScale = getColorScale(colorVariable, finalData);
 
 // Function to determine the appropriate size scale based on the type of data
 function getSizeScale(variable, data) {
@@ -506,7 +513,6 @@ function getSizeScale(variable, data) {
   }
 }
 
-let colorScale = getColorScale(colorVariable, finalData);
 // Create the size scale based on the type of data
 let sizeScale = getSizeScale(sizeVariable, finalData);
 
@@ -597,24 +603,20 @@ scatter
       });*/
 
     // Add color legend with ticks
-    var colorLegend = legendContainer
-    .append("div")
-    .attr("class", "legend")
-    .style("margin-bottom", "10px");
-  
-  colorLegend.append("span").text(colorVariable);
-
-// Add color legend ticks based on the chosen variable
-var colorLegendTicks = colorLegend
+var colorLegend = legendContainer
   .append("div")
-  .attr("class", "legend-ticks");
+  .attr("class", "legend")
+  .style("margin-bottom", "10px");
 
+colorLegend.append("span").text(colorVariable);
 
+// Filter out any undefined or empty categories from the color scale domain
+var colorScaleDomain = colorScale.domain().filter(category => category !== undefined && category !== "");
 
-// Filter the ticks data to display only the desired number of ticks
-var colorTicks = colorLegendTicks
+// Add color legend ticks based on the filtered domain
+var colorTicks = colorLegend
   .selectAll(".tick")
-  .data(colorScale.domain())
+  .data(colorScaleDomain)
   .enter()
   .append("div")
   .attr("class", "tick")
@@ -626,10 +628,10 @@ var colorTicks = colorLegendTicks
   .style("padding", "5px")
   .style("margin", "5px");
 
-      colorTicks
-      .append("span")
-      .style("margin-left", "30px")
-      .text((d) => d);
+colorTicks
+  .append("span")
+  .style("margin-left", "30px")
+  .text((d) => d);
 
 // Add size legend with ticks based on the chosen variable
 var sizeLegend = legendContainer.append("div").attr("class", "legend");
@@ -722,10 +724,13 @@ if (firstRun) {
     }
   }
   var optionValues = [
-    "Labels", "GTVp_Volume",
+"GTVp_Volume",
     "GTVn_Volume", "Total_Volume", "Hospital"
   ]; 
+
   populateDropdown("dropdownColorOption","GTVn_Volume",optionValues);
+  // Remove the last element
+  optionValues.pop();
   populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
   firstRun = false;
 }
