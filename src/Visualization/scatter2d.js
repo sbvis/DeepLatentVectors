@@ -578,7 +578,7 @@ scatter
       .attr("class", "legend-container")
       .style("position", "absolute")
       .style("top", margin.top + "px")
-      .style("right", "10px"); // Adjust right position as needed
+      .style("right", "20px"); // Adjust right position as needed
 
     // Add legend items
     /*var legendItems = legendContainer
