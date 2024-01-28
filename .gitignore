@@ -10,6 +10,7 @@
 # Folders
 _model
 _data
+_logs
 
 # Python
 __pycache__
