@@ -4,7 +4,7 @@
 *.pth
 .pth
 
-! _data/hecktor2022/processed-croppedv1-2_0/images/*.nii.gz
+! _data/hecktor2022/processed-croppedv1-2_0/labels/*.nii.gz
 ! _data/hecktor2022/processed-croppedv1-2_0/meta/*.csv
 
 # Folders
