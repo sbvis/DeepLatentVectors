@@ -4,8 +4,8 @@
 *.pth
 .pth
 
-!_data/hecktor2022/VisData/dataFiles/images/*.nii.gz
-!_data/hecktor2022/VisData/dataFiles//meta/*.csv
+! _data/hecktor2022/VisData/dataFiles/images/*.nii.gz
+! _data/hecktor2022/VisData/dataFiles/meta/*.csv
 
 # Folders
 _model
