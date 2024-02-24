@@ -201,8 +201,9 @@ class Trainer:
                         y = index // 3 * (image.height + caption_height)
                         new_image.paste(image, (x, y))
                             
-                            # Calculate the width and height of the text
-                        text_bbox = draw.textbbox(titles[index], font=font)
+    
+                        # Calculate the width and height of the text
+                        text_bbox = draw.textbbox((x, y), titles[index], font=font)
                         text_width = text_bbox[2] - text_bbox[0]
                         text_height = text_bbox[3] - text_bbox[1]
                             
