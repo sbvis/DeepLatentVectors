@@ -271,7 +271,7 @@ if __name__ == "__main__":
     DIR_THIS = Path(__file__).resolve().parent.absolute()
     DIR_MAIN = DIR_THIS.parent
     DIR_MODELS = DIR_MAIN / "models"
-    DIR_DATA = DIR_MAIN / "test"
+    DIR_DATA = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
 
     # Exp1
     if 1:
