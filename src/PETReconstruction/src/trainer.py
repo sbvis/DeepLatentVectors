@@ -169,47 +169,49 @@ class Trainer:
                         #}, step=epoch)
 
                         # Titles for each image
-                        titles = [
-                            "Axial GT",
-                            "Sagittal GT",
-                            "Coronal GT",
-                            "Axial Pred",
-                            "Sagittal Pred",
-                            "Coronal Pred"
-                        ]
+                    titles = [
+                        "Axial GT",
+                        "Sagittal GT",
+                        "Coronal GT",
+                        "Axial Pred",
+                        "Sagittal Pred",
+                        "Coronal Pred"
+                    ]
                         
-                        image_array = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,
-                                pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
+                    image_array = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,
+                            pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
                         #2
                         # Define the height of the caption area
-                        caption_height = 20
+                    caption_height = 20
                         # Convert images to PIL Images and normalize them to have pixel values in the range [0, 255]
-                        images = [Image.fromarray((img * 255 / np.max(img)).astype('uint8')).resize((100, 100)) for img in image_array]
+                    images = [Image.fromarray((img * 255 / np.max(img)).astype('uint8')).resize((100, 100)) for img in image_array]
 
                         # Create a new image with the right size to fit 3 images horizontally and 2 images vertically
-                        new_image = Image.new('RGB', (images[0].width * 3, images[0].height * 2 + caption_height * 2))
+                    new_image = Image.new('RGB', (images[0].width * 3, images[0].height * 2 + caption_height * 2))
 
                         # Create a draw object
-                        draw = ImageDraw.Draw(new_image)
+                    draw = ImageDraw.Draw(new_image)
 
                         # Load a font (this will depend on your system)
-                        font = ImageFont.truetype("arial.ttf", 12)
+                    font = ImageFont.truetype("arial.ttf", 12)
 
                         # Paste the images into the new image and add captions
-                        for index, image in enumerate(images):
-                            x = index % 3 * image.width
-                            y = index // 3 * (image.height + caption_height)
-                            new_image.paste(image, (x, y))
+                    for index, image in enumerate(images):
+                        x = index % 3 * image.width
+                        y = index // 3 * (image.height + caption_height)
+                        new_image.paste(image, (x, y))
                             
                             # Calculate the width and height of the text
-                            text_width, text_height = draw.textsize(titles[index], font=font)
+                        text_bbox = draw.textbbox(titles[index], font=font)
+                        text_width = text_bbox[2] - text_bbox[0]
+                        text_height = text_bbox[3] - text_bbox[1]
                             
                             # Calculate the x and y coordinates for the text
-                            text_x = x + (image.width - text_width) / 2
-                            text_y = y + image.height
+                        text_x = x + (image.width - text_width) / 2
+                        text_y = y + image.height
                             
-                            draw.text((text_x, text_y), titles[index], fill="white", font=font)
-                        
+                        draw.text((text_x, text_y), titles[index], fill="white", font=font)
+
                         # Convert the new image to a numpy array
                         new_image_np = np.array(new_image)
 
@@ -278,22 +280,22 @@ if __name__ == "__main__":
         trainParams = {
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA: DIR_DATA,
-                config.KEY_NUM_WORKERS: 32,
+                config.KEY_NUM_WORKERS: 16,
                 config.KEY_PREFETCH_FACTOR: 2,
                 config.KEY_PIN_MEMORY: True,
                 config.KEY_PERSISTENT_WORKERS: True,
-                config.KEY_BATCH_SIZE: 64
+                config.KEY_BATCH_SIZE: 32
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_UNET_V1,
                 config.KEY_LR: 0.001,
-                config.KEY_EPOCHS: 300,
+                config.KEY_EPOCHS: 150,
                 config.KEY_LOSS: [config.KEY_LOSS_SSIM],    # config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX
                 config.KEY_MODEL_SAVE_RATE: 10
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
-                config.KEY_IMAGE_SAVE_RATE: 10,
+                config.KEY_IMAGE_SAVE_RATE: 1,
                 config.KEY_MESSSAGE_SHOW_RATE: 10
             }
         }
