@@ -1,0 +1,12 @@
+#files
+*.nii.gz
+*.zip
+*.pth
+#folders
+.ipynb_checkpoints
+__pycache__
+models
+wandb
+test
+testold
+

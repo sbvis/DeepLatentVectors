@@ -1,0 +1,316 @@
+# Import private libaries
+import src.config as config
+import src.dataset as dataset
+
+# Import public libaries
+import pdb
+import torch
+import monai
+import wandb
+import datetime
+import numpy as np
+import torchsummary
+from pathlib import Path
+import matplotlib.pyplot as plt
+import torchvision
+from PIL import Image
+from PIL import ImageDraw, ImageFont
+class Trainer:
+
+    def __init__(self, trainParams) -> None:
+        
+        self.trainParams = trainParams
+        self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+
+        self._setDataloader()
+        self._setModel()
+        self.training_loss_values = [] 
+        self.sample_loss_values = []
+
+    def _setDataloader(self):
+
+        dir_data = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_DATA]
+        assert Path(dir_data).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dir_data}"
+
+        batch_size = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
+        num_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_NUM_WORKERS]
+        prefetch_factor = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PREFETCH_FACTOR]
+        pin_memory = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PIN_MEMORY]
+        persistent_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PERSISTENT_WORKERS]
+
+        data_paths = [f for f in list(Path(dir_data).glob("*.nii.gz")) ]
+
+        self.dataset = dataset.HecktorPETDataset(data_paths)
+        self.trainDataloader = torch.utils.data.DataLoader(self.dataset
+                                , batch_size=batch_size, shuffle=True
+                                , num_workers=num_workers, prefetch_factor=prefetch_factor
+                                , pin_memory=pin_memory, persistent_workers=persistent_workers
+                                )
+
+    def _setModel(self):
+
+        # Step 0 - Init
+        modelType = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]
+        lr = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LR]
+
+        # Step 1 - Set Model        
+        if modelType == config.KEY_UNET_V1:
+            self.model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
+        
+        # Step 1.2 - Other model operations
+        self.model = self.model.to(self.device)
+        #print (torchsummary.summary(self.model, (1, 96, 96, 96)))
+        # self.model = self.model.to(memory_format=torch.channels_last_3d)
+
+        # Step 2 - Set Loss
+        self.criteria = {}
+        for loss in self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LOSS]:
+            if loss == config.KEY_LOSS_SSIM:
+                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3)
+            elif loss == config.KEY_LOSS_PERCEPTUAL:
+                self.criteria[config.KEY_LOSS_PERCEPTUAL] = monai.losses.PerceptualLoss()
+        
+        # Step 3 - Set Optimizer
+        self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr)
+
+    def train(self):
+
+        # Step 0 - Init
+        expName = "{}-LR{}-EPOCHS{}-BATCH{}".format(
+            self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]
+            , self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LR]
+            , self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
+            , self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
+        ) 
+        now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        expName = f"{expName} - {now_str}"
+        
+        wandb.init(project=self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], name=expName)
+
+        val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
+        
+        # Step 1 - Loop over epochs
+        epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
+        for epoch in range(epochs):
+            training_epoch_losses = {criteria:0 for criteria in self.criteria} 
+            print (f'\n  ----------------- [Trainer.train()] Epoch {epoch+1}/{epochs}')
+            self.model.train()
+
+            # Step 2.1 - Perform training
+            for i, pt_image in enumerate(self.trainDataloader):
+
+                # Step 2.1.1 - Forward pass
+                pt_image = pt_image.to(self.device)
+                outputs = self.model(pt_image)
+                loss = 0
+                for criterion in self.criteria:
+                    thisLoss = self.criteria[criterion](outputs, pt_image)
+                    training_epoch_losses[criterion] += thisLoss.item()    
+                    loss += thisLoss
+                # training_epoch_loss += loss.item()  
+
+                # Step 2.1.2 - Backward pass and optimization
+                self.optimizer.zero_grad()
+                loss.backward()
+                self.optimizer.step()
+                
+                # Step 2.3 - Print statistics
+                if (i+1) % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_MESSSAGE_SHOW_RATE] == 0:
+                    print (f' - Epoch [{epoch+1}/{11}], Step [{i+1}/{len(self.trainDataloader)}], Loss: {loss.item():.4f}')
+
+            for criterion in self.criteria:
+                #training_epoch_losses[criterion] /= len(self.trainDataloader/self.trainDataloader.batch_size)
+                training_epoch_losses[criterion] /= len(self.trainDataloader) / self.trainDataloader.batch_size
+                wandb.log({criterion: training_epoch_losses[criterion]}, step=epoch)
+                training_epoch_losses[criterion] = 0 # reset for next epoch
+            # wandb.log({config.KEY_LOSS_TRAIN_AVG: training_epoch_loss / len(self.trainDataloader)}, step=epoch)
+            
+            # Step 2.2 - Perform validation
+            if (epoch+1) % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_IMAGE_SAVE_RATE] == 0:
+                
+                # Step 2.2.1 - Get random patient
+                pet_val_gt = self.dataset[val_patient_idx].unsqueeze(0).to(self.device)
+                patient_name = self.dataset.patient_name
+
+                    
+                    # Step 2.2.2 - Perform inference
+                self.model.eval()
+                with torch.no_grad():
+                    pet_val_pred = self.model(pet_val_gt) # [1,1,H,W,D]
+                    val_loss = 0
+                    for criterion in self.criteria:
+                        val_loss += self.criteria[criterion](pet_val_gt, pet_val_pred)
+                    val_loss /= len(self.criteria)
+                    print (f'\n   -- [Trainer.train()] Validation Loss {patient_name}: {val_loss.item():.4f}')
+                    wandb.log({config.KEY_LOSS_VAL: val_loss.item()}, step=epoch)
+
+                    # Step 2.2.2.2 - Plot into wandb
+                    pet_val_pred_numpy = pet_val_pred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                    pet_shape = pet_val_pred_numpy.shape
+                    pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
+                    pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
+                    pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :]
+                    #wandb.log({
+                        #config.KEY_WAND_IMAGE_AXIAL_PRED: wandb.Image(pet_val_axial_pred),
+                        #config.KEY_WAND_IMAGE_SAGITTAL_PRED: wandb.Image(pet_val_sagittal_pred),
+                        #config.KEY_WAND_IMAGE_CORONAL_PRED: wandb.Image(pet_val_coronal_pred)
+                    #}, step=epoch)
+                    
+                    # step 2.2.2.3 - Get ground truth for 0th epoch
+                    if epoch == 0:
+                        pet_val_gt_numpy = pet_val_gt[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                        pet_val_axial_gt = pet_val_gt_numpy[0, :, :, pet_shape[2]//2]
+                        pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
+                        pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
+                        #wandb.log({
+                            #config.KEY_WAND_IMAGE_AXIAL_GT: wandb.Image(pet_val_axial_gt),
+                            #config.KEY_WAND_IMAGE_SAGITTAL_GT: wandb.Image(pet_val_sagittal_gt),
+                            #config.KEY_WAND_IMAGE_CORONAL_GT: wandb.Image(pet_val_coronal_gt)
+                        #}, step=epoch)
+
+                        # Titles for each image
+                        titles = [
+                            "Axial GT",
+                            "Sagittal GT",
+                            "Coronal GT",
+                            "Axial Pred",
+                            "Sagittal Pred",
+                            "Coronal Pred"
+                        ]
+                        
+                        image_array = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,
+                                pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
+                        #2
+                        # Define the height of the caption area
+                        caption_height = 20
+                        # Convert images to PIL Images and normalize them to have pixel values in the range [0, 255]
+                        images = [Image.fromarray((img * 255 / np.max(img)).astype('uint8')).resize((100, 100)) for img in image_array]
+
+                        # Create a new image with the right size to fit 3 images horizontally and 2 images vertically
+                        new_image = Image.new('RGB', (images[0].width * 3, images[0].height * 2 + caption_height * 2))
+
+                        # Create a draw object
+                        draw = ImageDraw.Draw(new_image)
+
+                        # Load a font (this will depend on your system)
+                        font = ImageFont.truetype("arial.ttf", 12)
+
+                        # Paste the images into the new image and add captions
+                        for index, image in enumerate(images):
+                            x = index % 3 * image.width
+                            y = index // 3 * (image.height + caption_height)
+                            new_image.paste(image, (x, y))
+                            
+                            # Calculate the width and height of the text
+                            text_width, text_height = draw.textsize(titles[index], font=font)
+                            
+                            # Calculate the x and y coordinates for the text
+                            text_x = x + (image.width - text_width) / 2
+                            text_y = y + image.height
+                            
+                            draw.text((text_x, text_y), titles[index], fill="white", font=font)
+                        
+                        # Convert the new image to a numpy array
+                        new_image_np = np.array(new_image)
+
+                        # Upload the new image to WandB
+                        wandb.log({f"{self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]}_grid": wandb.Image(new_image_np)}, step=epoch)
+                        """
+                        # Create a figure with 2 rows and 3 columns
+                        fig, axes = plt.subplots(2, 3, figsize=(12, 8))
+
+                        # Loop through each image and title, and plot them
+                        images = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,
+                                pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
+
+                        for ax, img, title in zip(axes.flatten(), images, titles):
+                            ax.imshow(img)
+                            ax.set_title(title)
+                            ax.axis('off')
+
+                        # Adjust layout
+                        plt.tight_layout()
+
+                        # Save the figure as a numpy array
+                        fig.canvas.draw()
+                        image_np = np.frombuffer(fig.canvas.tostring_rgb(), dtype=np.uint8)
+                        image_np = image_np.reshape(fig.canvas.get_width_height()[::-1] + (3,))
+
+                        # Upload the composite image to WandB
+                        wandb.log({config.KEY_WAND_IMAGE_COMPOSITE: wandb.Image(image_np)}, step=epoch)
+
+                        # Close the figure
+                        plt.close(fig)
+                        """
+                        
+                        
+
+                    if (epoch + 1) % self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_MODEL_SAVE_RATE] == 0:
+                        experiment_name = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]
+                        current_epoch = f"epoch_{epoch}"
+                        dir_experiment = DIR_MODELS / experiment_name
+                        dir_epoch = dir_experiment #/ str(epoch_total)
+                        dir_current_epoch = dir_epoch / current_epoch
+                        dir_current_epoch.mkdir(parents=True, exist_ok=True)
+                        
+                        # Save model weights
+                        model_weights_path = dir_current_epoch / f"model_weights_{experiment_name}_{current_epoch}.pth"
+                        #pdb.set_trace()
+                        print("*********************************")
+                        print("Saving model weights to: ", model_weights_path)
+                        print("Model state dict: ")
+                        print (self.model.state_dict().keys())
+                        #print (self.model.state_dict().values())
+                        print("*********************************")
+                        torch.save(self.model.state_dict(), model_weights_path)
+                        
+\
+#experimentname/epochname/model weights/outputs
+if __name__ == "__main__":
+
+    DIR_THIS = Path(__file__).resolve().parent.absolute()
+    DIR_MAIN = DIR_THIS.parent
+    DIR_MODELS = DIR_MAIN / "models"
+    DIR_DATA = DIR_MAIN / "test"
+
+    # Exp1
+    if 1:
+        trainParams = {
+            config.KEY_DATALOADER_PARAMS:{
+                config.KEY_DIR_DATA: DIR_DATA,
+                config.KEY_NUM_WORKERS: 32,
+                config.KEY_PREFETCH_FACTOR: 2,
+                config.KEY_PIN_MEMORY: True,
+                config.KEY_PERSISTENT_WORKERS: True,
+                config.KEY_BATCH_SIZE: 64
+            }
+            , config.KEY_MODEL_PARAMS: {
+                config.KEY_NEURALNET: config.KEY_UNET_V1,
+                config.KEY_LR: 0.001,
+                config.KEY_EPOCHS: 300,
+                config.KEY_LOSS: [config.KEY_LOSS_SSIM],    # config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX
+                config.KEY_MODEL_SAVE_RATE: 10
+            }
+            , config.KEY_LOGGER_PARAMS: {
+                config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
+                config.KEY_IMAGE_SAVE_RATE: 10,
+                config.KEY_MESSSAGE_SHOW_RATE: 10
+            }
+        }
+
+
+
+    trainerObj = Trainer(trainParams)
+    trainerObj.train()
+
+"""
+python -u src/trainer.py > _logs/trainer-exp1.log 2>&1
+tail -f _logs/trainer-exp1.log
+# """
+
+"""
+1. Increase batch size to 8
+2. Include a learning rate scheduler (and log it)
+3. Experiments for all reconstruction losses (SSIM, Perceptual, PatchAdversarial, JukeBox Loss)
+
+"""
