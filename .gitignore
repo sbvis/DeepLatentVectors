@@ -6,11 +6,16 @@
 
 ! _data/hecktor2022/processed-croppedv1-2_0/labels/*.nii.gz
 ! _data/hecktor2022/processed-croppedv1-2_0/meta/*.csv
+! _data/hecktor2022/processed-croppedv3-1_5/labels/*.nii.gz
+! _data/hecktor2022/processed-croppedv3-1_5/pet/*.nii.gz
+! _data/hecktor2022/processed-croppedv3-1_5/ct/*.nii.gz
+! _data/hecktor2022/processed-croppedv3-1_5/meta/*.csv
 
 # Folders
 _model
 _data
 _logs
+src/PETReconstruction/wandb
 
 # Python
 __pycache__
