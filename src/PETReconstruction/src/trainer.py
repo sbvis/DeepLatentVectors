@@ -108,7 +108,7 @@ class Trainer:
 
         # Step 0 - Init
         
-        
+        np.random.seed(0) 
         #val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
         val_mult_patient_ids= np.random.choice(len(self.dataset), 10, replace=False) # chose random patient as validation patient
         # Step 1 - Loop over epochs
