@@ -14,6 +14,9 @@ import matplotlib.pyplot as plt
 import torchvision
 from PIL import Image
 from PIL import ImageDraw, ImageFont
+from torch.optim.lr_scheduler import StepLR
+from monai.optimizers import LearningRateFinder
+
 import matplotlib.pyplot as plt
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 class Trainer:
@@ -73,6 +76,19 @@ class Trainer:
         
         # Step 3 - Set Optimizer
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr)
+        # Step 4 - Set Learning Rate Scheduler
+        self.scheduler = StepLR(self.optimizer, step_size=10, gamma=0.1)
+        
+        # Step 5 - Set Learning Rate Finder
+        #lr_finder = LearningRateFinder(self.model, self.optimizer, self.criteria)
+        #lr_finder.range_test(self.trainDataloader, end_lr=1, num_iter=100, step_mode="exp")
+        #best_lr = lr_finder.get_best_lr()
+        # Update the learning rate of the optimizer
+        #for param_group in self.optimizer.param_groups:
+        #    param_group['lr'] = best_lr
+        # Step 5 - Log Learning Rate in wandb
+        #wandb.log({"lr": self.scheduler.get_last_lr()[0]})
+        #wandb.log({"lr": best_lr})
 
     def train(self):
 
@@ -93,6 +109,10 @@ class Trainer:
         # Step 1 - Loop over epochs
         epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
         for epoch in range(epochs):
+            self.scheduler.step()
+
+            # Log the learning rate after each update
+            wandb.log({"lr": self.scheduler.get_last_lr()[0]})
             training_epoch_losses = {criteria:0 for criteria in self.criteria} 
             print (f'\n  ----------------- [Trainer.train()] Epoch {epoch+1}/{epochs}')
             self.model.train()
@@ -243,10 +263,10 @@ class Trainer:
                                 axs[row, col].set_title(titles[i])
                             plt.savefig(image_path)
 
-                            wandb.log({f"{self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]}_{current_epoch}_{patient_name}_Loss_{val_loss.item():.4f}_grid_Matplotlib": wandb.Image(plt)}, step=epoch)
+                            wandb.log({f"{self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]}_{patient_name}_grid_Matplotlib": wandb.Image(plt)}, step=epoch)
                             plt.close(fig)
                             # Upload the new image to WandB
-                            #wandb.log({f"{self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]}_{current_epoch}_{patient_name}_Loss_{val_loss.item():.4f}_grid_PIL": wandb.Image(new_image_np)}, step=epoch)
+                            #wandb.log({f"{self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]}_{patient_name}_grid_PIL": wandb.Image(new_image_np)}, step=epoch)
                             """
                             # Create a figure with 2 rows and 3 columns
                             fig, axes = plt.subplots(2, 3, figsize=(12, 8))
@@ -320,10 +340,10 @@ if __name__ == "__main__":
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_UNET_V1,
-                config.KEY_LR: 0.001,
-                config.KEY_EPOCHS: 15,
+                config.KEY_LR: 0.0001,
+                config.KEY_EPOCHS: 150,
                 config.KEY_LOSS: [config.KEY_LOSS_SSIM],    # config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX
-                config.KEY_MODEL_SAVE_RATE: 1
+                config.KEY_MODEL_SAVE_RATE: 10
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
