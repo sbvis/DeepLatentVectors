@@ -79,14 +79,15 @@ class Trainer:
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr)
         # Step 4 - Set Learning Rate Scheduler
         #self.scheduler = StepLR(self.optimizer, step_size=10, gamma=0.1)
-        
+        """
         # Step 5 - Set Learning Rate Finder
         lr_finder = LearningRateFinder(self.model, self.optimizer, self.criteria)
-        lr_finder.range_test(self.trainDataloader, end_lr=1, num_iter=100, step_mode="exp")
+        lr_finder.range_test(self.trainDataloader, end_lr=0.01, num_iter=100)
         best_lr = lr_finder.get_best_lr()
         # Update the learning rate of the optimizer
         for param_group in self.optimizer.param_groups:
             param_group['lr'] = best_lr
+        """
         # Step 5 - Log Learning Rate in wandb
         expName = "{}-LR{}-EPOCHS{}-BATCH{}".format(
             self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]
@@ -98,9 +99,10 @@ class Trainer:
         expName = f"{expName} - {timestamp}"
         wandb.init(project=self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], name=expName)
 
-
+        """
         #wandb.log({"lr": self.scheduler.get_last_lr()[0]})
         wandb.log({"best_lr": best_lr})
+        """
 
     def train(self):
 
