@@ -18,6 +18,7 @@ from torch.optim.lr_scheduler import StepLR
 from monai.optimizers import LearningRateFinder
 
 import matplotlib.pyplot as plt
+#now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 class Trainer:
 
@@ -77,42 +78,44 @@ class Trainer:
         # Step 3 - Set Optimizer
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr)
         # Step 4 - Set Learning Rate Scheduler
-        self.scheduler = StepLR(self.optimizer, step_size=10, gamma=0.1)
+        #self.scheduler = StepLR(self.optimizer, step_size=10, gamma=0.1)
         
         # Step 5 - Set Learning Rate Finder
-        #lr_finder = LearningRateFinder(self.model, self.optimizer, self.criteria)
-        #lr_finder.range_test(self.trainDataloader, end_lr=1, num_iter=100, step_mode="exp")
-        #best_lr = lr_finder.get_best_lr()
+        lr_finder = LearningRateFinder(self.model, self.optimizer, self.criteria)
+        lr_finder.range_test(self.trainDataloader, end_lr=1, num_iter=100, step_mode="exp")
+        best_lr = lr_finder.get_best_lr()
         # Update the learning rate of the optimizer
-        #for param_group in self.optimizer.param_groups:
-        #    param_group['lr'] = best_lr
+        for param_group in self.optimizer.param_groups:
+            param_group['lr'] = best_lr
         # Step 5 - Log Learning Rate in wandb
-        #wandb.log({"lr": self.scheduler.get_last_lr()[0]})
-        #wandb.log({"lr": best_lr})
-
-    def train(self):
-
-        # Step 0 - Init
         expName = "{}-LR{}-EPOCHS{}-BATCH{}".format(
             self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET]
             , self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LR]
             , self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
             , self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
         ) 
-        now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        expName = f"{expName} - {now_str}"
         
+        expName = f"{expName} - {timestamp}"
         wandb.init(project=self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], name=expName)
 
+
+        #wandb.log({"lr": self.scheduler.get_last_lr()[0]})
+        wandb.log({"best_lr": best_lr})
+
+    def train(self):
+
+        # Step 0 - Init
+        
+        
         #val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
         val_mult_patient_ids= np.random.choice(len(self.dataset), 10, replace=False) # chose random patient as validation patient
         # Step 1 - Loop over epochs
         epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
         for epoch in range(epochs):
-            self.scheduler.step()
+            #self.scheduler.step()
 
             # Log the learning rate after each update
-            wandb.log({"lr": self.scheduler.get_last_lr()[0]})
+            #wandb.log({"lr": self.scheduler.get_last_lr()[0]}, step=epoch)
             training_epoch_losses = {criteria:0 for criteria in self.criteria} 
             print (f'\n  ----------------- [Trainer.train()] Epoch {epoch+1}/{epochs}')
             self.model.train()
