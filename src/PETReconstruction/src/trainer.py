@@ -108,7 +108,7 @@ class Trainer:
     def train(self):
 
         # Step 0 - Init
-        
+        image_dict = {}
         #np.random.seed(0) 
         #val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
         val_mult_patient_ids= np.random.choice(len(self.dataset), 10, replace=False) # chose random patient as validation patient
@@ -155,7 +155,7 @@ class Trainer:
             
             # Step 2.2 - Perform validation
             if (epoch+1) % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_IMAGE_SAVE_RATE] == 0:
-                image_dict = {}
+                
                 for val_patient_idx in val_mult_patient_ids:
 
                     # Step 2.2.1 - Get patient
@@ -225,7 +225,7 @@ class Trainer:
                         # Extract the images from the nested dictionary in the order defined by keys
                         images = [
                             Image.fromarray(((image_dict[patient_name][key] - np.min(image_dict[patient_name][key])) / (np.max(image_dict[patient_name][key]) - np.min(image_dict[patient_name][key])) * 255).astype('uint8')).resize((100, 100))
-                            for key in keys
+                            for key in keys if key in image_dict[patient_name]
                         ]
                         """ images = [
                             Image.fromarray(((img - np.min(img)) / (np.max(img) - np.min(img)) * 255).astype('uint8')).resize((100, 100))
