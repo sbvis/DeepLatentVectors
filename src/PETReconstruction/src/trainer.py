@@ -1,6 +1,7 @@
 # Import private libaries
 import src.config as config
 import src.dataset as dataset
+from utils import append_to_dict_of_dict
 # Import public libaries
 import pdb
 import torch
@@ -108,9 +109,10 @@ class Trainer:
 
         # Step 0 - Init
         
-        np.random.seed(0) 
+        #np.random.seed(0) 
         #val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
         val_mult_patient_ids= np.random.choice(len(self.dataset), 10, replace=False) # chose random patient as validation patient
+        print (f' - [Trainer.train()] val_patient_idx: {val_mult_patient_ids}')
         # Step 1 - Loop over epochs
         epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
         for epoch in range(epochs):
@@ -153,9 +155,10 @@ class Trainer:
             
             # Step 2.2 - Perform validation
             if (epoch+1) % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_IMAGE_SAVE_RATE] == 0:
+                image_dict = {}
                 for val_patient_idx in val_mult_patient_ids:
 
-                    # Step 2.2.1 - Get random patient
+                    # Step 2.2.1 - Get patient
                     pet_val_gt = self.dataset[val_patient_idx].unsqueeze(0).to(self.device)
                     patient_name = self.dataset.patient_name
 
@@ -194,6 +197,9 @@ class Trainer:
                                 #config.KEY_WAND_IMAGE_SAGITTAL_GT: wandb.Image(pet_val_sagittal_gt),
                                 #config.KEY_WAND_IMAGE_CORONAL_GT: wandb.Image(pet_val_coronal_gt)
                             #}, step=epoch)
+                            append_to_dict_of_dict(image_dict, patient_name, "pet_val_axial_gt", pet_val_axial_gt)
+                            append_to_dict_of_dict(image_dict, patient_name, "pet_val_sagittal_gt", pet_val_sagittal_gt)
+                            append_to_dict_of_dict(image_dict, patient_name, "pet_val_coronal_gt", pet_val_coronal_gt)
 
                             # Titles for each image
                         titles = [
@@ -204,18 +210,27 @@ class Trainer:
                             "Sagittal Pred",
                             "Coronal Pred"
                         ]  
-                        image_array = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,
-                                pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
+                        #image_dict = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
+                        append_to_dict_of_dict(image_dict, patient_name, "pet_val_axial_pred", pet_val_axial_pred)
+                        append_to_dict_of_dict(image_dict, patient_name, "pet_val_sagittal_pred", pet_val_sagittal_pred)
+                        append_to_dict_of_dict(image_dict, patient_name, "pet_val_coronal_pred", pet_val_coronal_pred)
+
                         
                         
                             #2
                             # Define the height of the caption area
                         caption_height = 20
+                        keys = ["pet_val_axial_gt", "pet_val_sagittal_gt", "pet_val_coronal_gt", "pet_val_axial_pred", "pet_val_sagittal_pred", "pet_val_coronal_pred"]
 
+                        # Extract the images from the nested dictionary in the order defined by keys
                         images = [
+                            Image.fromarray(((image_dict[patient_name][key] - np.min(image_dict[patient_name][key])) / (np.max(image_dict[patient_name][key]) - np.min(image_dict[patient_name][key])) * 255).astype('uint8')).resize((100, 100))
+                            for key in keys
+                        ]
+                        """ images = [
                             Image.fromarray(((img - np.min(img)) / (np.max(img) - np.min(img)) * 255).astype('uint8')).resize((100, 100))
-                            for img in image_array
-                            ]
+                            for img in image_dict
+                            ] """
                             # Create a new image with the right size to fit 3 images horizontally and 2 images vertically
                         new_image = Image.new('RGB', (images[0].width * 3, images[0].height * 2 + caption_height * 2))
 
@@ -258,13 +273,13 @@ class Trainer:
                             image_path = dir_current_epoch / f"predicted_images{experiment_name}_{current_epoch}_{patient_name}_Loss_{val_loss.item():.4f}.png"
                             # Create a figure and a 2x3 grid of subplots
                             fig, axs = plt.subplots(2, 3, figsize=(15, 10))
-                            for i in range(len(image_array)):
+                            for i in range(len(images)):
                                 # Calculate the row and column indices for the subplot
                                 row = i // 3
                                 col = i % 3
 
                                 # Display the image and set the title
-                                axs[row, col].imshow(image_array[i], cmap='gray')
+                                axs[row, col].imshow(images[i], cmap='gray')
                                 axs[row, col].set_title(titles[i])
                             plt.savefig(image_path)
 
@@ -322,7 +337,7 @@ class Trainer:
                 print("*********************************")
                 torch.save(self.model.state_dict(), model_weights_path)
                         
-\
+
 #experimentname/epochname/model weights/outputs
 if __name__ == "__main__":
 
