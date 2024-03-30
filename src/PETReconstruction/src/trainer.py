@@ -5,6 +5,7 @@ from utils import append_to_dict_of_dict
 # Import public libaries
 import pdb
 import torch
+import traceback
 import monai
 import wandb
 import datetime
@@ -19,8 +20,88 @@ from torch.optim.lr_scheduler import StepLR
 from monai.optimizers import LearningRateFinder
 import nibabel as nib
 import matplotlib.pyplot as plt
+import os
 #now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
+def val(expName, model_path, imageForValidation):
+
+    try:
+        # Check if model_path exists
+        if not os.path.exists(model_path):
+            print(f"Model path {model_path} does not exist.")
+            return
+
+        # Define DIR_IMAGES3D
+        DIR_IMAGES3D = Path(imageForValidation)  # replace with your directory
+        
+
+        print (f' - [Trainer.val()] expName: {expName}')
+        print (f' - [Trainer.val()] imageForValidation: {imageForValidation}')
+
+        # Step 0 - Init
+        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+        model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
+        model.load_state_dict(torch.load(model_path))    
+        model = model.double().to(device)
+        model.eval()
+
+        print (f' - [Trainer.val()] model: {model}')
+
+        # Step 1 - Load image
+        pet_val_gt = nib.load(imageForValidation).get_fdata()
+        pet_val_gt = torch.tensor(pet_val_gt).unsqueeze(0).unsqueeze(0).to(device)
+        pet_val_gt = pet_val_gt / pet_val_gt.max()
+        
+        # Step 2 - Perform inference
+        with torch.no_grad():
+            pet_val_pred = model(pet_val_gt)
+            pet_val_pred = pet_val_pred / pet_val_pred.max()
+            val_loss = torch.nn.functional.mse_loss(pet_val_pred, pet_val_gt)
+            print (f' - [Trainer.val()] Validation Loss: {val_loss.item()}')
+
+        # Step 3 - Plot into wandb
+        pet_val_pred_numpy = pet_val_pred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+        pet_shape = pet_val_pred_numpy.shape
+        pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
+        pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
+        pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :]
+
+
+        # Step 4 - Plot into matplotlib
+        pet_val_gt_gt = pet_val_gt[0].cpu().detach().numpy()
+        pet_val_axial_gt = pet_val_gt_gt[0, :, :, pet_shape[2]//2]
+        pet_val_sagittal_gt = pet_val_gt_gt[0, :, pet_shape[1]//2, :]
+        pet_val_coronal_gt = pet_val_gt_gt[0, pet_shape[0]//2, :, :]
+        fig, axs = plt.subplots(2, 3, figsize=(15, 10))
+        axs[0, 0].imshow(pet_val_axial_gt, cmap='gray')
+        axs[0, 0].set_title('Axial GT')
+        axs[0, 1].imshow(pet_val_sagittal_gt, cmap='gray')
+        axs[0, 1].set_title('Sagittal GT')
+        axs[0, 2].imshow(pet_val_coronal_gt, cmap='gray')
+        axs[0, 2].set_title('Coronal GT')
+        axs[1, 0].imshow(pet_val_axial_pred, cmap='gray')
+        axs[1, 0].set_title('Axial Pred')
+        axs[1, 1].imshow(pet_val_sagittal_pred, cmap='gray')
+        axs[1, 1].set_title('Sagittal Pred')
+        axs[1, 2].imshow(pet_val_coronal_pred, cmap='gray')
+        axs[1, 2].set_title('Coronal Pred')
+        plt.show(block=False)
+        newFolder="predicted_images"+expName+"_"+timestamp
+        # Step 5 - Save into file
+        dir_current_pred_save = DIR_IMAGES3D / newFolder
+        dir_current_pred_save.mkdir(parents=True, exist_ok=True)
+        image_path_3dPT = dir_current_pred_save / f"predicted3dPT_image_Loss_{val_loss.item()}.nii.gz"
+        img = nib.Nifti1Image(pet_val_pred_numpy[0], np.eye(4))
+        img.to_filename(image_path_3dPT)
+    
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+        print (f' - [Trainer.val()] Exception: {e}')
+
+
+
 class Trainer:
 
     def __init__(self, trainParams) -> None:
@@ -378,7 +459,7 @@ if __name__ == "__main__":
     DIR_DATA = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
 
     # Exp1
-    if 1:
+    if 0:
         trainParams = {
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA: DIR_DATA,
@@ -401,12 +482,19 @@ if __name__ == "__main__":
                 config.KEY_3D_IMAGE_SAVE_RATE: 10,
                 config.KEY_MESSSAGE_SHOW_RATE: 10
             }
-        }
-
-
-
-    trainerObj = Trainer(trainParams)
-    trainerObj.train()
+        }    
+        trainerObj = Trainer(trainParams)
+        trainerObj.train()
+    # Validation
+    elif 1:
+        expName = "Exp1: {config.KEY_UNET_V1} - {config.KEY_LOSS_SSIM} - {config.KEY_LR} - {config.KEY_EPOCHS} - {config.KEY_BATCH_SIZE} - {timestamp}"
+        
+        
+        #unet_v1\2024-03-06_17-51-41\epoch_149\model_weights_unet_v1_epoch_149.pth
+        model = DIR_MODELS / "unet_v1" / "2024-03-06_17-51-41" / "epoch_149" / "model_weights_unet_v1_epoch_149.pth"
+        
+        imageForValidation = DIR_DATA / "MDA-187__PT__v3.nii.gz"
+        val(expName, model, imageForValidation)
 
 """
 python -u src/trainer.py > _logs/trainer-exp1.log 2>&1
