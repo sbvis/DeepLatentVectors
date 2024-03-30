@@ -134,7 +134,7 @@ class Trainer:
                 for criterion in self.criteria:
                     #pdb.set_trace()
                     thisLoss = self.criteria[criterion](outputs, pt_image)
-                    print("shape of pt_image is:", str(pt_image.shape))
+                    #print("shape of pt_image is:", str(pt_image.shape))
                     training_epoch_losses[criterion] += thisLoss.item()    
                     loss += thisLoss
                 # training_epoch_loss += loss.item()  
@@ -255,7 +255,7 @@ class Trainer:
                         ]"""
 
                         images = [
-                            Image.fromarray(((image_dict[patient_name][key] - np.min(image_dict[patient_name][key])) / (np.max(image_dict[patient_name][key]) - np.min(image_dict[patient_name][key])) * 255).astype('uint8')).resize((100, 100)).rotate(90, expand=True)
+                            Image.fromarray(((image_dict[patient_name][key] - np.min(image_dict[patient_name][key])) / (np.max(image_dict[patient_name][key]) - np.min(image_dict[patient_name][key])) * 255).astype('uint8')).resize((100, 100)).rotate(-90, expand=True)
                             for key in keys if key in image_dict[patient_name]
                         ]
                         
