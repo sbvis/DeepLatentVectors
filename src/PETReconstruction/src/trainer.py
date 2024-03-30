@@ -190,14 +190,15 @@ class Trainer:
                         image_path_3dPT = dir_current_save / f"predicted3dPT_image_epoch_{epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
                             
                         # Create a new Nifti1Image with your numpy array and an identity affine matrix
-                        img = nib.Nifti1Image(pet_val_pred_numpy, np.eye(4))
-                        img.to_filename(image_path_3dPT)
+                        if (epoch+1) % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_3D_IMAGE_SAVE_RATE] == 0:
+                            img = nib.Nifti1Image(pet_val_pred_numpy, np.eye(4))
+                            img.to_filename(image_path_3dPT)
                         #pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
                         #pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
                         #pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :] #check here
-                        pet_val_axial_pred = pet_val_pred_numpy[0, :, :, 10]
-                        pet_val_sagittal_pred = pet_val_pred_numpy[0, :, 10, :]
-                        pet_val_coronal_pred = pet_val_pred_numpy[0, 10, :, :] #check here
+                        pet_val_axial_pred = pet_val_pred_numpy[0, :, :, 20]
+                        pet_val_sagittal_pred = pet_val_pred_numpy[0, :, 20, :]
+                        pet_val_coronal_pred = pet_val_pred_numpy[0, 20, :, :] #check here
                         #wandb.log({
                             #config.KEY_WAND_IMAGE_AXIAL_PRED: wandb.Image(pet_val_axial_pred),
                             #config.KEY_WAND_IMAGE_SAGITTAL_PRED: wandb.Image(pet_val_sagittal_pred),
@@ -385,11 +386,11 @@ if __name__ == "__main__":
                 config.KEY_PREFETCH_FACTOR: 2,
                 config.KEY_PIN_MEMORY: True,
                 config.KEY_PERSISTENT_WORKERS: True,
-                config.KEY_BATCH_SIZE: 64
+                config.KEY_BATCH_SIZE:8
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_UNET_V1,
-                config.KEY_LR: 0.01,
+                config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_LOSS: [config.KEY_LOSS_SSIM],    # config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX
                 config.KEY_MODEL_SAVE_RATE: 10
@@ -397,6 +398,7 @@ if __name__ == "__main__":
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
                 config.KEY_IMAGE_SAVE_RATE: 1,
+                config.KEY_3D_IMAGE_SAVE_RATE: 20,
                 config.KEY_MESSSAGE_SHOW_RATE: 10
             }
         }

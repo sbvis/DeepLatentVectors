@@ -18,6 +18,7 @@ KEY_LOGGER_PARAMS = "logger_params"
 
 KEY_WANDB_PROJECT_NAME = "wandb_project_name"
 KEY_IMAGE_SAVE_RATE = "image_save_rate"
+KEY_3D_IMAGE_SAVE_RATE = "3d_image_save_rate"
 
 KEY_WAND_IMAGE_AXIAL_GT = "axial_gt"
 KEY_WAND_IMAGE_AXIAL_PRED = "axial_pred"
