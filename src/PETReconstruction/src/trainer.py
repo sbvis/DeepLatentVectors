@@ -109,7 +109,7 @@ class Trainer:
 
         # Step 0 - Init
         image_dict = {}
-        #np.random.seed(0) 
+        np.random.seed(0) 
         #val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
         val_mult_patient_ids= np.random.choice(len(self.dataset), 10, replace=False) # chose random patient as validation patient
         print (f' - [Trainer.train()] val_patient_idx: {val_mult_patient_ids}')
@@ -176,10 +176,14 @@ class Trainer:
 
                         # Step 2.2.2.2 - Plot into wandb
                         pet_val_pred_numpy = pet_val_pred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                        #pdb.set_trace()
                         pet_shape = pet_val_pred_numpy.shape
-                        pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
-                        pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
-                        pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :]
+                        #pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
+                        #pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
+                        #pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :] #check here
+                        pet_val_axial_pred = pet_val_pred_numpy[0, :, :, 10]
+                        pet_val_sagittal_pred = pet_val_pred_numpy[0, :, 10, :]
+                        pet_val_coronal_pred = pet_val_pred_numpy[0, 10, :, :] #check here
                         #wandb.log({
                             #config.KEY_WAND_IMAGE_AXIAL_PRED: wandb.Image(pet_val_axial_pred),
                             #config.KEY_WAND_IMAGE_SAGITTAL_PRED: wandb.Image(pet_val_sagittal_pred),
@@ -189,9 +193,12 @@ class Trainer:
                         # step 2.2.2.3 - Get ground truth for 0th epoch
                         if epoch == 0:
                             pet_val_gt_numpy = pet_val_gt[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
-                            pet_val_axial_gt = pet_val_gt_numpy[0, :, :, pet_shape[2]//2]
-                            pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
-                            pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
+                            #pet_val_axial_gt = pet_val_gt_numpy[0, :, :, pet_shape[2]//2]
+                            #pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
+                            #pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
+                            pet_val_axial_gt = pet_val_gt_numpy[0, :, :, 10]
+                            pet_val_sagittal_gt = pet_val_gt_numpy[0, :, 10, :]
+                            pet_val_coronal_gt = pet_val_gt_numpy[0, 10, :, :]                          
                             #wandb.log({
                                 #config.KEY_WAND_IMAGE_AXIAL_GT: wandb.Image(pet_val_axial_gt),
                                 #config.KEY_WAND_IMAGE_SAGITTAL_GT: wandb.Image(pet_val_sagittal_gt),
@@ -352,16 +359,16 @@ if __name__ == "__main__":
         trainParams = {
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA: DIR_DATA,
-                config.KEY_NUM_WORKERS: 16,
+                config.KEY_NUM_WORKERS: 32,
                 config.KEY_PREFETCH_FACTOR: 2,
                 config.KEY_PIN_MEMORY: True,
                 config.KEY_PERSISTENT_WORKERS: True,
-                config.KEY_BATCH_SIZE: 32
+                config.KEY_BATCH_SIZE: 64
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_UNET_V1,
-                config.KEY_LR: 0.0001,
-                config.KEY_EPOCHS: 150,
+                config.KEY_LR: 0.01,
+                config.KEY_EPOCHS: 250,
                 config.KEY_LOSS: [config.KEY_LOSS_SSIM],    # config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX
                 config.KEY_MODEL_SAVE_RATE: 10
             }
