@@ -1,5 +1,5 @@
 # Import private libaries
-import src.config as config
+import src.configPETRecon as config
 import src.dataset as dataset
 from utils import append_to_dict_of_dict
 # Import public libaries
@@ -180,7 +180,7 @@ class Trainer:
                         pet_val_pred_numpy = pet_val_pred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                         #pdb.set_trace()
                         pet_shape = pet_val_pred_numpy.shape
-
+                        print("shape of pet_val_pred_numpy is:", str(pet_shape))
                             
                             
                         dir_current_save = DIR_IMAGES3D / self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET] / timestamp / f"epoch_{epoch}"
