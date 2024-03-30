@@ -191,7 +191,7 @@ class Trainer:
                             
                         # Create a new Nifti1Image with your numpy array and an identity affine matrix
                         if (epoch+1) % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_3D_IMAGE_SAVE_RATE] == 0:
-                            img = nib.Nifti1Image(pet_val_pred_numpy, np.eye(4))
+                            img = nib.Nifti1Image(pet_val_pred_numpy[0], np.eye(4))
                             img.to_filename(image_path_3dPT)
                         #pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
                         #pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
@@ -211,7 +211,7 @@ class Trainer:
                             #pet_val_axial_gt = pet_val_gt_numpy[0, :, :, pet_shape[2]//2]
                             #pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
                             #pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
-                            imgGT = nib.Nifti1Image(pet_val_gt_numpy, np.eye(4))
+                            imgGT = nib.Nifti1Image(pet_val_gt_numpy[0], np.eye(4))
                             image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_epoch_{epoch}_{patient_name}.nii.gz"
                          
                         # Save the image to a .nii.gz file
@@ -397,8 +397,8 @@ if __name__ == "__main__":
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
-                config.KEY_IMAGE_SAVE_RATE: 1,
-                config.KEY_3D_IMAGE_SAVE_RATE: 20,
+                config.KEY_IMAGE_SAVE_RATE: 10,
+                config.KEY_3D_IMAGE_SAVE_RATE: 10,
                 config.KEY_MESSSAGE_SHOW_RATE: 10
             }
         }
