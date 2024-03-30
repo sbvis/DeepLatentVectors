@@ -211,7 +211,7 @@ class Trainer:
                             #pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
                             #pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
                             imgGT = nib.Nifti1Image(pet_val_gt_numpy, np.eye(4))
-                            image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_epoch_{epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
+                            image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_epoch_{epoch}_{patient_name}.nii.gz"
                          
                         # Save the image to a .nii.gz file
                             imgGT.to_filename(image_path_3dPTGT)
