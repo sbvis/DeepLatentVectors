@@ -17,7 +17,7 @@ from PIL import Image
 from PIL import ImageDraw, ImageFont
 from torch.optim.lr_scheduler import StepLR
 from monai.optimizers import LearningRateFinder
-
+import nibabel as nib
 import matplotlib.pyplot as plt
 #now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -132,7 +132,9 @@ class Trainer:
                 outputs = self.model(pt_image)
                 loss = 0
                 for criterion in self.criteria:
+                    #pdb.set_trace()
                     thisLoss = self.criteria[criterion](outputs, pt_image)
+                    print("shape of pt_image is:", str(pt_image.shape))
                     training_epoch_losses[criterion] += thisLoss.item()    
                     loss += thisLoss
                 # training_epoch_loss += loss.item()  
@@ -178,6 +180,18 @@ class Trainer:
                         pet_val_pred_numpy = pet_val_pred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                         #pdb.set_trace()
                         pet_shape = pet_val_pred_numpy.shape
+
+                            
+                            
+                        dir_current_save = DIR_IMAGES3D / self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET] / timestamp / f"epoch_{epoch}"
+                        dir_current_save.mkdir(parents=True, exist_ok=True)
+                                
+                            # Save model weights
+                        image_path_3dPT = dir_current_save / f"predicted3dPT_image_{current_epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
+                            
+                        # Create a new Nifti1Image with your numpy array and an identity affine matrix
+                        img = nib.Nifti1Image(pet_val_pred_numpy, np.eye(4))
+                        img.to_filename(image_path_3dPT)
                         #pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
                         #pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
                         #pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :] #check here
@@ -196,6 +210,11 @@ class Trainer:
                             #pet_val_axial_gt = pet_val_gt_numpy[0, :, :, pet_shape[2]//2]
                             #pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
                             #pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
+                            imgGT = nib.Nifti1Image(pet_val_gt_numpy, np.eye(4))
+                            image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_{current_epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
+                         
+                        # Save the image to a .nii.gz file
+                            imgGT.to_filename(image_path_3dPTGT)
                             pet_val_axial_gt = pet_val_gt_numpy[0, :, :, 10]
                             pet_val_sagittal_gt = pet_val_gt_numpy[0, :, 10, :]
                             pet_val_coronal_gt = pet_val_gt_numpy[0, 10, :, :]                          
@@ -213,9 +232,9 @@ class Trainer:
                             "Axial GT",
                             "Sagittal GT",
                             "Coronal GT",
-                            "Axial Pred",
-                            "Sagittal Pred",
-                            "Coronal Pred"
+                            "Axial Pred, Loss: "+str(val_loss.item()),
+                            "Sagittal Pred, Loss: "+str(val_loss.item()),
+                            "Coronal Pred, Loss: "+str(val_loss.item()),
                         ]  
                         #image_dict = [pet_val_axial_gt, pet_val_sagittal_gt, pet_val_coronal_gt,pet_val_axial_pred, pet_val_sagittal_pred, pet_val_coronal_pred]
                         append_to_dict_of_dict(image_dict, patient_name, "pet_val_axial_pred", pet_val_axial_pred)
@@ -230,14 +249,16 @@ class Trainer:
                         keys = ["pet_val_axial_gt", "pet_val_sagittal_gt", "pet_val_coronal_gt", "pet_val_axial_pred", "pet_val_sagittal_pred", "pet_val_coronal_pred"]
 
                         # Extract the images from the nested dictionary in the order defined by keys
-                        images = [
+                        """images = [
                             Image.fromarray(((image_dict[patient_name][key] - np.min(image_dict[patient_name][key])) / (np.max(image_dict[patient_name][key]) - np.min(image_dict[patient_name][key])) * 255).astype('uint8')).resize((100, 100))
                             for key in keys if key in image_dict[patient_name]
+                        ]"""
+
+                        images = [
+                            Image.fromarray(((image_dict[patient_name][key] - np.min(image_dict[patient_name][key])) / (np.max(image_dict[patient_name][key]) - np.min(image_dict[patient_name][key])) * 255).astype('uint8')).resize((100, 100)).rotate(90, expand=True)
+                            for key in keys if key in image_dict[patient_name]
                         ]
-                        """ images = [
-                            Image.fromarray(((img - np.min(img)) / (np.max(img) - np.min(img)) * 255).astype('uint8')).resize((100, 100))
-                            for img in image_dict
-                            ] """
+                        
                             # Create a new image with the right size to fit 3 images horizontally and 2 images vertically
                         new_image = Image.new('RGB', (images[0].width * 3, images[0].height * 2 + caption_height * 2))
 
@@ -352,6 +373,7 @@ if __name__ == "__main__":
     DIR_MAIN = DIR_THIS.parent
     DIR_MODELS = DIR_MAIN / "models"
     DIR_IMAGES = DIR_MAIN / "images"
+    DIR_IMAGES3D = DIR_MAIN / "images3d"
     DIR_DATA = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
 
     # Exp1
