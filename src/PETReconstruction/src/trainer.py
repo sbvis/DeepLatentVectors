@@ -187,7 +187,7 @@ class Trainer:
                         dir_current_save.mkdir(parents=True, exist_ok=True)
                                 
                             # Save model weights
-                        image_path_3dPT = dir_current_save / f"predicted3dPT_image_{f"epoch_{epoch}"}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
+                        image_path_3dPT = dir_current_save / f"predicted3dPT_image_epoch_{epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
                             
                         # Create a new Nifti1Image with your numpy array and an identity affine matrix
                         img = nib.Nifti1Image(pet_val_pred_numpy, np.eye(4))
@@ -211,7 +211,7 @@ class Trainer:
                             #pet_val_sagittal_gt = pet_val_gt_numpy[0, :, pet_shape[1]//2, :]
                             #pet_val_coronal_gt = pet_val_gt_numpy[0, pet_shape[0]//2, :, :]
                             imgGT = nib.Nifti1Image(pet_val_gt_numpy, np.eye(4))
-                            image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_{f"epoch_{epoch}"}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
+                            image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_epoch_{epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
                          
                         # Save the image to a .nii.gz file
                             imgGT.to_filename(image_path_3dPTGT)
