@@ -34,7 +34,7 @@ def val(expName, model_path, imageForValidation):
 
         # Define DIR_IMAGES3D
         DIR_IMAGES3D = Path(imageForValidation)  # replace with your directory
-        
+
 
         print (f' - [Trainer.val()] expName: {expName}')
         print (f' - [Trainer.val()] imageForValidation: {imageForValidation}')
@@ -153,7 +153,7 @@ class Trainer:
         self.criteria = {}
         for loss in self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LOSS]:
             if loss == config.KEY_LOSS_SSIM:
-                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3)
+                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3, gaussian=(48, 11))
             elif loss == config.KEY_LOSS_PERCEPTUAL:
                 self.criteria[config.KEY_LOSS_PERCEPTUAL] = monai.losses.PerceptualLoss()
         
@@ -459,15 +459,15 @@ if __name__ == "__main__":
     DIR_DATA = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
 
     # Exp1
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA: DIR_DATA,
-                config.KEY_NUM_WORKERS: 32,
+                config.KEY_NUM_WORKERS: 64,
                 config.KEY_PREFETCH_FACTOR: 2,
                 config.KEY_PIN_MEMORY: True,
                 config.KEY_PERSISTENT_WORKERS: True,
-                config.KEY_BATCH_SIZE:8
+                config.KEY_BATCH_SIZE:64
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_UNET_V1,
@@ -486,7 +486,7 @@ if __name__ == "__main__":
         trainerObj = Trainer(trainParams)
         trainerObj.train()
     # Validation
-    elif 1:
+    elif 0:
         expName = "Exp1: {config.KEY_UNET_V1} - {config.KEY_LOSS_SSIM} - {config.KEY_LR} - {config.KEY_EPOCHS} - {config.KEY_BATCH_SIZE} - {timestamp}"
         
         
