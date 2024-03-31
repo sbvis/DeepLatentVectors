@@ -14,12 +14,14 @@ import torchsummary
 from pathlib import Path
 import matplotlib.pyplot as plt
 import torchvision
+from monai.losses import SSIMLoss
 from PIL import Image
 from PIL import ImageDraw, ImageFont
 from torch.optim.lr_scheduler import StepLR
 from monai.optimizers import LearningRateFinder
 import nibabel as nib
 import matplotlib.pyplot as plt
+from monai.networks.layers import gaussian_1d
 import os
 #now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -99,9 +101,25 @@ def val(expName, model_path, imageForValidation):
         traceback.print_exc()
         pdb.set_trace()
         print (f' - [Trainer.val()] Exception: {e}')
+"""
+class CustomSSIMLoss(SSIMLoss):
+    def __init__(self, spatial_dims, window_size):
+        super().__init__(spatial_dims)
+        self.window_size = window_size
 
+    def compute_ssim(self, img1, img2):
+        C1 = (0.01 * self.data_range) ** 2
+        C2 = (0.03 * self.data_range) ** 2
+        window = gaussian_1d(self.window_size).repeat(self.spatial_dims).to(img1.device)
+        mu1 = self.filter_fn(img1, window)
+        mu2 = self.filter_fn(img2, window)
+        sigma1_sq = self.filter_fn(img1 * img1, window) - mu1 * mu1
+        sigma2_sq = self.filter_fn(img2 * img2, window) - mu2 * mu2
+        sigma12 = self.filter_fn(img1 * img2, window) - mu1 * mu2
 
-
+        ssim_map = ((2 * mu1 * mu2 + C1) * (2 * sigma12 + C2)) / ((mu1 ** 2 + mu2 ** 2 + C1) * (sigma1_sq + sigma2_sq + C2))
+        return torch.clamp((1 - ssim_map) / 2, 0, 1)
+"""
 class Trainer:
 
     def __init__(self, trainParams) -> None:
@@ -153,7 +171,7 @@ class Trainer:
         self.criteria = {}
         for loss in self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LOSS]:
             if loss == config.KEY_LOSS_SSIM:
-                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3, win_size=48)
+                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3, win_size=48)#CustomSSIMLoss(spatial_dims=3, window_size=48)#monai.losses.SSIMLoss(spatial_dims=3, win_size=48)
             elif loss == config.KEY_LOSS_PERCEPTUAL:
                 self.criteria[config.KEY_LOSS_PERCEPTUAL] = monai.losses.PerceptualLoss()
         
@@ -463,7 +481,7 @@ if __name__ == "__main__":
         trainParams = {
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA: DIR_DATA,
-                config.KEY_NUM_WORKERS: 64,
+                config.KEY_NUM_WORKERS: 16,
                 config.KEY_PREFETCH_FACTOR: 2,
                 config.KEY_PIN_MEMORY: True,
                 config.KEY_PERSISTENT_WORKERS: True,
