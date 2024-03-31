@@ -153,7 +153,7 @@ class Trainer:
         self.criteria = {}
         for loss in self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LOSS]:
             if loss == config.KEY_LOSS_SSIM:
-                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3, gaussian=(48, 11))
+                self.criteria[config.KEY_LOSS_SSIM] = monai.losses.SSIMLoss(spatial_dims=3, win_size=48)
             elif loss == config.KEY_LOSS_PERCEPTUAL:
                 self.criteria[config.KEY_LOSS_PERCEPTUAL] = monai.losses.PerceptualLoss()
         
