@@ -1,5 +1,5 @@
 # Import private libs
-import src.utils as utils
+import src.utilsPETRecon as utils
 
 # Import public libs
 import torch
@@ -20,24 +20,24 @@ class HecktorPETDataset(torch.utils.data.Dataset):
     def __getitem__(self, index):
         
         # Step 1 - Load the data
-        pt_path = self.data_paths[index]
-        pt_image = nib.load(pt_path).get_fdata()  # [h,w,depth]
-        self.patient_name = Path(pt_path).parts[-1]
-        pt_image[pt_image<0.1]=0.0
-        # Normalize images
-        pt_image = utils.get_minmax_normalized_image(pt_image) #
+        ptPath  = self.data_paths[index]
+        ptImage = nib.load(ptPath).get_fdata()  # [h,w,depth]
+        patientName = Path(ptPath).parts[-1]
 
-        # Convert to tensor
-        # pt_image = torch.tensor(pt_image, dtype=torch.float32).unsqueeze(-1) # [h,w,depth,1] [TODO]
-        pt_image = torch.tensor(pt_image, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
+        # Step 2 - Preprocess the data
+        ptImage[ptImage<0.1]=0.0
+        ptImage = utils.get_minmax_normalized_image(ptImage) #
 
-        return pt_image
+        # Step 3 - Convert to tensor
+        ptImage = torch.tensor(ptImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
+
+        return ptImage, patientName
 
 if __name__ == "__main__":
 
-    DIR_THIS = Path(__file__).resolve().parent.absolute()
+    DIR_THIS = Path(__file__).resolve().parent.absolute() # ../PETReconstruction/src/
     DIR_MAIN = DIR_THIS.parent  
-    DIR_DATA = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
+    DIR_DATA = DIR_MAIN.parent.parent.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
     
     data_paths = []
     if 1:

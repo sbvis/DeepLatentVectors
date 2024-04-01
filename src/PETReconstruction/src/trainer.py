@@ -2,28 +2,26 @@
 import src.configPETRecon as config
 import src.dataset as dataset
 from utils import append_to_dict_of_dict
+
 # Import public libaries
+import os
 import pdb
 import torch
-import traceback
 import monai
 import wandb
+import traceback
 import datetime
 import numpy as np
-import torchsummary
+import nibabel as nib
+from PIL import Image
 from pathlib import Path
 import matplotlib.pyplot as plt
-import torchvision
-from monai.losses import SSIMLoss
-from PIL import Image
-from PIL import ImageDraw, ImageFont
-from torch.optim.lr_scheduler import StepLR
-from monai.optimizers import LearningRateFinder
-import nibabel as nib
 import matplotlib.pyplot as plt
-from monai.networks.layers import gaussian_1d
-import os
-#now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+from PIL import ImageDraw, ImageFont
+
+import torchvision
+import torchsummary
+
 timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
 def val(expName, model_path, imageForValidation):
@@ -100,7 +98,7 @@ def val(expName, model_path, imageForValidation):
     except:
         traceback.print_exc()
         pdb.set_trace()
-        print (f' - [Trainer.val()] Exception: {e}')
+        print (f' - [Trainer.val()] Exception:')
 """
 class CustomSSIMLoss(SSIMLoss):
     def __init__(self, spatial_dims, window_size):
@@ -209,9 +207,9 @@ class Trainer:
         # Step 0 - Init
         image_dict = {}
         np.random.seed(0) 
-        #val_patient_idx = np.random.choice(len(self.dataset)) # # chose random patient as validation patient
         val_mult_patient_ids= np.random.choice(len(self.dataset), 10, replace=False) # chose random patient as validation patient
         print (f' - [Trainer.train()] val_patient_idx: {val_mult_patient_ids}')
+        
         # Step 1 - Loop over epochs
         epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
         for epoch in range(epochs):
@@ -231,9 +229,7 @@ class Trainer:
                 outputs = self.model(pt_image)
                 loss = 0
                 for criterion in self.criteria:
-                    #pdb.set_trace()
                     thisLoss = self.criteria[criterion](outputs, pt_image)
-                    #print("shape of pt_image is:", str(pt_image.shape))
                     training_epoch_losses[criterion] += thisLoss.item()    
                     loss += thisLoss
                 # training_epoch_loss += loss.item()  
@@ -262,9 +258,8 @@ class Trainer:
                     # Step 2.2.1 - Get patient
                     pet_val_gt = self.dataset[val_patient_idx].unsqueeze(0).to(self.device)
                     patient_name = self.dataset.patient_name
-
-                        
-                        # Step 2.2.2 - Perform inference
+    
+                    # Step 2.2.2 - Perform inference
                     self.model.eval()
                     with torch.no_grad():
                         pet_val_pred = self.model(pet_val_gt) # [1,1,H,W,D]
@@ -285,7 +280,7 @@ class Trainer:
                         dir_current_save = DIR_IMAGES3D / self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_NEURALNET] / timestamp / f"epoch_{epoch}"
                         dir_current_save.mkdir(parents=True, exist_ok=True)
                                 
-                            # Save model weights
+                        # Save model weights
                         image_path_3dPT = dir_current_save / f"predicted3dPT_image_epoch_{epoch}_{patient_name}_Loss_{val_loss.item():.4f}.nii.gz"
                             
                         # Create a new Nifti1Image with your numpy array and an identity affine matrix
@@ -313,7 +308,7 @@ class Trainer:
                             imgGT = nib.Nifti1Image(pet_val_gt_numpy[0], np.eye(4))
                             image_path_3dPTGT = dir_current_save / f"GroundTruth3dPT_image_epoch_{epoch}_{patient_name}.nii.gz"
                          
-                        # Save the image to a .nii.gz file
+                            # Save the image to a .nii.gz file
                             imgGT.to_filename(image_path_3dPTGT)
                             pet_val_axial_gt = pet_val_gt_numpy[0, :, :, 10]
                             pet_val_sagittal_gt = pet_val_gt_numpy[0, :, 10, :]
@@ -327,7 +322,7 @@ class Trainer:
                             append_to_dict_of_dict(image_dict, patient_name, "pet_val_sagittal_gt", pet_val_sagittal_gt)
                             append_to_dict_of_dict(image_dict, patient_name, "pet_val_coronal_gt", pet_val_coronal_gt)
 
-                            # Titles for each image
+                        # Titles for each image
                         titles = [
                             "Axial GT",
                             "Sagittal GT",
@@ -469,12 +464,12 @@ class Trainer:
 #experimentname/epochname/model weights/outputs
 if __name__ == "__main__":
 
-    DIR_THIS = Path(__file__).resolve().parent.absolute()
-    DIR_MAIN = DIR_THIS.parent
-    DIR_MODELS = DIR_MAIN / "models"
-    DIR_IMAGES = DIR_MAIN / "images"
+    DIR_THIS     = Path(__file__).resolve().parent.absolute()
+    DIR_MAIN     = DIR_THIS.parent
+    DIR_MODELS   = DIR_MAIN / "models"
+    DIR_IMAGES   = DIR_MAIN / "images"
     DIR_IMAGES3D = DIR_MAIN / "images3d"
-    DIR_DATA = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
+    DIR_DATA     = DIR_MAIN.parent.parent / "_data/hecktor2022/processed-croppedv3-1_5/pet"
 
     # Exp1
     if 1:
@@ -503,6 +498,7 @@ if __name__ == "__main__":
         }    
         trainerObj = Trainer(trainParams)
         trainerObj.train()
+    
     # Validation
     elif 0:
         expName = "Exp1: {config.KEY_UNET_V1} - {config.KEY_LOSS_SSIM} - {config.KEY_LR} - {config.KEY_EPOCHS} - {config.KEY_BATCH_SIZE} - {timestamp}"
@@ -523,5 +519,11 @@ tail -f _logs/trainer-exp1.log
 1. Increase batch size to 8
 2. Include a learning rate scheduler (and log it)
 3. Experiments for all reconstruction losses (SSIM, Perceptual, PatchAdversarial, JukeBox Loss)
+"""
 
+"""
+To-Do
+1. Reduce double validation code - val() and in Trainer.train()
+2. Pass loss params as kwargs in trainParams
+3. Make UNet models as a utils function
 """
