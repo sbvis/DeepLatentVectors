@@ -9,6 +9,7 @@ import monai
 import traceback
 import numpy as np
 import torchsummary
+import nibabel as nib
 from pathlib import Path
 
 #################################################
@@ -54,41 +55,99 @@ def getModel(modelName):
     
     return model
 
+def loadModel(modelName, modelPath):
+    
+    model = None
+
+    try:
+        model = getModel(modelName)
+        model.load_state_dict(torch.load(modelPath))
+        model = model.to(config.DEVICE)
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+    
+    return model
+
 #################################################
 #                LOSS FUNCTIONS                 #
 #################################################
 
-def getLosses(lossDict):
+def getLossFunctions(lossDict):
 
     criteriaDict = {}
+
     try:
 
         lossFunc = None
         for lossStr in lossDict:
-            if lossStr == config.KEY_LOSS_SSIM:
-                lossFunc = monai.losses.SSIMLoss(spatial_dims=3, win_size=48)
+
+            try:
+                if lossStr == config.KEY_LOSS_SSIM_3D:
+                    windowSize = lossDict[lossStr].get(config.KEY_SSIM_WINDOW, 48)
+                    lossFunc = monai.losses.SSIMLoss(spatial_dims=3, win_size=windowSize)
+                    
+                elif lossStr == config.KEY_LOSS_PERCEPTUAL_TRUE3D:
+                    # lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=False, network_type=monai.losses.perceptual.PercetualNetworkType.medical_resnet50_23datasets)
+                    lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=False, network_type=monai.losses.perceptual.PercetualNetworkType.medicalnet_resnet10_23datasets)
                 
-            elif lossStr == config.KEY_LOSS_PERCEPTUAL:
-                lossFunc = monai.losses.PerceptualLoss()
+                elif lossStr == config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50:
+                    lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=True, network_type=monai.losses.perceptual.PercetualNetworkType.resnet50)
+                
+                elif lossStr == config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50:
+                    lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=True, network_type=monai.losses.perceptual.PercetualNetworkType.radimagenet_resnet50)
 
-            elif lossStr == config.KEY_LOSS_MSE:
-                lossFunc = torch.nn.MSELoss()
+                elif lossStr == config.KEY_LOSS_MSE:
+                    lossFunc = torch.nn.MSELoss()
 
-            else:
-                print (f"Loss function not found: {lossStr}")
-                pdb.set_trace()
-                continue
+                else:
+                    print (f"Loss function not found: {lossStr}")
+                    pdb.set_trace()
+                    continue
+                
+                criteriaDict[lossStr] = {}
+                criteriaDict[lossStr][config.KEY_FUNCTION] = lossFunc
+                if config.KEY_WEIGHT in lossDict[lossStr]:
+                    criteriaDict[lossStr][config.KEY_WEIGHT] = lossDict[lossStr][config.KEY_WEIGHT]
             
-            criteriaDict[lossStr] = {}
-            criteriaDict[lossStr][config.KEY_FUNCTION] = lossFunc
-            if config.KEY_WEIGHT in lossDict[lossStr]:
-                criteriaDict[lossStr][config.KEY_WEIGHT] = lossDict[lossStr][config.KEY_WEIGHT]
+            except:
+                traceback.print_exc()
+                pdb.set_trace()
 
     except:
         traceback.print_exc()
         pdb.set_trace()
     
     return criteriaDict
+
+def getLossValues(lossDict, yGT, yPred):
+
+    lossObj = {}
+    lossTotal = 0.0
+    try:
+        
+        for lossStr in lossDict:
+
+            lossFunc   = lossDict[lossStr][config.KEY_FUNCTION]
+            lossWeight = lossDict[lossStr].get(config.KEY_WEIGHT, 1.0)
+
+            if config.KEY_STR_PERCEPTUAL in lossStr:
+                yPredCPU = yPred.cpu()
+                yGTCPU   = yGT.cpu()
+                lossValue         = lossFunc(yPredCPU, yGTCPU)
+            else:
+                lossValue         = lossFunc(yPred, yGT)
+            lossValueWeighted = lossValue * lossWeight
+
+            lossObj[lossStr] = lossValue.item()
+            lossTotal        += lossValueWeighted
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+    
+    return lossObj, lossTotal
 
 #################################################
 #              LOGGER FUNCTIONS                 #
@@ -117,19 +176,41 @@ def wandbLog(key, value, epoch):
         pdb.set_trace()
 
 #################################################
-#               OTHER FUNCTIONS                 #
+#               IMAGE FUNCTIONS                 #
 #################################################
 
-def save_model(model, model_path):
-    torch.save(model.state_dict(), model_path)
+def loadAndPreprocessPET(ptPath):
 
-def get_minmax_normalized_image(image):
+    ptImage = None
+
+    try:
+        
+        ptImage = nib.load(ptPath).get_fdata()  # [h,w,depth]
+        ptImage[ptImage<0.1]=0.0
+        ptImage = getMinMaxNormalizedImage(ptImage) #
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+
+    return ptImage
+
+def getMinMaxNormalizedImage(image):
     # Normalize images
 
     image_min = np.min(image)
     image_max = np.max(image)
     image = (image - image_min) / (image_max - image_min)
     return image
+
+#################################################
+#               OTHER FUNCTIONS                 #
+#################################################
+
+def save_model(model, model_path):
+    torch.save(model.state_dict(), model_path)
+
+
 
 # Function to append values to the dictionary of dictionaries
 def append_to_dict_of_dict(main_dict, key1, key2, value):

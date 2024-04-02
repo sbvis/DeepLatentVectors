@@ -1,4 +1,5 @@
 # Import private libs
+import src.configPETRecon as config
 import src.utilsPETRecon as utils
 
 # Import public libs
@@ -21,12 +22,10 @@ class HecktorPETDataset(torch.utils.data.Dataset):
         
         # Step 1 - Load the data
         ptPath  = self.data_paths[index]
-        ptImage = nib.load(ptPath).get_fdata()  # [h,w,depth]
-        patientName = Path(ptPath).parts[-1]
-
-        # Step 2 - Preprocess the data
-        ptImage[ptImage<0.1]=0.0
-        ptImage = utils.get_minmax_normalized_image(ptImage) #
+        patientName = Path(ptPath).parts[-1].replace(config.EXT_NII_GZ, "")
+        
+        # Step 2 - Load and preprocess data
+        ptImage = utils.loadAndPreprocessPET(ptPath)
 
         # Step 3 - Convert to tensor
         ptImage = torch.tensor(ptImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]

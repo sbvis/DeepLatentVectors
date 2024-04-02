@@ -3,6 +3,8 @@ import datetime
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 TIMESTAMP = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M")
 
+EXT_NII_GZ = ".nii.gz"
+
 # Configurations
 KEY_EXP_NAME = "exp_name"
 KEY_RANDOM_SEED = "random_seed"
@@ -42,6 +44,7 @@ KEY_WANDB_IMAGE_PATIENTS = "patients_COUNT"
 
 # Images
 KEY_FOLDERNAME_IMAGES = "images"
+KEY_FOLDERNAME_IMAGES_VAL = "images_val"
 KEY_IMAGE_SAVE_RATE = "image_save_rate"
 KEY_3D_IMAGE_SAVE_RATE = "3d_image_save_rate"
 
@@ -51,12 +54,18 @@ KEY_3D_IMAGE_SAVE_RATE = "3d_image_save_rate"
 KEY_LOSS_TRAIN_AVG  = "loss_train_avg"
 KEY_LOSS_VAL        = "loss_val"
 KEY_LOSS            = "loss"
-KEY_WEIGHT         = "weight"
-KEY_FUNCTION       = "function"
+KEY_WEIGHT          = "weight"
+KEY_FUNCTION        = "function"
 KEY_TRAIN_LOSS      = "train_loss"
 KEY_VAL_LOSS        = "val_loss"
 KEY_LOSS_MSE        = "loss-mse"    
-KEY_LOSS_SSIM       = "loss-ssim"
-KEY_LOSS_PERCEPTUAL = "loss-perceptual"
+KEY_LOSS_SSIM_3D    = "loss-ssim-3d"
+KEY_LOSS_SSIM_2D    = "loss-ssim-2d"
+KEY_LOSS_PERCEPTUAL_TRUE3D                 = "loss-perceptual-true3d-medicalnet-resnet10"
+KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50        = "loss-perceptual-fake3d-resnet50"
+KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50 = "loss-perceptual-fake3d-radnet-resnet50"
+KEY_STR_PERCEPTUAL = "perceptual"
+
+KEY_SSIM_WINDOW = "ssim_window"
 
 KEY_RANDOM = "random"

@@ -13,6 +13,7 @@
 
 # Folders
 _model
+_models
 _data
 _logs
 src/PETReconstruction/wandb
