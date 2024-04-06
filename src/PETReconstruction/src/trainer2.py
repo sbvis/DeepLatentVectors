@@ -293,16 +293,22 @@ class Trainer:
             #config.KEY_LOSS = config.KEY_LOSS_MSE
             #valLossSlice = config.KEY_VAL_LOSS[config.KEY_LOSS]
             #print(f" - [Trainer.val()] valLossSlice: {valLossSlice}")
-            
+            if epoch ==0:
+                for valPatientIdx in self.valPatientIdxs:
+                    self.valGTCollectedBool[valPatientIdx]=False
             # Step 2 - Loop over validation patients
+
             for valPatientIdx in self.valPatientIdxs:
 
                 # Step 2.1 - Get patient
                 petValGT, patientName = self.trainDataset[valPatientIdx]
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
-                self.valImageDict[patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None, config.KEY_WAND_IMAGE_AXIAL_PRED: None, config.KEY_WAND_IMAGE_SAGITTAL_PRED: None, config.KEY_WAND_IMAGE_CORONAL_PRED: None}
-
+                if epoch ==0:
+                    self.valImageDict[patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None, config.KEY_WAND_IMAGE_AXIAL_PRED: None, config.KEY_WAND_IMAGE_SAGITTAL_PRED: None, config.KEY_WAND_IMAGE_CORONAL_PRED: None}
+                else:
+                    self.valImageDict[patientName] = {config.KEY_WAND_IMAGE_AXIAL_PRED: None, config.KEY_WAND_IMAGE_SAGITTAL_PRED: None, config.KEY_WAND_IMAGE_CORONAL_PRED: None}
+    
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
                     petValPred = self.model(petValGT) # [1,1,H,W,D]
