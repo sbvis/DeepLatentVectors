@@ -2,7 +2,7 @@ import torch
 import datetime
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 TIMESTAMP = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M")
-
+RUNTYPE = "train" # "train" or "val"
 EXT_NII_GZ = ".nii.gz"
 
 # Configurations
