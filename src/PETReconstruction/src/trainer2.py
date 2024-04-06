@@ -118,7 +118,7 @@ def val(expName, modelName, epoch, patientName, metricsObj):
             img.to_filename(image_path_3dPT)
 
         
-        pdb.set_trace()
+        #pdb.set_trace()
 
     except:
         traceback.print_exc()
@@ -318,7 +318,7 @@ class Trainer:
                                 
                     # Step 2.4 - Save 3D image
                     if epoch % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_3D_IMAGE_SAVE_RATE] == 0:
-                        pdb.set_trace()
+                        #pdb.set_trace()
                         pathImage3DPTPred = Path(epochImagePaths) / f"{patientName}_Pred_Loss_{str(valLossPatient)}.nii.gz"
                         img = nib.Nifti1Image(petValPredNumpy[0], np.eye(4))
                         img.to_filename(str(pathImage3DPTPred))
@@ -400,9 +400,9 @@ if __name__ == "__main__":
 
     # Step 1 - ExpName
     expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
-
+    runType = 'train' # 'train', 'val'
     # Exp1
-    if 0:
+    if runType == 'train':
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -419,15 +419,16 @@ if __name__ == "__main__":
                 config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
-                    config.KEY_LOSS_MSE:{
-                        config.KEY_WEIGHT: 1.0
-                    }
-                    , config.KEY_LOSS_SSIM_3D: {
-                        config.KEY_WEIGHT: 1.0
-                        , config.KEY_SSIM_WINDOW: 48
-                    }
+                    config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
+                    #, 
+                    #config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
+                    
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
-                config.KEY_VAL_LOSS: {config.KEY_LOSS_MSE: {}, config.KEY_LOSS_SSIM: {}},
+                config.KEY_VAL_LOSS: {
+                    config.KEY_LOSS_MSE: {}
+                    #, 
+                    #config.KEY_LOSS_SSIM_3D: {}
+                    },
                 config.KEY_MODEL_SAVE_RATE: 10,
                 config.KEY_VAL_RATE       : 5
             }
@@ -444,7 +445,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     # Validation
-    elif 1:
+    elif runType == 'val':
         
         
         modelName   = config.KEY_UNET_V1
@@ -466,7 +467,6 @@ To run the code
 python -u src/trainer2.py > _logs/trainer-exp1.log 2>&1
 tail -f _logs/trainer-exp1.log
 """
-
 """
 Notes
 -----

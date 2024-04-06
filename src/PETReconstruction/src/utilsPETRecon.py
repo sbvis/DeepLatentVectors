@@ -11,6 +11,7 @@ import numpy as np
 import torchsummary
 import nibabel as nib
 from pathlib import Path
+import MonaiLossFunctions as monaiLoss
 
 #################################################
 #               MODEL FUNCTIONS                 #
@@ -90,13 +91,13 @@ def getLossFunctions(lossDict):
                     
                 elif lossStr == config.KEY_LOSS_PERCEPTUAL_TRUE3D:
                     # lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=False, network_type=monai.losses.perceptual.PercetualNetworkType.medical_resnet50_23datasets)
-                    lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=False, network_type=monai.losses.perceptual.PercetualNetworkType.medicalnet_resnet10_23datasets)
+                    lossFunc = monaiLoss.PerceptualLoss(spatial_dims=3, is_fake_3d=False, network_type=monai.losses.perceptual.PercetualNetworkType.medicalnet_resnet10_23datasets)
                 
                 elif lossStr == config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50:
-                    lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=True, network_type=monai.losses.perceptual.PercetualNetworkType.resnet50)
+                    lossFunc = monaiLoss.PerceptualLoss(spatial_dims=3, is_fake_3d=True, network_type=monai.losses.perceptual.PercetualNetworkType.resnet50)
                 
                 elif lossStr == config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50:
-                    lossFunc = monai.losses.PerceptualLoss(spatial_dims=3, is_fake_3d=True, network_type=monai.losses.perceptual.PercetualNetworkType.radimagenet_resnet50)
+                    lossFunc = monaiLoss.PerceptualLoss(spatial_dims=3, is_fake_3d=True, network_type=monai.losses.perceptual.PercetualNetworkType.radimagenet_resnet50)
 
                 elif lossStr == config.KEY_LOSS_MSE:
                     lossFunc = torch.nn.MSELoss()
