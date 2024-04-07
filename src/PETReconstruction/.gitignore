@@ -3,4 +3,5 @@ models
 wandb
 src/wandb
 images3d
+_logs/*
 

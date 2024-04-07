@@ -7,9 +7,7 @@ import src.utilsPETRecon as utils
 import pdb
 import json
 import torch
-import monai
 import tqdm
-import wandb
 import traceback
 import numpy as np
 import nibabel as nib
@@ -17,7 +15,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 
-def val(expName, modelName, epoch, patientName, metricsObj):
+def validation(expName, modelName, epoch, patientName, metricsObj):
 
     try:
 
@@ -61,7 +59,7 @@ def val(expName, modelName, epoch, patientName, metricsObj):
             # Step 1.2 - Load image
             petImageGT = utils.loadAndPreprocessPET(patientPETPath)
             petImageGT = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
-        
+
             # Step 1.3 - Perform inference (and save)
             with torch.no_grad():
                 model.eval()
@@ -83,7 +81,7 @@ def val(expName, modelName, epoch, patientName, metricsObj):
 
         # Step 3 - Plot into wandb
         if 0:
-            pet_val_pred_numpy = pet_val_pred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+            pet_val_pred_numpy = petImagePred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
             pet_shape = pet_val_pred_numpy.shape
             pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
             pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
@@ -91,7 +89,7 @@ def val(expName, modelName, epoch, patientName, metricsObj):
 
 
             # Step 4 - Plot into matplotlib
-            pet_val_gt_gt = pet_val_gt[0].cpu().detach().numpy()
+            pet_val_gt_gt = petImageGT[0].cpu().detach().numpy()
             pet_val_axial_gt = pet_val_gt_gt[0, :, :, pet_shape[2]//2]
             pet_val_sagittal_gt = pet_val_gt_gt[0, :, pet_shape[1]//2, :]
             pet_val_coronal_gt = pet_val_gt_gt[0, pet_shape[0]//2, :, :]
@@ -109,16 +107,16 @@ def val(expName, modelName, epoch, patientName, metricsObj):
             axs[1, 2].imshow(pet_val_coronal_pred, cmap='gray')
             axs[1, 2].set_title('Coronal Pred')
             plt.show(block=False)
-            newFolder="predicted_images"+expName+"_"+timestamp
+            newFolder="predicted_images"+expName+"_"+config.TIMESTAMP
             # Step 5 - Save into file
-            dir_current_pred_save = DIR_IMAGES3D / newFolder
+            dir_current_pred_save = DIR_MODELS / newFolder
             dir_current_pred_save.mkdir(parents=True, exist_ok=True)
-            image_path_3dPT = dir_current_pred_save / f"predicted3dPT_image_Loss_{val_loss.item()}.nii.gz"
+            image_path_3dPT = dir_current_pred_save / f"predicted3dPT_image_Loss_{metricsVals}.nii.gz"
             img = nib.Nifti1Image(pet_val_pred_numpy[0], np.eye(4))
             img.to_filename(image_path_3dPT)
 
         
-        pdb.set_trace()
+        #pdb.set_trace()
 
     except:
         traceback.print_exc()
@@ -127,17 +125,20 @@ def val(expName, modelName, epoch, patientName, metricsObj):
 
 class Trainer:
 
+    
     def __init__(self, trainParams) -> None:
         
         # Step 0 - Init
         self.trainParams = trainParams
         np.random.seed(self.trainParams[config.KEY_RANDOM_SEED])
+        self.valImageDict = {} 
+
 
         # Step 1 - Setup dataloader and model
         self._paramsPrint()
         self._setDataloader()
         self._setModel()
-        utils.wandbInit(self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL], self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], self.trainParams[config.KEY_EXP_NAME])
+        #utils.wandbInit(self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL], self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], self.trainParams[config.KEY_EXP_NAME])
 
     def _paramsPrint(self):
         
@@ -198,10 +199,10 @@ class Trainer:
             totalLoss = 0
 
             # Step 2 - Loop over losses
-            if 1:
+            if 0:
                 totalLoss, objLossVals = utils.getLossValues(self.trainCriteria, outputs, ptImage)
                 for criterion in self.trainCriteria: trainingEpochLosses[criterion] += objLossVals[criterion].item()
-            elif 0:
+            elif 1:
                 for criterion in self.trainCriteria:
                     
                     # Step 2.1 - Get loss params
@@ -234,7 +235,7 @@ class Trainer:
             batchSize = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
 
             # Step 0.1 - Init val vars
-            self.valImageDict = {} 
+            
             self.valPatientIdxs = np.random.choice(len(self.trainDataset), self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_IMAGE_PATIENTS], replace=False) # chose random patient as validation patient
             self.valGTCollectedBool = {idx:False for idx in self.valPatientIdxs}
             print (f' - [Trainer.train()] self.valPatientIdxs: {self.valPatientIdxs}')
@@ -262,7 +263,7 @@ class Trainer:
                 # Step 3 - Log the training loss (at end of epoch)
                 for criterion in self.trainCriteria:
                     avgTrainLoss = trainingEpochLosses[criterion] / (len(self.trainDataset)/self.trainDataloader.batch_size)
-                    utils.wandbLog(criterion, avgTrainLoss, epoch)
+                    #utils.wandbLog(criterion, avgTrainLoss, epoch)
                     trainingEpochLosses[criterion] = 0 # reset for next epoch
                 
                 # Step 4 - Model Save
@@ -288,17 +289,24 @@ class Trainer:
             Path(epochImagePaths).mkdir(parents=True, exist_ok=True)
             valSliceId = 48 # i.e., pet_shape[2]//2
 
-            valLossSlice = monai.losses.SSIMLoss(spatial_dims=2, win_size=48)
-            
+            #valLossSlice = monai.losses.SSIMLoss(spatial_dims=2, win_size=48)
+            valLossSlice = torch.nn.MSELoss()
+            #config.KEY_LOSS = config.KEY_LOSS_MSE
+            #valLossSlice = config.KEY_VAL_LOSS[config.KEY_LOSS]
+            #print(f" - [Trainer.val()] valLossSlice: {valLossSlice}")
+            if epoch ==1:
+                for valPatientIdx in self.valPatientIdxs:
+                    self.valGTCollectedBool[valPatientIdx]=False
             # Step 2 - Loop over validation patients
+
             for valPatientIdx in self.valPatientIdxs:
 
                 # Step 2.1 - Get patient
                 petValGT, patientName = self.trainDataset[valPatientIdx]
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
-                self.valImageDict[patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None, config.KEY_WAND_IMAGE_AXIAL_PRED: None, config.KEY_WAND_IMAGE_SAGITTAL_PRED: None, config.KEY_WAND_IMAGE_CORONAL_PRED: None}
-
+                if epoch ==1:
+                    self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
                     petValPred = self.model(petValGT) # [1,1,H,W,D]
@@ -318,71 +326,99 @@ class Trainer:
                                 
                     # Step 2.4 - Save 3D image
                     if epoch % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_3D_IMAGE_SAVE_RATE] == 0:
-                        pdb.set_trace()
-                        pathImage3DPTPred = Path(epochImagePaths) / f"{patientName}_Pred_Loss_{str(valLossPatient)}.nii.gz"
+                        #pdb.set_trace()
+                        
+                        # Create a list comprehension that formats each key-value pair as "K-V"
+                        formatted_pairs = [f"{i}-{v}" for i, v in valLossPatient.items()]
+
+                        # Join the formatted pairs with underscores
+                        resultlossStr = "_".join(formatted_pairs)
+
+                        pathImage3DPTPred = Path(epochImagePaths) / f"{patientName}_Pred.nii.gz"
+                        #f"{patientName}_Pred_Loss_{str(valLossPatient)}.nii.gz"
                         img = nib.Nifti1Image(petValPredNumpy[0], np.eye(4))
                         img.to_filename(str(pathImage3DPTPred))
 
-                        if not self.valGTCollectedBool[valPatientIdx]:
+                        if not self.valGTCollectedBool[valPatientIdx] and epoch==1:
                             petValGTNumpy   = petValGT[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                             imgGT           = nib.Nifti1Image(petValGTNumpy[0], np.eye(4))
-                            pathImage3DPTGT = Path(epochImagePaths) / f"{patientName}_GT.nii.gz"
+                            pathmodel=self.modelPath
+                            pathImage3DPTGT = Path(pathmodel) / f"{patientName}_GT.nii.gz"
                             imgGT.to_filename(str(pathImage3DPTGT))
                             self.valGTCollectedBool[valPatientIdx] = True
 
-                            petAxialGT    = petValGTNumpy[0, :, :, valSliceId]
-                            petSagittalGT = petValGTNumpy[0, :, valSliceId, :]
-                            petCoronalGT  = petValGTNumpy[0, valSliceId, :, :]
+                            petAxialGTSlice    = petValGTNumpy[0, :, :, valSliceId]
+                            petSagittalGTSlice  = petValGTNumpy[0, :, valSliceId, :]
+                            petCoronalGTSlice   = petValGTNumpy[0, valSliceId, :, :]
+                            if not isinstance(petAxialGTSlice, torch.Tensor):
+                                petAxialGTSlice = torch.Tensor(petAxialGTSlice)
+                            if not isinstance(petSagittalGTSlice, torch.Tensor):
+                                petSagittalGTSlice = torch.Tensor(petSagittalGTSlice)
+                            if not isinstance(petCoronalGTSlice, torch.Tensor):
+                                petCoronalGTSlice = torch.Tensor(petCoronalGTSlice)                       
 
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT] = petAxialGT
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] = petSagittalGT
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT] = petCoronalGT
+                            self.valImageDict [patientName][config.KEY_WAND_IMAGE_AXIAL_GT] = petAxialGTSlice 
+                            self.valImageDict [patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] = petSagittalGTSlice 
+                            self.valImageDict [patientName][config.KEY_WAND_IMAGE_CORONAL_GT] = petCoronalGTSlice 
                     
                     # Step 2.5 - Save 3D slices
                     if epoch % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_IMAGE_SAVE_RATE] == 0:
                         
-                        # Step 2.5.1 - Get slices
-                        petAxialPred    = petValPredNumpy[0, :, :, valSliceId]
-                        petSagittalPred = petValPredNumpy[0, :, valSliceId, :]
-                        petCoronalPred  = petValPredNumpy[0, valSliceId, :, :] #check here
-                        self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED] = petAxialPred
-                        self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED] = petSagittalPred
-                        self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED] = petCoronalPred
+                        petAxialGTSlicefromMemory = self.valImageDict [patientName][config.KEY_WAND_IMAGE_AXIAL_GT] 
+                        petAxialGTSlicefromMemory     = torch.tensor(petAxialGTSlicefromMemory , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
 
+                        petSagittalGTSlicefromMemory   =self.valImageDict [patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] 
+                        petSagittalGTSlicefromMemory     = torch.tensor(petSagittalGTSlicefromMemory , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+                        petCoronalGTSlicefromMemory  =self.valImageDict [patientName][config.KEY_WAND_IMAGE_CORONAL_GT] 
+                        petCoronalGTSlicefromMemory     = torch.tensor(petCoronalGTSlicefromMemory , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+
+                        # Step 2.5.1 - Get slices
+                        petAxialPredSlice     = petValPredNumpy[0, :, :, valSliceId]
+                        petAxialPredSlice     = torch.tensor(petAxialPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+                        petSagittalPredSlice  = petValPredNumpy[0, :, valSliceId, :]
+                        petSagittalPredSlice     = torch.tensor(petSagittalPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+
+                        petCoronalPredSlice   = petValPredNumpy[0, valSliceId, :, :]
+                        petCoronalPredSlice     = torch.tensor(petCoronalPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+                        
                         # Step 2.5.2 - Calculate loss on a slice basis
-                        valLossPatientAxial    = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT], petAxialPred)
-                        valLossPatientSagittal = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT], petSagittalPred)
-                        valLossPatientCoronal  = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT], petCoronalPred)
+                        valLossPatientAxialSlice    = valLossSlice(petAxialGTSlicefromMemory, petAxialPredSlice)
+                        valLossPatientSagittalSlice = valLossSlice(petSagittalGTSlicefromMemory, petSagittalPredSlice)
+                        valLossPatientCoronalSlice  = valLossSlice(petCoronalGTSlicefromMemory, petCoronalPredSlice)
 
                         # Step 2.6 - Plot and save
                         titles = [
                             "Axial GT",
                             "Sagittal GT",
                             "Coronal GT",
-                            "Axial Pred, Loss: "    + str('{:.2f}'.format(valLossPatientAxial)),
-                            "Sagittal Pred, Loss: " + str('{:.2f}'.format(valLossPatientSagittal)),
-                            "Coronal Pred, Loss: "  + str('{:.2f}'.format(valLossPatientCoronal))
+                            "Axial Pred, Loss: "    + str('{:.2f}'.format(valLossPatientAxialSlice )),
+                            "Sagittal Pred, Loss: " + str('{:.2f}'.format(valLossPatientSagittalSlice )),
+                            "Coronal Pred, Loss: "  + str('{:.2f}'.format(valLossPatientCoronalSlice ))
                         ]
 
                         f,axarr = plt.subplots(2,3)
-                        axarr[0,0].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT], cmap='gray')
+                        axarr[0,0].imshow(petAxialGTSlicefromMemory.squeeze().cpu(), cmap='gray')
                         axarr[0,0].set_title(titles[0])
-                        axarr[0,1].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT], cmap='gray')
+                        axarr[0,1].imshow(petSagittalGTSlicefromMemory.squeeze().cpu(), cmap='gray')
                         axarr[0,1].set_title(titles[1])
-                        axarr[0,2].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT], cmap='gray')
+                        axarr[0,2].imshow(petCoronalGTSlicefromMemory.squeeze().cpu(), cmap='gray')
                         axarr[0,2].set_title(titles[2])
-                        axarr[1,0].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED], cmap='gray')
+                        axarr[1,0].imshow(petAxialPredSlice.squeeze().cpu(), cmap='gray')
                         axarr[1,0].set_title(titles[3])
-                        axarr[1,1].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED], cmap='gray')
+                        axarr[1,1].imshow(petSagittalPredSlice.squeeze().cpu(), cmap='gray')
                         axarr[1,1].set_title(titles[4])
-                        axarr[1,2].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED], cmap='gray')
+                        axarr[1,2].imshow(petCoronalPredSlice.squeeze().cpu(), cmap='gray')
                         axarr[1,2].set_title(titles[5])
                         
                         pathImage = Path(epochImagePaths) / f"{patientName}.png"
                         plt.savefig(str(pathImage))
 
-                        # utils.wandbLog(f"{patientName}", wandb.Image(pathImage), epoch)
-                        utils.wandbLog(f"{patientName}", wandb.Image(plt), epoch)
+                        #utils.wandbLog(f"{patientName}", wandb.Image(pathImage), epoch)
+                        #utils.wandbLog(f"{patientName}", wandb.Image(plt), epoch)
                         plt.close(f)
 
         except:
@@ -397,12 +433,13 @@ if __name__ == "__main__":
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
-
     # Step 1 - ExpName
-    expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
-
+    expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
+    #expName ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
+    #expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
+    #expName ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
     # Exp1
-    if 0:
+    if config.RUNTYPE == 'train':
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -415,38 +452,43 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_UNET_V1,
+                config.KEY_NEURALNET: config.KEY_AUTOENCODER_V1,
+                #config.KEY_NEURALNET: config.KEY_UNET_V1,
                 config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
-                    config.KEY_LOSS_MSE:{
-                        config.KEY_WEIGHT: 1.0
-                    }
-                    , config.KEY_LOSS_SSIM_3D: {
-                        config.KEY_WEIGHT: 1.0
-                        , config.KEY_SSIM_WINDOW: 48
-                    }
+                    config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
+                    #, 
+                    #config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
+                    
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
-                config.KEY_VAL_LOSS: {config.KEY_LOSS_MSE: {}, config.KEY_LOSS_SSIM: {}},
-                config.KEY_MODEL_SAVE_RATE: 10,
-                config.KEY_VAL_RATE       : 5
+                config.KEY_VAL_LOSS: {
+                    config.KEY_LOSS_MSE: {}
+                    #, 
+                    #config.KEY_LOSS_SSIM_3D: {}
+                    },
+                config.KEY_MODEL_SAVE_RATE: 1,
+                config.KEY_VAL_RATE       : 1
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_LOG_BOOL: False,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
-                config.KEY_IMAGE_SAVE_RATE: 10,
-                config.KEY_3D_IMAGE_SAVE_RATE: 10,
-                config.KEY_WANDB_IMAGE_PATIENTS: 5,
-                config.KEY_MESSSAGE_SHOW_RATE: 10
+                config.KEY_IMAGE_SAVE_RATE: 1,
+                config.KEY_3D_IMAGE_SAVE_RATE: 1,
+                config.KEY_WANDB_IMAGE_PATIENTS: 1,
+                config.KEY_MESSSAGE_SHOW_RATE: 1
             }
         }    
+
+        #utils.wandb.init(false,project=config.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], name=expName)
         trainerObj = Trainer(trainParams)
         trainerObj.train()
     
     # Validation
-    elif 1:
+    elif config.RUNTYPE == 'val':
         
         
+        #modelName   = config.KEY_AUTOENCODER_V1
         modelName   = config.KEY_UNET_V1
         epoch       = 10
         patientName = "MDA-187__PT__v3"
@@ -458,7 +500,7 @@ if __name__ == "__main__":
             , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
         } 
         
-        val(expName, modelName, epoch, patientName, metricsObj)
+        validation(expName, modelName, epoch, patientName, metricsObj)
 
 """
 To run the code
@@ -466,7 +508,6 @@ To run the code
 python -u src/trainer2.py > _logs/trainer-exp1.log 2>&1
 tail -f _logs/trainer-exp1.log
 """
-
 """
 Notes
 -----
