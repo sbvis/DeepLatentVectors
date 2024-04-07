@@ -127,11 +127,14 @@ def validation(expName, modelName, epoch, patientName, metricsObj):
 
 class Trainer:
 
+    
     def __init__(self, trainParams) -> None:
         
         # Step 0 - Init
         self.trainParams = trainParams
         np.random.seed(self.trainParams[config.KEY_RANDOM_SEED])
+        self.valImageDict = {} 
+
 
         # Step 1 - Setup dataloader and model
         self._paramsPrint()
@@ -234,7 +237,7 @@ class Trainer:
             batchSize = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
 
             # Step 0.1 - Init val vars
-            self.valImageDict = {} 
+            
             self.valPatientIdxs = np.random.choice(len(self.trainDataset), self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_IMAGE_PATIENTS], replace=False) # chose random patient as validation patient
             self.valGTCollectedBool = {idx:False for idx in self.valPatientIdxs}
             print (f' - [Trainer.train()] self.valPatientIdxs: {self.valPatientIdxs}')
@@ -293,7 +296,7 @@ class Trainer:
             #config.KEY_LOSS = config.KEY_LOSS_MSE
             #valLossSlice = config.KEY_VAL_LOSS[config.KEY_LOSS]
             #print(f" - [Trainer.val()] valLossSlice: {valLossSlice}")
-            if epoch ==0:
+            if epoch ==1:
                 for valPatientIdx in self.valPatientIdxs:
                     self.valGTCollectedBool[valPatientIdx]=False
             # Step 2 - Loop over validation patients
@@ -304,11 +307,8 @@ class Trainer:
                 petValGT, patientName = self.trainDataset[valPatientIdx]
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
-                if epoch ==0:
-                    self.valImageDict[patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None, config.KEY_WAND_IMAGE_AXIAL_PRED: None, config.KEY_WAND_IMAGE_SAGITTAL_PRED: None, config.KEY_WAND_IMAGE_CORONAL_PRED: None}
-                else:
-                    self.valImageDict[patientName] = {config.KEY_WAND_IMAGE_AXIAL_PRED: None, config.KEY_WAND_IMAGE_SAGITTAL_PRED: None, config.KEY_WAND_IMAGE_CORONAL_PRED: None}
-    
+                if epoch ==1:
+                    self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
                     petValPred = self.model(petValGT) # [1,1,H,W,D]
@@ -341,7 +341,7 @@ class Trainer:
                         img = nib.Nifti1Image(petValPredNumpy[0], np.eye(4))
                         img.to_filename(str(pathImage3DPTPred))
 
-                        if not self.valGTCollectedBool[valPatientIdx]:
+                        if not self.valGTCollectedBool[valPatientIdx] and epoch==1:
                             petValGTNumpy   = petValGT[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                             imgGT           = nib.Nifti1Image(petValGTNumpy[0], np.eye(4))
                             pathImage3DPTGT = Path(epochImagePaths) / f"{patientName}_GT.nii.gz"
@@ -351,73 +351,45 @@ class Trainer:
                             petAxialGTSlice    = petValGTNumpy[0, :, :, valSliceId]
                             petSagittalGTSlice  = petValGTNumpy[0, :, valSliceId, :]
                             petCoronalGTSlice   = petValGTNumpy[0, valSliceId, :, :]
+                            if not isinstance(petAxialGTSlice, torch.Tensor):
+                                petAxialGTSlice = torch.Tensor(petAxialGTSlice)
+                            if not isinstance(petSagittalGTSlice, torch.Tensor):
+                                petSagittalGTSlice = torch.Tensor(petSagittalGTSlice)
+                            if not isinstance(petCoronalGTSlice, torch.Tensor):
+                                petCoronalGTSlice = torch.Tensor(petCoronalGTSlice)                       
 
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT] = petAxialGTSlice 
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] = petSagittalGTSlice 
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT] = petCoronalGTSlice 
+                            self.valImageDict [patientName][config.KEY_WAND_IMAGE_AXIAL_GT] = petAxialGTSlice 
+                            self.valImageDict [patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] = petSagittalGTSlice 
+                            self.valImageDict [patientName][config.KEY_WAND_IMAGE_CORONAL_GT] = petCoronalGTSlice 
                     
                     # Step 2.5 - Save 3D slices
                     if epoch % trainParams[config.KEY_LOGGER_PARAMS][config.KEY_IMAGE_SAVE_RATE] == 0:
                         
+                        petAxialGTSlicefromMemory = self.valImageDict [patientName][config.KEY_WAND_IMAGE_AXIAL_GT] 
+                        petAxialGTSlicefromMemory     = torch.tensor(petAxialGTSlicefromMemory , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+                        petSagittalGTSlicefromMemory   =self.valImageDict [patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] 
+                        petSagittalGTSlicefromMemory     = torch.tensor(petSagittalGTSlicefromMemory , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+                        petCoronalGTSlicefromMemory  =self.valImageDict [patientName][config.KEY_WAND_IMAGE_CORONAL_GT] 
+                        petCoronalGTSlicefromMemory     = torch.tensor(petCoronalGTSlicefromMemory , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
+
                         # Step 2.5.1 - Get slices
                         petAxialPredSlice     = petValPredNumpy[0, :, :, valSliceId]
-                        #petAxialPredSlice     = torch.tensor(petAxialPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
-                        self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED] = petAxialPredSlice 
+                        petAxialPredSlice     = torch.tensor(petAxialPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
 
                         petSagittalPredSlice  = petValPredNumpy[0, :, valSliceId, :]
-                        #petSagittalPredSlice     = torch.tensor(petSagittalPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
-                        self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED] = petSagittalPredSlice 
+                        petSagittalPredSlice     = torch.tensor(petSagittalPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
+
 
                         petCoronalPredSlice   = petValPredNumpy[0, valSliceId, :, :]
-                        #petCoronalPredSlice     = torch.tensor(petCoronalPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
-                        self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED] = petCoronalPredSlice 
-
-                        #petAxialPred    = petValPredNumpy[0, :, :, valSliceId]
-                        #petSagittalPred = petValPredNumpy[0, :, valSliceId, :]
-                        #petCoronalPred  = petValPredNumpy[0, valSliceId, :, :] #check here
-                        #self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED] = petAxialPred
-                        #self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED] = petSagittalPred
-                        #self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED] = petCoronalPred
-                        # Ensure petAxialPred is a PyTorch Tensor
-                        if not isinstance(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED] , torch.Tensor):
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED]  = torch.Tensor(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED] )
-
-
-                        # Ensure self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT] is a PyTorch Tensor
-                        if not isinstance(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT], torch.Tensor):
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT] = torch.Tensor(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT])
+                        petCoronalPredSlice     = torch.tensor(petCoronalPredSlice , dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)  # Add batch and channel dimensions
                         
-                        valLossPatientAxialSlice  = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT], self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED])
-
-                        print("Shape:self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT]")
-                        print(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT].shape)
-                        print("Shape:petAxialPredSlice")
-                        print(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED].shape)
-
-                        # Ensure petSagittalPred is a PyTorch Tensor
-                        if not isinstance(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED] , torch.Tensor):
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED]  = torch.Tensor(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED] )
-
-                        # Ensure self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] is a PyTorch Tensor
-                        if not isinstance(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT], torch.Tensor):
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT] = torch.Tensor(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT])
-
-                        valLossPatientSagittalSlice  = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT], self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED] )
-
-                        # Ensure petCoronalPred is a PyTorch Tensor
-                        if not isinstance(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED] , torch.Tensor):
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED]  = torch.Tensor(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED] )
-
-                        # Ensure self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT] is a PyTorch Tensor
-                        if not isinstance(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT], torch.Tensor):
-                            self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT] = torch.Tensor(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT])
-
-                        valLossPatientCoronalSlice  = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT], self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED] )
-
                         # Step 2.5.2 - Calculate loss on a slice basis
-                        #valLossPatientAxial    = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT], petAxialPred)
-                        #valLossPatientSagittal = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT], petSagittalPred)
-                        #valLossPatientCoronal  = valLossSlice(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT], petCoronalPred)
+                        valLossPatientAxialSlice    = valLossSlice(petAxialGTSlicefromMemory, petAxialPredSlice)
+                        valLossPatientSagittalSlice = valLossSlice(petSagittalGTSlicefromMemory, petSagittalPredSlice)
+                        valLossPatientCoronalSlice  = valLossSlice(petCoronalGTSlicefromMemory, petCoronalPredSlice)
 
                         # Step 2.6 - Plot and save
                         titles = [
@@ -430,17 +402,17 @@ class Trainer:
                         ]
 
                         f,axarr = plt.subplots(2,3)
-                        axarr[0,0].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_GT], cmap='gray')
+                        axarr[0,0].imshow(petAxialGTSlicefromMemory.squeeze().cpu(), cmap='gray')
                         axarr[0,0].set_title(titles[0])
-                        axarr[0,1].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_GT], cmap='gray')
+                        axarr[0,1].imshow(petSagittalGTSlicefromMemory.squeeze().cpu(), cmap='gray')
                         axarr[0,1].set_title(titles[1])
-                        axarr[0,2].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_GT], cmap='gray')
+                        axarr[0,2].imshow(petCoronalGTSlicefromMemory.squeeze().cpu(), cmap='gray')
                         axarr[0,2].set_title(titles[2])
-                        axarr[1,0].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_AXIAL_PRED], cmap='gray')
+                        axarr[1,0].imshow(petAxialPredSlice.squeeze().cpu(), cmap='gray')
                         axarr[1,0].set_title(titles[3])
-                        axarr[1,1].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_SAGITTAL_PRED], cmap='gray')
+                        axarr[1,1].imshow(petSagittalPredSlice.squeeze().cpu(), cmap='gray')
                         axarr[1,1].set_title(titles[4])
-                        axarr[1,2].imshow(self.valImageDict[patientName][config.KEY_WAND_IMAGE_CORONAL_PRED], cmap='gray')
+                        axarr[1,2].imshow(petCoronalPredSlice.squeeze().cpu(), cmap='gray')
                         axarr[1,2].set_title(titles[5])
                         
                         pathImage = Path(epochImagePaths) / f"{patientName}.png"
@@ -462,7 +434,6 @@ if __name__ == "__main__":
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
-
     # Step 1 - ExpName
     expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
     #expName ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
