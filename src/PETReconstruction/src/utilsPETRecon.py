@@ -44,7 +44,7 @@ def getModel(modelName):
         # Step 1 - Get neural arch
         if modelName == config.KEY_AUTOENCODER_V1:
         # Instantiate the autoencoder model
-            model = autoencoder.AutoEncoder(spatial_dims=3, in_channels=1, out_channels=1,channels=[16, 32, 64, 128, 256],strides=[2, 2, 2, 2],kernel_size=3,up_kernel_size=3,num_res_units=2,act=Act.PRELU,norm=Norm.INSTANCE,dropout=0.0,bias=True,adn_ordering="NDA")
+            model = autoencoder.AutoEncoder(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
                 
         if modelName == config.KEY_UNET_V1:
             # Instantiate the unet model
@@ -54,7 +54,7 @@ def getModel(modelName):
         model = model.to(config.DEVICE)
         
         # Step 99 - Print model summary
-        if 0:
+        if 1:
             print (torchsummary.summary(model, (1, 96, 96, 96)))
             pdb.set_trace()
 
