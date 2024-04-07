@@ -344,7 +344,8 @@ class Trainer:
                         if not self.valGTCollectedBool[valPatientIdx] and epoch==1:
                             petValGTNumpy   = petValGT[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                             imgGT           = nib.Nifti1Image(petValGTNumpy[0], np.eye(4))
-                            pathImage3DPTGT = Path(epochImagePaths) / f"{patientName}_GT.nii.gz"
+                            pathmodel=self.modelPath
+                            pathImage3DPTGT = Path(pathmodel) / f"{patientName}_GT.nii.gz"
                             imgGT.to_filename(str(pathImage3DPTGT))
                             self.valGTCollectedBool[valPatientIdx] = True
 
