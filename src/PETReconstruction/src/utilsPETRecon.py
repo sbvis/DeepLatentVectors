@@ -12,6 +12,7 @@ import torchsummary
 import nibabel as nib
 from pathlib import Path
 import MonaiLossFunctions as monaiLoss
+import MonaiCodes as monaiCodes
 
 #################################################
 #               MODEL FUNCTIONS                 #
@@ -40,7 +41,7 @@ def getModel(modelName):
 
         # Step 1 - Get neural arch
         if modelName == config.KEY_UNET_V1:
-            model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
+            model = monaiCodes.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
         
         # Step 2 - Move to device
         model = model.to(config.DEVICE)
