@@ -22,12 +22,12 @@ from monai.networks.layers.factories import Act, Norm
 from monai.networks.layers.simplelayers import SkipConnection
 from monai.utils import alias, export
 
-__all__ = ["UNet", "Unet"]
+__all__ = ["UnetModified_AutoEncoder", "UnetModified_AutoEncoder"]
 
 
 @export("monai.networks.nets")
-@alias("Unet")
-class UNet(nn.Module):
+@alias("UnetModified_AutoEncoder")
+class UnetModified_AutoEncoder(nn.Module):
     """
     Enhanced version of UNet which has residual units implemented with the ResidualUnit class.
     The residual part uses a convolution to change the input dimensions to match the output dimensions
@@ -164,27 +164,28 @@ class UNet(nn.Module):
                 strides: convolution stride.
                 is_top: True if this is the top block.
             """
-            c = channels[0]
+            # c = channels[0]
             s = strides[0]
 
             subblock: nn.Module
-
+            
             if len(channels) > 2:
-                subblock = _create_block(c, c, channels[1:], strides[1:], False)  # continue recursion down
-                upc = c * 2
+                subblock = _create_block(channels[0], channels[0], channels[1:], strides[1:], False)
+                upc = channels[0]
             else:
                 # the next layer is the bottom so stop recursion, create the bottom layer as the sublock for this layer
-                subblock = self._get_bottom_layer(c, channels[1])
-                upc = c + channels[1]
-
-            down = self._get_down_layer(inc, c, s, is_top)  # create layer in downsampling path
+                
+                subblock = self._get_bottom_layer(channels[0], channels[1])
+                upc = channels[1]
+        
+            down = self._get_down_layer(inc, channels[0], s, is_top)  # create layer in downsampling path
             up = self._get_up_layer(upc, outc, s, is_top)  # create layer in upsampling path
-
-            return self._get_connection_block(down, up, subblock)
+            
+            return self._get_connection_block(down, up, subblock, channels)
 
         self.model = _create_block(in_channels, out_channels, self.channels, self.strides, True)
 
-    def _get_connection_block(self, down_path: nn.Module, up_path: nn.Module, subblock: nn.Module) -> nn.Module:
+    def _get_connection_block(self, down_path: nn.Module, up_path: nn.Module, subblock: nn.Module, channels: nn.Module) -> nn.Module:
         """
         Returns the block object defining a layer of the UNet structure including the implementation of the skip
         between encoding (down) and decoding (up) sides of the network.
@@ -195,7 +196,7 @@ class UNet(nn.Module):
             subblock: block defining the next layer in the network.
         Returns: block for this layer: `nn.Sequential(down_path, SkipConnection(subblock), up_path)`
         """
-        return nn.Sequential(down_path, SkipConnection(subblock), up_path)
+        return nn.Sequential(down_path, subblock, up_path)
 
     def _get_down_layer(self, in_channels: int, out_channels: int, strides: int, is_top: bool) -> nn.Module:
         """
@@ -261,7 +262,7 @@ class UNet(nn.Module):
             is_top: True if this is the top block.
         """
         conv: Convolution | nn.Sequential
-
+        print ('  -----> [get_up_layer()] in_channels:', in_channels, 'out_channels:', out_channels, 'is_top:', is_top)
         conv = Convolution(
             self.dimensions,
             in_channels,
@@ -301,4 +302,5 @@ class UNet(nn.Module):
         return x
 
 
-Unet = UNet
+
+UnetModified_AutoEncoder = UnetModified_AutoEncoder

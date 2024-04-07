@@ -1,7 +1,6 @@
 # Import private libaries
 import src.configPETRecon as config
-from MonaiCodes import autoencoder
-from MonaiCodes import unet
+from MonaiCodes import unet as AutoEncoder
 from MonaiLossFunctions import perceptual as perceptualloss
 #import MonaiLossFunctions as monaiLoss
 # Import public libraries
@@ -44,7 +43,7 @@ def getModel(modelName):
         # Step 1 - Get neural arch
         if modelName == config.KEY_AUTOENCODER_V1:
         # Instantiate the autoencoder model
-            model = autoencoder.AutoEncoder(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
+            model = AutoEncoder.UnetModified_AutoEncoder(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
                 
         if modelName == config.KEY_UNET_V1:
             # Instantiate the unet model
@@ -54,7 +53,7 @@ def getModel(modelName):
         model = model.to(config.DEVICE)
         
         # Step 99 - Print model summary
-        if 1:
+        if 0:
             print (torchsummary.summary(model, (1, 96, 96, 96)))
             pdb.set_trace()
 
