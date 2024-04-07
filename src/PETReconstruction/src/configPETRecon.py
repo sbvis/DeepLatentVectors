@@ -24,6 +24,7 @@ KEY_LR = "lr"
 KEY_EPOCHS = "epochs"
 
 KEY_UNET_V1 = "unet_v1"
+KEY_AUTOENCODER_V1 = "autoencoder_v1"
 
 # Rates
 KEY_VAL_RATE           = "val_rate"
