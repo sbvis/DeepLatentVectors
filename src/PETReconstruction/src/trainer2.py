@@ -200,19 +200,7 @@ class Trainer:
             # Step 2 - Loop over losses
             if 1:
                 totalLoss, objLossVals = utils.getLossValues(self.trainCriteria, outputs, ptImage)
-                for criterion in self.trainCriteria: trainingEpochLosses[criterion] += objLossVals[criterion].item()
-            elif 0:
-                for criterion in self.trainCriteria:
-                    
-                    # Step 2.1 - Get loss params
-                    lossFunc = self.trainCriteria[criterion][config.KEY_FUNCTION]
-                    lossWeight = self.trainCriteria[criterion][config.KEY_WEIGHT]
-
-                    # Step 2.2 - Calculate loss
-                    lossValue         = lossFunc(outputs, ptImage)
-                    lossValueWeighted = lossWeight * lossValue
-                    totalLoss         += lossValueWeighted
-                    trainingEpochLosses[criterion] += lossValue.item()    
+                for criterion in self.trainCriteria: trainingEpochLosses[criterion] += objLossVals[criterion].item()    
 
             # Step 3 - Backward pass and optimization
             self.optimizer.zero_grad()
@@ -449,7 +437,7 @@ if __name__ == "__main__":
         
         modelName   = config.KEY_UNET_V1
         epoch       = 10
-        patientName = "MDA-187__PT__v3"
+        patientNames = ["MDA-187__PT__v3"]
         metricsObj     = {
             config.KEY_LOSS_MSE:{}
             , config.KEY_LOSS_SSIM_3D: {config.KEY_SSIM_WINDOW: 48}
@@ -457,8 +445,8 @@ if __name__ == "__main__":
             , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50: {}
             , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
         } 
-        
-        val(expName, modelName, epoch, patientName, metricsObj)
+        for patientName in patientNames:
+            val(expName, modelName, epoch, patientName, metricsObj)
 
 """
 To run the code
