@@ -154,6 +154,10 @@ class Trainer:
         assert Path(dir_data).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dir_data}"
         data_paths = [f for f in list(Path(dir_data).glob("*.nii.gz")) ]
 
+        dir_labels = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_LABEL]
+        assert Path(dir_labels).exists(), f" - [Trainer._setDataloader()] dir_labels not found: {dir_labels}"
+        label_paths = [f for f in list(Path(dir_labels).glob("*.nii.gz")) ]
+
         # Step 0.2 - Get dataloader params
         batch_size = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
         num_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_NUM_WORKERS]
@@ -162,7 +166,7 @@ class Trainer:
         persistent_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PERSISTENT_WORKERS]
 
         # Step 1 - Set dataloader
-        self.trainDataset = dataset.HecktorPET_LabelDataset(data_paths)
+        self.trainDataset = dataset.HecktorPET_LabelDataset(data_paths,label_paths)
         self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
                                 , batch_size=batch_size, shuffle=True
                                 , num_workers=num_workers, prefetch_factor=prefetch_factor
@@ -189,7 +193,7 @@ class Trainer:
         # Step 3 - Set Optimizer
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=lr)
 
-    def _train_step(self, ptImage, patientName, trainingEpochLosses):
+    def _train_step(self, ptImage, patientName,labelImage, trainingEpochLosses):
         
         try:
             
@@ -200,7 +204,7 @@ class Trainer:
 
             # Step 2 - Loop over losses
             if 0:
-                totalLoss, objLossVals = utils.getLossValues(self.trainCriteria, outputs, ptImage)
+                totalLoss, objLossVals = utils.getLossValues(self.trainCriteria, outputs, labelImage)
                 for criterion in self.trainCriteria: trainingEpochLosses[criterion] += objLossVals[criterion].item()
             elif 1:
                 for criterion in self.trainCriteria:
@@ -210,7 +214,7 @@ class Trainer:
                     lossWeight = self.trainCriteria[criterion][config.KEY_WEIGHT]
 
                     # Step 2.2 - Calculate loss
-                    lossValue         = lossFunc(outputs, ptImage)
+                    lossValue         = lossFunc(outputs, labelImage)
                     lossValueWeighted = lossWeight * lossValue
                     totalLoss         += lossValueWeighted
                     trainingEpochLosses[criterion] += lossValue.item()    
@@ -242,7 +246,7 @@ class Trainer:
             
             # Step 1 - Loop over epochs
             epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
-            for epoch in range(1,epochs):
+            for epoch in range(1,epochs+1):
                 
                 # Step 1.1 - Init the epoch
                 print (f'\n  ----------------- [Trainer.train()][{expName}] Epoch {epoch:03d}/{epochs:03d}')
@@ -250,10 +254,10 @@ class Trainer:
 
                 # Step 2 - Perform training
                 with tqdm.tqdm(total=len(self.trainDataset)) as pbar:
-                    for i, (ptImage, patientName) in enumerate(self.trainDataloader):
+                    for i, (ptImage, patientName, labelImage) in enumerate(self.trainDataloader):
 
                         # Step 2.1 - Forward pass
-                        trainingEpochLosses = self._train_step(ptImage, patientName, trainingEpochLosses)
+                        trainingEpochLosses = self._train_step(ptImage, patientName, labelImage, trainingEpochLosses)
                         
                         # Step 2.2 - Print statistics
                         pbar.update(batchSize)
@@ -272,7 +276,7 @@ class Trainer:
                     utils.saveModel(epoch, self.model, self.epochPath)
 
                 # Step 5 - Perform validation
-                if epoch % trainParams[config.KEY_MODEL_PARAMS][config.KEY_VAL_RATE] == 0:
+                if epoch % self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_VAL_RATE] == 0:
                     self.val(epoch, self.epochPath)
 
         except:
@@ -433,6 +437,7 @@ if __name__ == "__main__":
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
+    DIR_LABEL    = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels')
     # Step 1 - ExpName
     expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
     #expName ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
@@ -445,6 +450,7 @@ if __name__ == "__main__":
             config.KEY_RANDOM_SEED: 42, 
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA          : DIR_DATA,
+                config.KEY_DIR_LABEL         : DIR_LABEL,
                 config.KEY_NUM_WORKERS       : 8,
                 config.KEY_PREFETCH_FACTOR   : 2,
                 config.KEY_PIN_MEMORY        : True,
@@ -457,13 +463,15 @@ if __name__ == "__main__":
                 config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
-                    config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
+                    config.KEY_LOSS_DICE:{config.KEY_WEIGHT: 1.0}
+                    #config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
                     #, 
                     #config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
                     
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
                 config.KEY_VAL_LOSS: {
-                    config.KEY_LOSS_MSE: {}
+                    config.KEY_LOSS_DICE:{}
+                    #config.KEY_LOSS_MSE: {}
                     #, 
                     #config.KEY_LOSS_SSIM_3D: {}
                     },
@@ -487,9 +495,10 @@ if __name__ == "__main__":
     # Validation
     elif config.RUNTYPE == 'val':
         
-        
+        modelName  = config.KEY_AUTOENCODER_V2
+        #modelName  = config.KEY_UNET_V2
         #modelName   = config.KEY_AUTOENCODER_V1
-        modelName   = config.KEY_UNET_V1
+        #modelName   = config.KEY_UNET_V1
         epoch       = 10
         patientName = "MDA-187__PT__v3"
         metricsObj     = {

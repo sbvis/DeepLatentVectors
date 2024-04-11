@@ -49,6 +49,23 @@ def getModel(modelName):
             # Instantiate the unet model
             model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
         
+        if modelName == config.KEY_UNET_V2:
+            model = monai.networks.nets.UNet(
+                spatial_dims=2,
+                in_channels=1,
+                out_channels=3,
+                channels=(16, 32, 64, 128, 256),
+                strides=(2, 2, 2, 2)     
+            )
+
+        if modelName == config.KEY_AUTOENCODER_V2:
+            model = AutoEncoder.UnetModified_AutoEncoder(
+            spatial_dims=2,
+            in_channels=1,
+            out_channels=3,
+            channels=(16, 32, 64, 128, 256),
+            strides=(2, 2, 2, 2)   
+            )
         # Step 2 - Move to device
         model = model.to(config.DEVICE)
         
@@ -108,6 +125,9 @@ def getLossFunctions(lossDict):
 
                 elif lossStr == config.KEY_LOSS_MSE:
                     lossFunc = torch.nn.MSELoss()
+
+                elif lossStr ==config.KEY_LOSS_DICE:
+                    lossFunc = monai.losses.DiceLoss(to_onehot_y=True, softmax=True)
 
                 else:
                     print (f"Loss function not found: {lossStr}")

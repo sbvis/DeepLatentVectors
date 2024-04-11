@@ -7,6 +7,7 @@ import torch
 import numpy as np
 import nibabel as nib
 from pathlib import Path
+import monai
 
 class HecktorPETDataset(torch.utils.data.Dataset):
 
@@ -54,10 +55,14 @@ class HecktorPET_LabelDataset(torch.utils.data.Dataset):
         # Step 2 - Load and preprocess data
         ptImage = utils.loadAndPreprocessPET(ptPath)
         labelImage = utils.loadAndPreprocessLabel(labelPath)
+        labelImage =monai.transforms.AsDiscrete(to_onehot=True, n_classes=2)(labelImage)
+
 
         # Step 3 - Convert to tensor
         ptImage = torch.tensor(ptImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
         labelImage = torch.tensor(labelImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
+
+
 
         return ptImage, patientName , labelImage
 
