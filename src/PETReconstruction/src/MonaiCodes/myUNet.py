@@ -1,0 +1,143 @@
+
+import pdb
+import traceback
+
+import torch
+import monai
+import torchsummary
+import monai.networks.blocks.convolutions
+
+
+import torch.nn as nn
+
+class Identity(nn.Module):
+    def __init__(self):
+        super(Identity, self).__init__()
+
+    def forward(self, x):
+        return x
+
+class UNetAutoEncoder(torch.nn.Module):
+
+    def __init__(self, inChannel, outChannel, channels, useSkipConnections, verbose=False):
+        # super(UNetAutoEncoder, self).__init__()
+        super().__init__()
+
+        self.useSkipConnections = useSkipConnections
+        self.verbose = verbose
+
+        # Step 1 - Build encoder
+        self.encoderBlockList          = torch.nn.ModuleList()
+        self.encoderBlockDownSampleList = torch.nn.ModuleList()
+        for channelID, channelCount in enumerate(channels):
+
+            # Step 1.0 - Init
+            if channelID == 0: inChannelThis = inChannel
+            else             : inChannelThis = channels[channelID-1]
+            
+            # Step 1.1 - Convolution
+            convUnit = monai.networks.blocks.convolutions.ResidualUnit(spatial_dims=3, in_channels=inChannelThis, out_channels=channelCount, dropout=0.1)
+            self.encoderBlockList.append(convUnit)
+            
+            # Step 1.2 - Downsampling
+            if channelID < len(channels)-1:
+                poolUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channelCount, out_channels=channelCount, strides=2)
+            else:
+                poolUnit = Identity()
+                
+            # self.encoderBlockList.append(torch.nn.Sequential(convUnit, poolUnit))
+            self.encoderBlockDownSampleList.append(poolUnit)
+            
+        # Step 2 - Build decoder
+        self.decoderUpsampleList = torch.nn.ModuleList()
+        self.decoderBlockList    = torch.nn.ModuleList()
+        for channelID, channelCount in enumerate(channels[::-1]):
+
+            # Step 2.0 - Init
+            if channelID < len(channels) - 1: outChannelThis = channels[::-1][channelID+1]
+            else                            : outChannelThis = outChannel
+            
+            print (' - channelID: ', channelID, ' || channelCountIn(Up): ', channelCount, ' || channelCountOut(Up): ', outChannelThis)
+
+            # Step 2.1 - Upsampling
+            if channelID < len(channels) - 1:
+                upsampleUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channelCount, out_channels=outChannelThis, strides=2, is_transposed=True)
+            else:
+                upsampleUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channelCount, out_channels=outChannelThis)
+            self.decoderUpsampleList.append(upsampleUnit)
+            
+            # Step 2.2 - Convolution
+            if useSkipConnections:
+                if channelID < len(channels) - 1: inChannelConv = outChannelThis*2  
+                else                            : inChannelConv = outChannelThis
+            else:
+                outChannelThis 
+            print (' - inChannelConv: ', inChannelConv, ' --> ', outChannelThis)
+            convUnit = monai.networks.blocks.convolutions.ResidualUnit(spatial_dims=3, in_channels=inChannelConv, out_channels=outChannelThis, dropout=0.1)
+            # self.decoderBlockList.append(torch.nn.Sequential(upsampleUnit, convUnit))
+            self.decoderBlockList.append(convUnit)
+            
+    
+    def forward(self, x):
+
+        try:
+            # Step 1 - Encoder
+            print (' - x: ', x.shape)
+            xEncoder = x
+            xEncoderOutputs = []
+            for encoderBlockId, encoderBlock in enumerate(self.encoderBlockList):
+                xEncoder     = encoderBlock(xEncoder)
+                if self.useSkipConnections:
+                    xEncoderOutputs.append(xEncoder)
+                xEncoderDown = self.encoderBlockDownSampleList[encoderBlockId](xEncoder)
+                print (' - xEncoder: ', xEncoder.shape, ' || xEncoderDown: ', xEncoderDown.shape)
+                xEncoder     = xEncoderDown
+                
+                
+            
+            # Step 2 - Decoder
+            print ('')
+            xDecoder = xEncoder
+            for decoderBlockId, decoderBlock in enumerate(self.decoderBlockList):
+                xDecoderUp = self.decoderUpsampleList[decoderBlockId](xDecoder) 
+                print (' - xDecoderUp: ', xDecoderUp.shape)
+                if self.useSkipConnections:
+                    if decoderBlockId < len(self.decoderBlockList) - 1:
+                        xDecoderCat = torch.cat([xEncoderOutputs[-2-decoderBlockId], xDecoderUp], dim=1)
+                    else:
+                        xDecoderCat = xDecoderUp
+                    print (' - xDecoderCat: ', xDecoderCat.shape)
+                    xDecoder = decoderBlock(xDecoderCat)
+                    print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoderCat: ', xDecoderCat.shape, ' || xDecoder: ', xDecoder.shape)
+                else:
+                    xDecoder = decoderBlock(xDecoderUp)
+                    print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoder: ', xDecoder.shape)
+                
+            # Step 3 - Return
+            return xEncoder, xDecoder
+
+        except:
+            traceback.print_exc()
+            pdb.set_trace()
+            return None, None
+
+
+if __name__ == "__main__":
+
+    try:
+
+        if 1:
+            channels = [16, 32, 64, 128, 256]
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True)
+            model = model.cuda()
+            
+            X = torch.randn(1, 1, 96, 96, 96).cuda()
+            z, Y = model(X)
+            print ('\n - Y: ', Y.shape, ' || z: ', z.shape)
+            
+            # print (torchsummary.summary(model, (1, 96, 96, 96)))
+            # torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'UNetAutoEncoder.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+    
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
