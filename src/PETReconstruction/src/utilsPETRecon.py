@@ -223,7 +223,19 @@ def loadAndPreprocessPET(ptPath):
 
     return ptImage
 
+def loadAndPreprocessLabels(ptPath):
 
+    ptImage = None
+
+    try:
+        
+        ptImage = nib.load(ptPath).get_fdata()  # [h,w,depth]
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+
+    return ptImage
 
 def getMinMaxNormalizedImage(image):
     # Normalize images
