@@ -162,7 +162,7 @@ class Trainer:
         persistent_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PERSISTENT_WORKERS]
 
         # Step 1 - Set dataloader
-        self.trainDataset = dataset.HecktorPETDataset(data_paths)
+        self.trainDataset = dataset.HecktorPET_LabelDataset(data_paths)
         self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
                                 , batch_size=batch_size, shuffle=True
                                 , num_workers=num_workers, prefetch_factor=prefetch_factor
