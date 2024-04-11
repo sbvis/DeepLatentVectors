@@ -27,6 +27,9 @@ KEY_EPOCHS = "epochs"
 KEY_UNET_V1 = "unet_v1"
 KEY_AUTOENCODER_V1 = "autoencoder_v1"
 
+KEY_UNET_V2 = "unet_v2"
+KEY_AUTOENCODER_V2 = "autoencoder_v2"
+
 # Rates
 KEY_VAL_RATE           = "val_rate"
 KEY_MODEL_SAVE_RATE    = "model_save_rate"
