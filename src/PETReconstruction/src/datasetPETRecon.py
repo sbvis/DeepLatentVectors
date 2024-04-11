@@ -54,7 +54,7 @@ class HecktorPET_LabelDataset(torch.utils.data.Dataset):
         
         # Step 2 - Load and preprocess data
         ptImage = utils.loadAndPreprocessPET(ptPath)
-        labelImage = utils.loadAndPreprocessLabel(labelPath)
+        labelImage = utils.loadAndPreprocessPET(labelPath)
         labelImage =monai.transforms.AsDiscrete(to_onehot=True, n_classes=2)(labelImage)
 
 

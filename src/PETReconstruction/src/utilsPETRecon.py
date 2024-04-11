@@ -223,6 +223,8 @@ def loadAndPreprocessPET(ptPath):
 
     return ptImage
 
+
+
 def getMinMaxNormalizedImage(image):
     # Normalize images
 
