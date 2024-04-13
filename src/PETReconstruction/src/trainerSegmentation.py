@@ -13,7 +13,7 @@ import numpy as np
 import nibabel as nib
 from pathlib import Path
 import matplotlib.pyplot as plt
-
+import monai
 
 def validation(expName, modelName, epoch, patientName, metricsObj):
 
@@ -302,7 +302,9 @@ class Trainer:
             valSliceId = 48 # i.e., pet_shape[2]//2
 
             #valLossSlice = monai.losses.SSIMLoss(spatial_dims=2, win_size=48)
-            valLossSlice = torch.nn.MSELoss()
+            #valLossSlice = torch.nn.MSELoss()
+            #diceloss
+            valLossSlice = monai.losses.DiceLoss(to_onehot_y=True, softmax=True)
             #config.KEY_LOSS = config.KEY_LOSS_MSE
             #valLossSlice = config.KEY_VAL_LOSS[config.KEY_LOSS]
             #print(f" - [Trainer.val()] valLossSlice: {valLossSlice}")
@@ -314,9 +316,11 @@ class Trainer:
             for valPatientIdx in self.valPatientIdxs:
 
                 # Step 2.1 - Get patient
-                petValGT, patientName, labelValGT = self.trainDataset[valPatientIdx]
+                output = self.trainDataset[valPatientIdx]
+                #print ("Number of output return variables from dataset",len(output))
+                petValGT, patientName, labelValGT = output
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
-                labelValGT     = labelValGT.unsqueeze(0).to(config.DEVICE)
+                labelValGT       = labelValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
                 if epoch ==1:
                     self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
@@ -433,11 +437,11 @@ class Trainer:
                         #utils.wandbLog(f"{patientName}", wandb.Image(pathImage), epoch)
                         #utils.wandbLog(f"{patientName}", wandb.Image(plt), epoch)
                         plt.close(f)
-
+        
         except:
             traceback.print_exc()
             pdb.set_trace()
-
+            print (f' - [Trainer.val()] Exception:')
 
 if __name__ == "__main__":
 
