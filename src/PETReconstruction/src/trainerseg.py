@@ -443,7 +443,8 @@ if __name__ == "__main__":
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
     DIR_LABEL    = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels')
     # Step 1 - ExpName
-    expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
+    expName = 'PETSegment-AutoencoderV1-MSE__CroppedV3-15'
+    #expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
     #expName ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
     #expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
     #expName ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
