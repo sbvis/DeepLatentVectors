@@ -309,8 +309,9 @@ class Trainer:
                 # Step 2.1 - Get patient
                 output = self.trainDataset[valPatientIdx]
                 #print ("Number of output return variables from dataset",len(output))
-                petValGT, patientName, segmentationData = output
+                petValGT, patientName, labelValGT = output
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
+                labelValGT       = labelValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
                 if epoch ==1:
                     self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
