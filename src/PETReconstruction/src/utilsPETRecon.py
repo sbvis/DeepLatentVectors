@@ -147,12 +147,17 @@ def getLossValues(lossDict, yGT, yPred):
             lossFunc   = lossDict[lossStr][config.KEY_FUNCTION]
             lossWeight = lossDict[lossStr].get(config.KEY_WEIGHT, 1.0)
 
-            if config.KEY_STR_PERCEPTUAL in lossStr:
-                yPredCPU = yPred.cpu()
-                yGTCPU   = yGT.cpu()
-                lossValue         = lossFunc(yPredCPU, yGTCPU)
-            else:
-                lossValue         = lossFunc(yPred, yGT)
+            try:
+                if config.KEY_STR_PERCEPTUAL in lossStr:
+                    yPredCPU = yPred.cpu()
+                    yGTCPU   = yGT.cpu()
+                    lossValue         = lossFunc(yPredCPU, yGTCPU)
+                else:
+                    lossValue         = lossFunc(yPred, yGT)
+            except:
+                traceback.print_exc()
+                pdb.set_trace()
+                lossValue = -1
             lossValueWeighted = lossValue * lossWeight
 
             lossObj[lossStr] = lossValue.item()

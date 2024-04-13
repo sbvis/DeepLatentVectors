@@ -92,8 +92,6 @@ class UNetAutoEncoder(torch.nn.Module):
                 xEncoderDown = self.encoderBlockDownSampleList[encoderBlockId](xEncoder)
                 if self.verbose: print (' - xEncoder: ', xEncoder.shape, ' || xEncoderDown: ', xEncoderDown.shape)
                 xEncoder     = xEncoderDown
-                
-                
             
             # Step 2 - Decoder
             if self.verbose: print ('')

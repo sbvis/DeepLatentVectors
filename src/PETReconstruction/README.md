@@ -20,7 +20,7 @@ _TBD for project description_
     - For v2.2.1
         - `conda install pytorch==2.2.1 torchvision==0.17.1 pytorch-cuda=12.1 -c pytorch -c nvidia`
 3. Install other dependencies
-    - `pip install monai==1.3.0 nibabel wandb matplotlib tqdm torchsummary`
+    - `pip install monai==1.3.0 nibabel wandb matplotlib tqdm torchsummary onnx`
     - For perceptiual loss: `pip install lpips`
 
 # To run

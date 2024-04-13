@@ -196,6 +196,8 @@ class Trainer:
             # Step 1 - Forward pass
             ptImage = ptImage.to(config.DEVICE) # [B,C=1,H,W,D]
             outputs = self.model(ptImage)
+            if len(outputs) == 2:
+                latent, outputs = outputs
             totalLoss = 0
 
             # Step 2 - Loop over losses
@@ -435,14 +437,17 @@ if __name__ == "__main__":
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
 
     # Step 1 - ExpName
+    ## Monai models
     # expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
-    #expName ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
-    #expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
-    #expName ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
-    expName = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
+    # expName  ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
+    # expName  = 'PETRecon-UNetV1-MSE__CroppedV3-15'
+    # expName  ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
+    
+    ## Self-written models
+    expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     
     # Train
-    if config.RUNTYPE == 'train':
+    if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -486,19 +491,21 @@ if __name__ == "__main__":
         trainerObj.train()
     
     # Validation
-    elif config.RUNTYPE == 'val':
+    elif 1:
         
-        
+    
         #modelName   = config.KEY_AUTOENCODER_V1
-        modelName   = config.KEY_UNET_V1
-        epoch       = 10
+        # modelName   = config.KEY_UNET_V1
+        modelName   = config.KEY_MYAUTOENCODER_V1
+        
+        epoch       = 50
         patientName = "MDA-187__PT__v3"
         metricsObj     = {
             config.KEY_LOSS_MSE:{}
             , config.KEY_LOSS_SSIM_3D: {config.KEY_SSIM_WINDOW: 48}
-            , config.KEY_LOSS_PERCEPTUAL_TRUE3D: {}
-            , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50: {}
-            , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
+            # , config.KEY_LOSS_PERCEPTUAL_TRUE3D: {}
+            # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50: {}
+            # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
         } 
         
         validation(expName, modelName, epoch, patientName, metricsObj)
