@@ -1,9 +1,11 @@
 # Import private libaries
 import src.configPETRecon as config
-import src.MonaiCodes as MonaiCodes
+#import src.MonaiCodes as MonaiCodes
 import src.MonaiCodes.myUNet
-from MonaiCodes import unet as AutoEncoder
-from MonaiLossFunctions import perceptual as perceptualloss
+#from MonaiCodes import unet as AutoEncoder
+import src.MonaiCodes.unet as AutoEncoder
+#from MonaiLossFunctions import perceptual as perceptualloss
+import src.MonaiLossFunctions.perceptual as perceptualloss
 
 #import MonaiLossFunctions as monaiLoss
 # Import public libraries
@@ -116,6 +118,9 @@ def getLossFunctions(lossDict):
                 elif lossStr == config.KEY_LOSS_MSE:
                     lossFunc = torch.nn.MSELoss()
 
+                elif lossStr == config.KEY_LOSS_DICE:
+                    lossFunc = monai.losses.DiceLoss(to_onehot_y=True, softmax=True)
+
                 else:
                     print (f"Loss function not found: {lossStr}")
                     pdb.set_trace()
@@ -214,6 +219,22 @@ def loadAndPreprocessPET(ptPath):
         pdb.set_trace()
 
     return ptImage
+
+
+def loadAndPreprocessLabel(labelPath):
+
+    labelImage = None
+
+    try:
+        
+        labelImage = nib.load(labelPath).get_fdata()  # [h,w,depth]
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+
+    return labelImage
+
 
 def getMinMaxNormalizedImage(image):
     # Normalize images

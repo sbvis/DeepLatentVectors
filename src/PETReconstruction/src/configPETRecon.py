@@ -7,9 +7,11 @@ EXT_NII_GZ = ".nii.gz"
 
 # Configurations
 KEY_EXP_NAME = "exp_name"
+KEY_EXP_TYPE = "exp_type"
 KEY_RANDOM_SEED = "random_seed"
 KEY_DATALOADER_PARAMS = "dataloader_params"
 KEY_DIR_DATA = "DIR_DATA"
+KEY_DIR_LABEL = "DIR_LABEL"
 KEY_NUM_WORKERS = "num_workers"
 KEY_PREFETCH_FACTOR = "prefetch_factor"
 KEY_PIN_MEMORY = "pin_memory"
@@ -67,6 +69,7 @@ KEY_LOSS_PERCEPTUAL_TRUE3D                 = "loss-perceptual-true3d-medicalnet-
 KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50        = "loss-perceptual-fake3d-resnet50"
 KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50 = "loss-perceptual-fake3d-radnet-resnet50"
 KEY_STR_PERCEPTUAL = "perceptual"
+KEY_LOSS_DICE       = "loss-dice"
 
 KEY_SSIM_WINDOW = "ssim_window"
 
