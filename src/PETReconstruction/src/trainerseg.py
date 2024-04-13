@@ -443,7 +443,7 @@ if __name__ == "__main__":
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
     DIR_LABEL    = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels')
     # Step 1 - ExpName
-    expName = 'PETSegment-AutoencoderV1-MSE__CroppedV3-15'
+    expName = 'PETSegment-UNETV1-MSE__CroppedV3-15'
     #expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
     #expName ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
     #expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
@@ -463,8 +463,8 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_AUTOENCODER_V1,
-                #config.KEY_NEURALNET: config.KEY_UNET_V1,
+                #config.KEY_NEURALNET: config.KEY_AUTOENCODER_V1,
+                config.KEY_NEURALNET: config.KEY_UNET_V1,
                 config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
