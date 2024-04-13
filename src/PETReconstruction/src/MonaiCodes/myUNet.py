@@ -132,9 +132,10 @@ if __name__ == "__main__":
             model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=True, verbose=True)
             model = model.cuda()
             
-            X = torch.randn(1, 1, 96, 96, 96).cuda()
+            X = torch.randn(2, 1, 96, 96, 96).cuda()
             z, Y = model(X)
             print ('\n - Y: ', Y.shape, ' || z: ', z.shape)
+            pdb.set_trace()
             
             print (torchsummary.summary(model, (1, 96, 96, 96)))
             torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myUnet.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx

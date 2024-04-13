@@ -196,7 +196,7 @@ class Trainer:
             # Step 1 - Forward pass
             ptImage = ptImage.to(config.DEVICE) # [B,C=1,H,W,D]
             outputs = self.model(ptImage)
-            if len(outputs) == 2:
+            if type(outputs) == set:
                 latent, outputs = outputs
             totalLoss = 0
 
@@ -444,10 +444,11 @@ if __name__ == "__main__":
     # expName  ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
     
     ## Self-written models
-    expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
+    # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
+    expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
     
     # Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -466,7 +467,7 @@ if __name__ == "__main__":
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
-                    #config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
+                    , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
                     
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
                 config.KEY_VAL_LOSS: {
@@ -474,7 +475,7 @@ if __name__ == "__main__":
                     # config.KEY_LOSS_SSIM_3D: {}
                     },
                 config.KEY_MODEL_SAVE_RATE: 10,
-                config.KEY_VAL_RATE       : 10
+                config.KEY_VAL_RATE       : 100
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_LOG_BOOL: False,
@@ -491,7 +492,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     # Validation
-    elif 1:
+    elif 0:
         
     
         #modelName   = config.KEY_AUTOENCODER_V1
@@ -513,8 +514,8 @@ if __name__ == "__main__":
 """
 To run the code
 ----------------
-python -u src/trainer2.py > _logs/PETRecon-MyAutoencoderV1-MSE__CroppedV3-15.log 2>&1
-tail -f _logs/PETRecon-MyAutoencoderV1-MSE__CroppedV3-15.log
+nohup python -u src/trainer2.py > ../../_logs/PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15.log 2>&1
+tail -f ../../_logs/PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15.log
 """
 
 """
