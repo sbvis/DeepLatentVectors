@@ -315,20 +315,26 @@ class AutoEncoder(nn.Module):
         return conv
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        import pdb
+        pdb.set_trace()
         x = self.model(x)
         return x
 
 if __name__ == "__main__":
 
-    if 0:
+    if 1:
         model = AutoEncoder(autoencoder=False,in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
-    
-    elif 1:
+    elif 0:
         model = AutoEncoder(autoencoder=True,in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
+    import pdb; pdb.set_trace()
     model = model.cuda()
     import torchsummary
     print (torchsummary.summary(model, (1, 96, 96, 96)))
     output = model(torch.randn(1, 1, 96, 96, 96).cuda())
     print ('\n - output: ', output.shape)
+
+    # To visualize using netron.app
+    # torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'autoencoder.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+    # torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'unet.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
 
 # AutoEncoder = AutoEncoder

@@ -1,7 +1,10 @@
 # Import private libaries
 import src.configPETRecon as config
+import src.MonaiCodes as MonaiCodes
+import src.MonaiCodes.myUNet
 from MonaiCodes import unet as AutoEncoder
 from MonaiLossFunctions import perceptual as perceptualloss
+
 #import MonaiLossFunctions as monaiLoss
 # Import public libraries
 import pdb
@@ -45,10 +48,14 @@ def getModel(modelName):
         # Instantiate the autoencoder model
             model = AutoEncoder.UnetModified_AutoEncoder(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
                 
-        if modelName == config.KEY_UNET_V1:
+        elif modelName == config.KEY_UNET_V1:
             # Instantiate the unet model
             model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
         
+        elif modelName == config.KEY_MYAUTOENCODER_V1:
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
+
         # Step 2 - Move to device
         model = model.to(config.DEVICE)
         

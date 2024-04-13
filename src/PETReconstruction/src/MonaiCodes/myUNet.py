@@ -5,10 +5,8 @@ import traceback
 import torch
 import monai
 import torchsummary
-import monai.networks.blocks.convolutions
-
-
 import torch.nn as nn
+import monai.networks.blocks.convolutions
 
 class Identity(nn.Module):
     def __init__(self):
@@ -19,12 +17,13 @@ class Identity(nn.Module):
 
 class UNetAutoEncoder(torch.nn.Module):
 
-    def __init__(self, inChannel, outChannel, channels, useSkipConnections, verbose=False):
+    def __init__(self, inChannel, outChannel, channels, useSkipConnections, returnLatent, verbose=False):
         # super(UNetAutoEncoder, self).__init__()
         super().__init__()
 
         self.useSkipConnections = useSkipConnections
         self.verbose = verbose
+        self.returnLatent = returnLatent
 
         # Step 1 - Build encoder
         self.encoderBlockList          = torch.nn.ModuleList()
@@ -45,7 +44,6 @@ class UNetAutoEncoder(torch.nn.Module):
             else:
                 poolUnit = Identity()
                 
-            # self.encoderBlockList.append(torch.nn.Sequential(convUnit, poolUnit))
             self.encoderBlockDownSampleList.append(poolUnit)
             
         # Step 2 - Build decoder
@@ -57,7 +55,8 @@ class UNetAutoEncoder(torch.nn.Module):
             if channelID < len(channels) - 1: outChannelThis = channels[::-1][channelID+1]
             else                            : outChannelThis = outChannel
             
-            print (' - channelID: ', channelID, ' || channelCountIn(Up): ', channelCount, ' || channelCountOut(Up): ', outChannelThis)
+            if self.verbose:
+                print (' - channelID: ', channelID, ' || channelCountIn(Up): ', channelCount, ' || channelCountOut(Up): ', outChannelThis)
 
             # Step 2.1 - Upsampling
             if channelID < len(channels) - 1:
@@ -71,18 +70,19 @@ class UNetAutoEncoder(torch.nn.Module):
                 if channelID < len(channels) - 1: inChannelConv = outChannelThis*2  
                 else                            : inChannelConv = outChannelThis
             else:
-                outChannelThis 
-            print (' - inChannelConv: ', inChannelConv, ' --> ', outChannelThis)
-            convUnit = monai.networks.blocks.convolutions.ResidualUnit(spatial_dims=3, in_channels=inChannelConv, out_channels=outChannelThis, dropout=0.1)
-            # self.decoderBlockList.append(torch.nn.Sequential(upsampleUnit, convUnit))
+                inChannelConv = outChannelThis
+            if self.verbose: print (' - inChannelConv: ', inChannelConv, ' --> ', outChannelThis)
+            if channelID < len(channels) - 1:
+                convUnit = monai.networks.blocks.convolutions.ResidualUnit(spatial_dims=3, in_channels=inChannelConv, out_channels=outChannelThis, dropout=0.1)
+            else:
+                convUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=inChannelConv, out_channels=outChannelThis, norm=None, act=None)
             self.decoderBlockList.append(convUnit)
             
-    
     def forward(self, x):
 
         try:
             # Step 1 - Encoder
-            print (' - x: ', x.shape)
+            if self.verbose: print (' - x: ', x.shape)
             xEncoder = x
             xEncoderOutputs = []
             for encoderBlockId, encoderBlock in enumerate(self.encoderBlockList):
@@ -90,31 +90,34 @@ class UNetAutoEncoder(torch.nn.Module):
                 if self.useSkipConnections:
                     xEncoderOutputs.append(xEncoder)
                 xEncoderDown = self.encoderBlockDownSampleList[encoderBlockId](xEncoder)
-                print (' - xEncoder: ', xEncoder.shape, ' || xEncoderDown: ', xEncoderDown.shape)
+                if self.verbose: print (' - xEncoder: ', xEncoder.shape, ' || xEncoderDown: ', xEncoderDown.shape)
                 xEncoder     = xEncoderDown
                 
                 
             
             # Step 2 - Decoder
-            print ('')
+            if self.verbose: print ('')
             xDecoder = xEncoder
             for decoderBlockId, decoderBlock in enumerate(self.decoderBlockList):
                 xDecoderUp = self.decoderUpsampleList[decoderBlockId](xDecoder) 
-                print (' - xDecoderUp: ', xDecoderUp.shape)
+                if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape)
                 if self.useSkipConnections:
                     if decoderBlockId < len(self.decoderBlockList) - 1:
                         xDecoderCat = torch.cat([xEncoderOutputs[-2-decoderBlockId], xDecoderUp], dim=1)
                     else:
                         xDecoderCat = xDecoderUp
-                    print (' - xDecoderCat: ', xDecoderCat.shape)
+                    if self.verbose: print (' - xDecoderCat: ', xDecoderCat.shape)
                     xDecoder = decoderBlock(xDecoderCat)
-                    print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoderCat: ', xDecoderCat.shape, ' || xDecoder: ', xDecoder.shape)
+                    if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoderCat: ', xDecoderCat.shape, ' || xDecoder: ', xDecoder.shape)
                 else:
                     xDecoder = decoderBlock(xDecoderUp)
-                    print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoder: ', xDecoder.shape)
+                    if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoder: ', xDecoder.shape)
                 
             # Step 3 - Return
-            return xEncoder, xDecoder
+            if self.returnLatent:
+                return xEncoder, xDecoder
+            else:
+                return xDecoder
 
         except:
             traceback.print_exc()
@@ -128,15 +131,17 @@ if __name__ == "__main__":
 
         if 1:
             channels = [16, 32, 64, 128, 256]
-            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True)
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=True, verbose=True)
             model = model.cuda()
             
             X = torch.randn(1, 1, 96, 96, 96).cuda()
             z, Y = model(X)
             print ('\n - Y: ', Y.shape, ' || z: ', z.shape)
             
-            # print (torchsummary.summary(model, (1, 96, 96, 96)))
-            # torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'UNetAutoEncoder.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+            print (torchsummary.summary(model, (1, 96, 96, 96)))
+            torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myUnet.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+            import onnx
+            onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myUnet.onnx')), 'myUnet.onnx')
     
     except:
         traceback.print_exc()

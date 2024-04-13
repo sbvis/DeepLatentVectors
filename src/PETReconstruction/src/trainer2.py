@@ -433,12 +433,15 @@ if __name__ == "__main__":
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
+
     # Step 1 - ExpName
-    expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
+    # expName = 'PETRecon-AutoencoderV1-MSE__CroppedV3-15'
     #expName ='PETRecon-AutoencoderV1-SSIMW48__CroppedV3-15'
     #expName = 'PETRecon-UNetV1-MSE__CroppedV3-15'
     #expName ='PETRecon-UNetV1-SSIMW48__CroppedV3-15'
-    # Exp1
+    expName = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
+    
+    # Train
     if config.RUNTYPE == 'train':
         trainParams = {
             config.KEY_EXP_NAME: expName,
@@ -452,31 +455,29 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_AUTOENCODER_V1,
+                config.KEY_NEURALNET: config.KEY_MYAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
                 #config.KEY_NEURALNET: config.KEY_UNET_V1,
-                config.KEY_LR: 0.001,
+                ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
-                    #, 
                     #config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
                     
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
                 config.KEY_VAL_LOSS: {
                     config.KEY_LOSS_MSE: {}
-                    #, 
-                    #config.KEY_LOSS_SSIM_3D: {}
+                    # config.KEY_LOSS_SSIM_3D: {}
                     },
-                config.KEY_MODEL_SAVE_RATE: 1,
-                config.KEY_VAL_RATE       : 1
+                config.KEY_MODEL_SAVE_RATE: 10,
+                config.KEY_VAL_RATE       : 10
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_LOG_BOOL: False,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
-                config.KEY_IMAGE_SAVE_RATE: 1,
-                config.KEY_3D_IMAGE_SAVE_RATE: 1,
-                config.KEY_WANDB_IMAGE_PATIENTS: 1,
-                config.KEY_MESSSAGE_SHOW_RATE: 1
+                config.KEY_IMAGE_SAVE_RATE: 100,
+                config.KEY_3D_IMAGE_SAVE_RATE: 100,
+                config.KEY_WANDB_IMAGE_PATIENTS: 100,
+                config.KEY_MESSSAGE_SHOW_RATE: 100
             }
         }    
 
@@ -505,9 +506,10 @@ if __name__ == "__main__":
 """
 To run the code
 ----------------
-python -u src/trainer2.py > _logs/trainer-exp1.log 2>&1
-tail -f _logs/trainer-exp1.log
+python -u src/trainer2.py > _logs/PETRecon-MyAutoencoderV1-MSE__CroppedV3-15.log 2>&1
+tail -f _logs/PETRecon-MyAutoencoderV1-MSE__CroppedV3-15.log
 """
+
 """
 Notes
 -----
