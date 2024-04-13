@@ -523,3 +523,18 @@ Perceptual Loss
 }
 
 """
+
+
+"""
+import monai
+import torch
+import numpy as np
+
+yTrue       = torch.unsqueeze(torch.tensor([0, 1, 2]), axis=0)
+yPredLogits = torch.randn(1, 3, 3)
+
+diceLoss = monai.losses.DiceLoss(to_onehot_y=True, softmax=True)
+dice = diceLoss(yPredLogits, yTrue)
+print (' - dice {:.3f}'.format(dice))
+
+"""

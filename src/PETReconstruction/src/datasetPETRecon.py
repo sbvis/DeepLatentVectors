@@ -3,10 +3,11 @@ import src.configPETRecon as config
 import src.utilsPETRecon as utils
 
 # Import public libs
+import pdb
 import torch
-import numpy as np
-import nibabel as nib
+import traceback
 from pathlib import Path
+
 import monai
 
 class HecktorPETDataset(torch.utils.data.Dataset):
@@ -48,20 +49,25 @@ class HecktorPET_LabelDataset(torch.utils.data.Dataset):
     def __getitem__(self, index):
         
         # Step 1 - Load the data
-        ptPath  = self.data_paths[index]
-        labelPath = self.label_paths[index]
-        patientName = Path(ptPath).parts[-1].replace(config.EXT_NII_GZ, "")
+        try:
+            ptPath  = self.data_paths[index]
+            labelPath = self.label_paths[index]
+            patientName = Path(ptPath).parts[-1].replace(config.EXT_NII_GZ, "")
+            
+            # Step 2 - Load and preprocess data
+            ptImage = utils.loadAndPreprocessPET(ptPath)
+            #print("ptImage.shape",ptImage.shape)
+            #print("ptImage.max(), ptImage.min()",ptImage.max(), ptImage.min())
+            labelImage = utils.loadAndPreprocessLabels(labelPath)
+            
+
+            # Step 3 - Convert to tensor
+            ptImage = torch.tensor(ptImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
+            labelImage = torch.tensor(labelImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
         
-        # Step 2 - Load and preprocess data
-        ptImage = utils.loadAndPreprocessPET(ptPath)
-        labelImage = utils.loadAndPreprocessLabels(labelPath)
-        labelImage =monai.transforms.AsDiscrete(to_onehot= 3, n_classes=3)(labelImage)
-
-
-        # Step 3 - Convert to tensor
-        ptImage = torch.tensor(ptImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
-        labelImage = torch.tensor(labelImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
-
+        except:
+            traceback.print_exc()
+            pdb.set_trace()
 
 
         return ptImage, patientName , labelImage
@@ -74,6 +80,9 @@ if __name__ == "__main__":
     DIR_DATA = DIR_MAIN.parent.parent.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
     DIR_LABEL= DIR_MAIN.parent.parent.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels')
 
+    DATASET_PET_BOOL = False
+    DATASET_PET_LABEL_BOOL = False
+    
     data_paths = []
     label_paths = []
     if 1:
@@ -83,17 +92,19 @@ if __name__ == "__main__":
         print ("No data found in the directory: ", DIR_DATA)
         exit(0) 
 
-    if 1:
-        label_paths = [f for f in list(DIR_LABEL.glob("*.nii.gz")) ]
-    
-    if len(label_paths) == 0:
-        print ("No data found in the directory: ", DIR_LABEL)
-        exit(0)
-
     if 0:
         dataset = HecktorPETDataset(data_paths=data_paths)
     elif 1:
+        if 1:
+            label_paths = [f for f in list(DIR_LABEL.glob("*.nii.gz")) ]
+        
+        if len(label_paths) == 0:
+            print ("No data found in the directory: ", DIR_LABEL)
+            exit(0)
+
         dataset = HecktorPET_LabelDataset(data_paths=data_paths ,label_paths=label_paths)
+        pdb.set_trace()
+        
 
     dataloader = torch.utils.data.DataLoader(dataset, batch_size=1, shuffle=True
                                              , num_workers=4, prefetch_factor=2, pin_memory=True, persistent_workers=True

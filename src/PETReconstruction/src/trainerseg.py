@@ -199,6 +199,7 @@ class Trainer:
             
             # Step 1 - Forward pass
             ptImage = ptImage.to(config.DEVICE) # [B,C=1,H,W,D]
+            labelImage=labelImage.to(config.DEVICE)
             outputs = self.model(ptImage)
             totalLoss = 0
 
@@ -306,7 +307,9 @@ class Trainer:
             for valPatientIdx in self.valPatientIdxs:
 
                 # Step 2.1 - Get patient
-                petValGT, patientName = self.trainDataset[valPatientIdx]
+                output = self.trainDataset[valPatientIdx]
+                #print ("Number of output return variables from dataset",len(output))
+                petValGT, patientName, segmentationData = output
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
                 if epoch ==1:
