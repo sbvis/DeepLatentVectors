@@ -174,8 +174,13 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
             
             #pdb.set_trace()
             print ('            -------------------------------------- \n')
+        if valLatent:
+            #save the latent embeddings to a file of .npz format
+            #latent_dir = outputPath / 'latentvector_files'
+            #latent_dir.mkdir(parents=True, exist_ok=True)
+            np.savez(outputPath / f"latent_embeddings.npz", storeLatentEmbeddings)    
         #save the latent embeddings to a file of .npz format
-        np.savez(outputPath / f"latent_embeddings.npz", storeLatentEmbeddings)
+        
 
         print (' -------------------------------------- \n')
     except:
@@ -187,6 +192,11 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
 
 def performTSNE(patientNames, pathPatientsOutput, pathAnalyticsCSV, pathFinalCSV, tsnePerplexity, preTrained):
     try:
+        
+        #read npz files from the pathPatientsOutput and perform TSNE on the latent vectors
+        npzData= np.load(pathPatientsOutput)
+
+        
         # Step 0 - Init data structures
         patientList = [] # list of patient names whose latent vectors are available
         res = {patientName: 0 for patientName in patientNames}
@@ -632,7 +642,7 @@ if __name__ == "__main__":
         patientNames   = []#patientNames = ["MDA-187__PT__v3"]
         randomIDs = []
         if "LatentSpace" in valType:
-            numberOfPatients = len(valDataset)
+            numberOfPatients = 2#len(valDataset)
             #fill an array with numbers from 0 to n-1 in order
             randomIDs = np.arange(numberOfPatients)
             print(" - [Trainer.val()] randomIDs: ", randomIDs)
