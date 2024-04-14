@@ -27,37 +27,41 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
         valImage=True
     else:
         valImage=False
+    if "Metrics" in valType:
+        metricsVal=True
+    else:
+        metricsVal=False
 
     try:
         print ('\n -------------------------------------- ')
         print (f' - [Trainer.val()] expName   : {expName}')
         print (f' - [Trainer.val()] modelName : {modelName}')
         print (f' - [Trainer.val()] epoch     : {epoch}')
-        
-        for patientName in patientNames:
+        epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
+        modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
+        if not Path(modelPath).exists():
+            print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
+            pdb.set_trace()
+            return
+        #numpy array  of arrays to store latent embeddings
+        storeLatentEmbeddings = []
+        columnNames=[]
+        for index, patientName in enumerate(patientNames):
             # Step 0 - Init
             print ('\n            -------------------------------------- ')
-            if 1:
-                
+            if 1:           
                 print (f'            - [Trainer.val()] patientName: {patientName}')
                 patientId = patientName.split('__')[0]
                 print (f'            - [Trainer.val()] patientId : {patientId}')
 
-                # Step 0.1 - Init Paths
-                epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-                modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
+                # Step 0.1 - Init Paths         
                 patientPETPath = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
-
-                if not Path(modelPath).exists():
-                    print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
-                    pdb.set_trace()
-                    return
-
                 if not Path(patientPETPath).exists():
                     print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
                     pdb.set_trace()
                     return
-
+                imagePathValue = 'DeepLatentVectors\_data\hecktor2022' + str(patientPETPath).split('DeepLatentVectors\_data\hecktor2022', 1)[1]
+                print (f'            - [Trainer.val()] imagePathValue: {imagePathValue}')
                 # Step 0.2 - Set outputPath 
                 outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
                 Path(outputPath).mkdir(parents=True, exist_ok=True)
@@ -79,26 +83,57 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
                 with torch.no_grad():
                     model.eval()
                     if valLatent:
+                        model.returnLatent = True
                         latent, petImagePred = model(petImageGT)
                     else:
                         petImagePred = model(petImageGT)
                                 
-
+                    metricsVals, _ = utils.getLossValues(metricsFuncs, petImagePred, petImageGT)
+                    metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
+                    print (f' - [Trainer.val()] metricsVals: {metricsVals}')
                     if valLatent:
                         
-                        print (f' - [Trainer.val()] latentVectors: {latent.shape}')
-                        latent_dir = outputPath / 'latentvector_files'
-                        latent_dir.mkdir(parents=True, exist_ok=True)
-                        torch.save(latent, latent_dir / f"{patientName}Latent.pt")
+                        print (f'            - [Trainer.val()] latentVectors: {latent.shape}')
+                        #add the column names only once
+                        if index==0:
+                            columnNames = [f'latent_{i}' for i in range(latent.shape[0]*latent.shape[1]*latent.shape[2]*latent.shape[3]*latent.shape[4])]
+                            columnNames.append('patientName')
+                            columnNames.append('patientId')
+                            columnNames.append('imagePathValue')
+                            for key in metricsVals.keys():
+                                columnNames.append(key)
 
-                    if valImage:
+                            print (f'            - [Trainer.val()] columnNames: {columnNames}')
+                            storeLatentEmbeddings.append(columnNames)
+                        #latent_dir = outputPath / 'latentvector_files'
+                        #latent_dir.mkdir(parents=True, exist_ok=True)
+                        #torch.save(latent, latent_dir / f"{patientName}Latent.pt")
+                        # Convert the tensor to a numpy array
+                        latent_numpy = latent.cpu().numpy().flatten()
                         
-                        metricsVals, _ = utils.getLossValues(metricsFuncs, petImagePred, petImageGT)
-                        metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
-                        print (f' - [Trainer.val()] metricsVals: {metricsVals}')
+                        # Create a dictionary
+                        patient_info = {'patientName': patientName, 'patientId': patientId, 'imagePathValue': imagePathValue}
+                        
+                        # Add each metric as a separate item in the dictiopipnary
+                        for key, value in metricsVals.items():
+                            patient_info[key] = value
+                        
+                        # Convert the dictionary to a numpy array of strings
+                        patient_info_numpy = np.array(list(patient_info.values()), dtype=str)
+                        patient_info_numpy = patient_info_numpy.flatten()
+                        
+                        # Append the numpy array to the list
+                        latent_numpy = np.concatenate((latent_numpy, patient_info_numpy))
+                        print (f'            - [Trainer.val()] latent_numpy: {latent_numpy}')
+                        storeLatentEmbeddings.append(latent_numpy)
+                        # Save the numpy array as a text file
+                        #np.savetxt(latent_dir / f"{patientName}Latent.txt", latent_numpy)
+
+                    if metricsVal:
                         with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
                             json.dump(metricsVals, fp, indent=4)
-                                            
+                   
+                    if valImage:                                            
                         outputPathPredImg = outputPath / f"{patientName}Pred.nii.gz"
                         imgPred = nib.Nifti1Image(petImagePred[0,0].cpu().detach().numpy(), np.eye(4))
                         imgPred.to_filename(outputPathPredImg)
@@ -139,6 +174,9 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
             
             #pdb.set_trace()
             print ('            -------------------------------------- \n')
+        #save the latent embeddings to a file of .npz format
+        np.savez(outputPath / f"latent_embeddings.npz", storeLatentEmbeddings)
+
         print (' -------------------------------------- \n')
     except:
         traceback.print_exc()
@@ -589,15 +627,28 @@ if __name__ == "__main__":
         assert Path(dirData).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dirData}"
         dataPaths = [f for f in list(Path(dirData).glob("*.nii.gz")) ]
         valDataset = dataset.HecktorPETDataset(dataPaths)
-        numberOfPatients = 2#len(valDataset)
-        assert numberOfPatients < len(valDataset), f" - [Trainer._setDataloader()] numberOfPatients should be less than {len(valDataset)}"
-        np.random.seed(0) #same choices everytime
-        randomIDs = np.random.choice(len(valDataset), numberOfPatients, replace=False) 
+        valType =["LatentSpace"]#, "ImageSpace","Metrics"] 
+
         patientNames   = []#patientNames = ["MDA-187__PT__v3"]
+        randomIDs = []
+        if "LatentSpace" in valType:
+            numberOfPatients = len(valDataset)
+            #fill an array with numbers from 0 to n-1 in order
+            randomIDs = np.arange(numberOfPatients)
+            print(" - [Trainer.val()] randomIDs: ", randomIDs)
+            
+        else:
+            numberOfPatients = 2
+            assert numberOfPatients < len(valDataset), f" - [Trainer._setDataloader()] numberOfPatients should be less than {len(valDataset)}"
+            np.random.seed(0) #same choices everytime
+            randomIDs = np.random.choice(len(valDataset), numberOfPatients, replace=False) 
+            
         for id in randomIDs:
             patientName = dataPaths[id].stem.replace('.nii', '')
             patientNames.append(patientName)
+        
         print (f' - [Trainer.val()] patientNames: {patientNames}')
+           
         metricsObj     = {
             config.KEY_LOSS_MSE:{}
             , config.KEY_LOSS_SSIM_3D: {config.KEY_SSIM_WINDOW: 48}
@@ -605,7 +656,7 @@ if __name__ == "__main__":
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50: {}
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
         } 
-        valType =["LatentSpace"]#, "ImageSpace"] 
+
         validation(expName, modelName, epoch, patientNames, metricsObj, valType )
 
     if 0:
