@@ -209,7 +209,7 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             # extract the other data columns
             otherData = data[:, [columnNames.index(col) for col in columnNames if col not in latentColumns]]
             otherDataColumnNames = [col for col in columnNames if col not in latentColumns]
-            print(f' - [trainer2.performTSNE()] columnNames: {latentData}')
+            #print(f' - [trainer2.performTSNE()] columnNames: {latentData}')
             print(f' - [trainer2.performTSNE()] latentData: {latentData.shape}')
 
             #perform a tsne with the latent data
@@ -227,10 +227,25 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             if Path(pathAnalyticsCSV).exists():
                 dfAnalytics = pd.read_csv(pathAnalyticsCSV)
                 dfAnalytics['Patient'] = dfAnalytics['Patient'].apply(lambda x: x.split('-')[0] + '-' + str(int(x.split('-')[1])).zfill(3))
-                dfTSNE = dfTSNE.rename(columns={'PatientId': 'Patient'})  # rename 'PatientId' to 'Patient' in dfTSNE
+                dfTSNE = dfTSNE.rename(columns={'patientId': 'Patient'})  # rename 'PatientId' to 'Patient' in dfTSNE
                 dfFinal = pd.merge(dfAnalytics, dfTSNE, on='Patient', how='inner')
                 dfFinal.to_csv(str(outputFilePath)+'\\tsneFinal.csv', index=False)
                 print(f' - [trainer2.performTSNE()] Saved: {outputFilePath}tsneFinal.csv')
+                #save the full data withoutthe tsne with the analytics csv file to a csv file with the respective column names
+                dfFull = pd.DataFrame(data, columns=columnNames)
+                dfFull = dfFull.rename(columns={'patientId': 'Patient'}) 
+                #combine the full data with the analytics data on
+                dfFullFinal = pd.merge(dfAnalytics, dfFull, on='Patient', how='inner')
+                dfFullFinal.to_csv(str(outputFilePath)+'\\fullData.csv', index=False)
+                print(f' - [trainer2.performTSNE()] Saved: {outputFilePath}fullData.csv')
+
+            # display the tsne in a plot image and save it
+            print(tsneData)
+            print(str(outputFilePath)+'\\tsnePlot.png')
+            
+            plt.figure()
+            plt.scatter(tsneData[:,0], tsneData[:,1])
+            plt.savefig(str(outputFilePath)+'\\tsnePlot.png')
 
             
 
