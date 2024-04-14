@@ -1,10 +1,7 @@
 # Import private libaries
 import src.configPETRecon as config
-#import src.MonaiCodes as MonaiCodes
 import src.MonaiCodes.myUNet
-#from MonaiCodes import unet as AutoEncoder
 import src.MonaiCodes.unet as AutoEncoder
-#from MonaiLossFunctions import perceptual as perceptualloss
 import src.MonaiLossFunctions.perceptual as perceptualloss
 
 #import MonaiLossFunctions as monaiLoss
@@ -16,9 +13,11 @@ import monai
 import traceback
 import numpy as np
 import torchsummary
+import monai.losses
+import monai.networks
 import nibabel as nib
 from pathlib import Path
-from monai.networks.layers import Act, Norm
+
 
 #################################################
 #               MODEL FUNCTIONS                 #
@@ -47,16 +46,21 @@ def getModel(modelName):
 
         # Step 1 - Get neural arch
         if modelName == config.KEY_AUTOENCODER_V1:
-        # Instantiate the autoencoder model
             model = AutoEncoder.UnetModified_AutoEncoder(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
                 
         elif modelName == config.KEY_UNET_V1:
-            # Instantiate the unet model
             model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
         
         elif modelName == config.KEY_MYAUTOENCODER_V1:
             channels = [16, 32, 64, 128, 256]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
+
+        elif modelName == config.KEY_UNET_SEG_V1:
+            model = monai.networks.nets.UNet(in_channels=1, out_channels=3, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
+
+        elif modelName == config.KEY_MYUNET_SEG_V1:
+            channels = [16, 32, 64, 128, 256]
+            model    = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=False, verbose=False)
 
         # Step 2 - Move to device
         model = model.to(config.DEVICE)
@@ -120,6 +124,9 @@ def getLossFunctions(lossDict):
 
                 elif lossStr == config.KEY_LOSS_DICE:
                     lossFunc = monai.losses.DiceLoss(to_onehot_y=True, softmax=True)
+                
+                elif lossStr == config.KEY_LOSS_DICECE:
+                    lossFunc = monai.losses.DiceCELoss(to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
 
                 else:
                     print (f"Loss function not found: {lossStr}")
@@ -183,6 +190,7 @@ def wandbInit(wandbBool, wandbProjectName, expName):
     try:
 
         if wandbBool:
+            print ('')
             expNameWandb = f"{config.TIMESTAMP}__{expName}"
             wandb.init(project=wandbProjectName, name=expNameWandb)
     except:
@@ -206,20 +214,19 @@ def wandbLog(key, value, epoch):
 
 def loadAndPreprocessPET(ptPath):
 
-    ptImage = None
+    ptArray = None
 
     try:
         
         ptImage = nib.load(ptPath).get_fdata()  # [h,w,depth]
         ptImage[ptImage<0.1]=0.0
-        ptImage = getMinMaxNormalizedImage(ptImage) #
+        ptArray = getMinMaxNormalizedImage(ptImage) #
 
     except:
         traceback.print_exc()
         pdb.set_trace()
 
-    return ptImage
-
+    return ptArray
 
 def loadAndPreprocessLabel(labelPath):
 
@@ -235,7 +242,6 @@ def loadAndPreprocessLabel(labelPath):
 
     return labelImage
 
-
 def getMinMaxNormalizedImage(image):
     # Normalize images
 
@@ -250,8 +256,6 @@ def getMinMaxNormalizedImage(image):
 
 def save_model(model, model_path):
     torch.save(model.state_dict(), model_path)
-
-
 
 # Function to append values to the dictionary of dictionaries
 def append_to_dict_of_dict(main_dict, key1, key2, value):

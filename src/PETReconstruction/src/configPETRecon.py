@@ -25,9 +25,13 @@ KEY_NEURALNET = "neuralnet"
 KEY_LR = "lr"
 KEY_EPOCHS = "epochs"
 
-KEY_UNET_V1 = "unet_v1"
-KEY_AUTOENCODER_V1 = "autoencoder_v1"
+# Model Names
+KEY_UNET_V1          = "unet_v1"
+KEY_AUTOENCODER_V1   = "autoencoder_v1"
 KEY_MYAUTOENCODER_V1 = "myautoencoder_v1"
+
+KEY_UNET_SEG_V1 = "unet_seg_v1"
+KEY_MYUNET_SEG_V1 = "myunet_seg_v1"
 
 # Rates
 KEY_VAL_RATE           = "val_rate"
@@ -55,6 +59,7 @@ KEY_3D_IMAGE_SAVE_RATE = "3d_image_save_rate"
 
 
 # Losses
+SUFFIX_VAL = "val"
 KEY_LOSS_TRAIN_AVG  = "loss_train_avg"
 KEY_LOSS_VAL        = "loss_val"
 KEY_LOSS            = "loss"
@@ -68,8 +73,9 @@ KEY_LOSS_SSIM_2D    = "loss-ssim-2d"
 KEY_LOSS_PERCEPTUAL_TRUE3D                 = "loss-perceptual-true3d-medicalnet-resnet10"
 KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50        = "loss-perceptual-fake3d-resnet50"
 KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50 = "loss-perceptual-fake3d-radnet-resnet50"
-KEY_STR_PERCEPTUAL = "perceptual"
+KEY_STR_PERCEPTUAL  = "perceptual"
 KEY_LOSS_DICE       = "loss-dice"
+KEY_LOSS_DICECE     = "loss-dicece"
 
 KEY_SSIM_WINDOW = "ssim_window"
 

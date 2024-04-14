@@ -42,28 +42,24 @@ class HecktorPETLabelDataset(torch.utils.data.Dataset):
         
     def __len__(self):
 
-        return len(self.data_paths) 
-
-    def __lenLabel__(self):
-            
-            return len(self.label_paths)
+        return len(self.data_paths)
 
     def __getitem__(self, index):
         
         # Step 1 - Load the data
-        ptPath  = self.data_paths[index]
+        ptPath      = self.data_paths[index]
+        labelPath   = self.label_paths[index]
         patientName = Path(ptPath).parts[-1].replace(config.EXT_NII_GZ, "")
-        labelPath = self.label_paths[index]
         
         # Step 2 - Load and preprocess data
-        ptImage = utils.loadAndPreprocessPET(ptPath)
-        la = utils.loadAndPreprocessLabel(labelPath)
+        ptArray    = utils.loadAndPreprocessPET(ptPath)
+        labelArray = utils.loadAndPreprocessLabel(labelPath)
 
         # Step 3 - Convert to tensor
-        ptImage = torch.tensor(ptImage, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
-        labelImage = torch.tensor(la, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
+        ptTensor    = torch.tensor(ptArray, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
+        labelTensor = torch.tensor(labelArray, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
 
-        return ptImage, patientName, labelImage
+        return ptTensor, patientName, labelTensor
 
 
 if __name__ == "__main__":
