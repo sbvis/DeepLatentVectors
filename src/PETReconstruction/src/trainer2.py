@@ -247,65 +247,6 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             plt.scatter(tsneData[:,0], tsneData[:,1])
             plt.savefig(str(outputFilePath)+'\\tsnePlot.png')
 
-            
-
-
-        if 0:
-            # Step 0 - Init data structures
-            patientList = [] # list of patient names whose latent vectors are available
-            res = {patientName: 0 for patientName in patientNames}
-            data = []
-            strCheck = "{}{}".format(PREFIX_PRETRAINED, preTrained)
-            print (" [INFO] - strCheck: ", strCheck)
-            
-            # Step 1 - Loop over output paths of files with EXT_NPZ
-            rowNumber = 0
-            for pathNPZ in Path(pathPatientsOutput).glob('*'+EXT_NPZ):
-                if strCheck not in str(pathNPZ):
-                    continue
-                patientName = pathNPZ.name.split('_')[0]
-                if patientName in patientNames:
-                    
-                    patientList.append(patientName)
-                    res[patientName] = rowNumber
-                    rowNumber += 1
-
-                    latentVector = np.load(str(pathNPZ))['arr_0'] # dim=1x768x(3,3,3)=20736
-                    latentVector = np.mean(latentVector, axis=(2,3,4)) # dim=768
-                    data.append(latentVector.flatten())
-            
-            # Step 2 - Perform TSNE
-            data = np.array(data)
-            print (" [INFO] - data.shape: ", data.shape)
-            if 0:
-                print (" [INFO] - Performing TSNE ... ")
-                tsneData = TSNE(n_components=2, perplexity=tsnePerplexity).fit_transform(data)
-            else:
-                print (" [INFO] - Performing PCA ... ")
-                tsneData = PCA(n_components=2).fit_transform(data)
-
-            # Step 3 - Make a dataframe (from Patient, X,Y)
-            dfTSNEArray = np.concatenate((np.array(patientList).reshape(-1,1), tsneData), axis=1)
-            dfTSNE = pd.DataFrame(dfTSNEArray, columns=['Patient', 'X', 'Y'])
-            dfTSNE = dfTSNE.astype({"Patient": str, "X": float, "Y": float})
-            
-            # Read analytics.csv file
-            if Path(pathAnalyticsCSV).exists():
-                dfAnalytics = pd.read_csv(pathAnalyticsCSV)
-                dfAnalytics['Patient'] = dfAnalytics['Patient'].apply(lambda x: x.split('-')[0] + '-' + str(int(x.split('-')[1])).zfill(3))
-                dfFinal = pd.merge(dfAnalytics, dfTSNE, on='Patient', how='inner')
-
-                Path(pathFinalCSV.parent).mkdir(parents=True, exist_ok=True)
-                dfFinal.to_csv(pathFinalCSV, index=False)
-                print ("[INFO] - Saved: ", pathFinalCSV)
-            
-            # Step 3 - Plot
-            # import matplotlib.pyplot as plt
-            # plt.figure()
-            # plt.scatter(tsneData[:,0], tsneData[:,1])
-            # plt.show(block=False)
-            # pdb.set_trace()
-
     except:
         traceback.print_exc()
         pdb.set_trace()
@@ -682,7 +623,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     # Validation
-    elif 0:
+    elif 1:
         #modelName   = config.KEY_AUTOENCODER_V1
         # modelName   = config.KEY_UNET_V1
         modelName   = config.KEY_MYAUTOENCODER_V1
@@ -696,7 +637,7 @@ if __name__ == "__main__":
         patientNames   = []#patientNames = ["MDA-187__PT__v3"]
         randomIDs = []
         if "LatentSpace" in valType:
-            numberOfPatients = 2#len(valDataset)
+            numberOfPatients = len(valDataset)
             #fill an array with numbers from 0 to n-1 in order
             randomIDs = np.arange(numberOfPatients)
             print(" - [Trainer.val()] randomIDs: ", randomIDs)
@@ -725,7 +666,7 @@ if __name__ == "__main__":
 
     if 1:
         tsnePerplexity = 30
-        epoch = 50
+        epoch = 100
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         if not pathAnalyticsCSV.exists():
             print (f" - [trainer2.performTSNE()] Path {pathAnalyticsCSV} does not exist.")
