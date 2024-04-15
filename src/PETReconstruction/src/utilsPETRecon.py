@@ -23,16 +23,21 @@ from pathlib import Path
 #               MODEL FUNCTIONS                 #
 #################################################
 
-def saveModel(epoch, model, epochPath):
+def saveModel(epoch, epochPath, model, optimizer=None):
 
     try:
         
         # Step 0 - Create the directory
         Path(epochPath).mkdir(parents=True, exist_ok=True)
-        
-        # Step 1 - Save model weights
         pathModelWeights = epochPath / config.KEY_EPOCH_MODEL_STR.format(epoch)
-        torch.save(model.state_dict(), pathModelWeights)
+
+        # Step 2 - Create a save dict
+        torchSaveDict = {config.KEY_MODEL_STATE_DICT: model.state_dict(), config.KEY_EPOCH: epoch}
+        if optimizer is not None:
+            torchSaveDict[config.KEY_OPTIMIZER_STATE_DICT] = optimizer.state_dict()
+        
+        # Step 3 - Save the model
+        torch.save(torchSaveDict, pathModelWeights) # torch.save(model.state_dict(), pathModelWeights)
 
     except:
         traceback.print_exc()
@@ -76,20 +81,42 @@ def getModel(modelName):
     
     return model
 
-def loadModel(modelName, modelPath):
+def loadModel(modelPath, modelName=None, model=None, optimizer=None):
     
-    model = None
+    loadedModel = None
 
     try:
-        model = getModel(modelName)
-        model.load_state_dict(torch.load(modelPath))
-        model = model.to(config.DEVICE)
+
+        # Step 1 - Get model
+        if model is None and modelName is not None:
+            model = getModel(modelName)
+
+        # Step 2 - Load the model
+        checkpoint = None
+        if model is not None:
+
+            # Step 2.1 - Get checkpoint
+            checkpoint = torch.load(modelPath)
+
+            if config.KEY_MODEL_STATE_DICT in checkpoint:
+                model.load_state_dict(checkpoint[config.KEY_MODEL_STATE_DICT])
+            else:
+                model.load_state_dict(checkpoint)
+            
+            # Step 2.2 - Move to device
+            loadedModel = model.to(config.DEVICE)
+        
+        if optimizer is not None and checkpoint is not None and config.KEY_OPTIMIZER_STATE_DICT in checkpoint:
+            optimizer.load_state_dict(torch.load(modelPath)[config.KEY_OPTIMIZER_STATE_DICT])
 
     except:
         traceback.print_exc()
         pdb.set_trace()
     
-    return model
+    if optimizer is not None:
+        return loadedModel, optimizer
+    else:   
+        return loadedModel
 
 #################################################
 #                LOSS FUNCTIONS                 #
@@ -126,7 +153,9 @@ def getLossFunctions(lossDict):
                     lossFunc = monai.losses.DiceLoss(to_onehot_y=True, softmax=True)
                 
                 elif lossStr == config.KEY_LOSS_DICECE:
-                    lossFunc = monai.losses.DiceCELoss(to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
+                    # lossFunc = monai.losses.DiceCELoss(to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
+                    print (" - [utils.getLossFunctions()] Using DiceCELoss with include_background=False")
+                    lossFunc = monai.losses.DiceCELoss(include_background=False, to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
 
                 else:
                     print (f"Loss function not found: {lossStr}")
@@ -170,10 +199,10 @@ def getLossValues(lossDict, yGT, yPred):
                 traceback.print_exc()
                 pdb.set_trace()
                 lossValue = -1
+            
             lossValueWeighted = lossValue * lossWeight
-
-            lossObj[lossStr] = lossValue.item()
             lossTotal        += lossValueWeighted
+            lossObj[lossStr] = lossValue.item()
 
     except:
         traceback.print_exc()
@@ -253,6 +282,60 @@ def getMinMaxNormalizedImage(image):
 #################################################
 #               OTHER FUNCTIONS                 #
 #################################################
+
+def saveSegOutputToDisk(patientNames, ptTensor, labelTensorGT, labelTensorPred, savePath, metricsFuncs):
+    """
+    Params
+    ------
+    patientName : str, Patient name(s)
+    ptTensor : tensor, PET image tensor, [B,C=1,H,W,D]
+    labelTensorGT : tensor, Ground truth label tensor, [B,C=1,H,W,D], contains 1s and 0s
+    labelTensorPred : tensor, Predicted label tensor, [B,C=3,H,W,D], contains logits
+    epoch : int, Epoch number
+    savePath : str, Path to save the images
+    metaObj : dict, Contains the metadata information
+    """
+    try:
+        
+        # Step 1 - Create the directory
+        Path(savePath).mkdir(parents=True, exist_ok=True)
+        
+        # Step 2 - Get the numpy arrays
+        ptArray               = ptTensor.cpu().detach().numpy()[:,0] # [B,1,H,W,D] --> [B,H,W,D]
+        labelArrayGT          = labelTensorGT.cpu().detach().numpy()[:,0] # [B,1,H,W,D] --> [B,H,W,D]
+        labelArrayPredLogits  = labelTensorPred
+        labelArrayPredSoftmax = torch.nn.Softmax(dim=1)(labelArrayPredLogits)
+        labelArrayPred        = torch.argmax(labelArrayPredSoftmax, dim=1, keepdim=True).cpu().detach().numpy()[:,0] # [B,H,W,D]
+
+        # Step 3 - Save the images
+        for idx in range(ptArray.shape[0]):
+            
+            # Step 3.0 - Get patient metrics
+            labelArrayPredLogitsTmp = torch.unsqueeze(labelArrayPredLogits[idx], 0).cuda()
+            labelArrayGTTmp         = torch.Tensor(np.expand_dims(np.expand_dims(labelArrayGT[idx], 0), 0)).cuda()
+            metricsVals, _    = getLossValues(metricsFuncs, labelArrayGTTmp, labelArrayPredLogitsTmp)
+            print (f" - [saveSegOutputToDisk()] Patient: {patientNames[idx]} - Metrics: {metricsVals}")
+
+            # Step 3.2 - Start saving the images
+            patientName = patientNames[idx]
+            ptImage     = ptArray[idx]
+            labelGT     = labelArrayGT[idx]
+            labelPred   = labelArrayPred[idx]
+            
+            # Step 3.2.1 - Save the PET image
+            nib.save(nib.Nifti1Image(ptImage, np.eye(4)), savePath / f"{patientName}_PET.nii.gz")
+            
+            # Step 3.2.2 - Save the Ground truth label
+            nib.save(nib.Nifti1Image(labelGT, np.eye(4)), savePath / f"{patientName}_LabelGT.nii.gz")
+            
+            # Step 3.2.3 - Save the Predicted label
+            nib.save(nib.Nifti1Image(labelPred.astype(np.int32), np.eye(4)), savePath / f"{patientName}_LabelPred.nii.gz")
+
+            pdb.set_trace()
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
 
 def save_model(model, model_path):
     torch.save(model.state_dict(), model_path)

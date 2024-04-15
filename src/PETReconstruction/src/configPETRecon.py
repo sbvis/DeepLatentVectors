@@ -33,6 +33,14 @@ KEY_MYAUTOENCODER_V1 = "myautoencoder_v1"
 KEY_UNET_SEG_V1 = "unet_seg_v1"
 KEY_MYUNET_SEG_V1 = "myunet_seg_v1"
 
+KEY_MODEL_LOAD = "model_load"
+KEY_MODEL_LOAD_BOOL = "model_load_bool"
+KEY_MODEL_LOAD_EPOCH = "model_load_epoch"
+
+KEY_MODEL_STATE_DICT = "model_state_dict"
+KEY_EPOCH = "epoch"
+KEY_OPTIMIZER_STATE_DICT = "optimizer_state_dict"
+
 # Rates
 KEY_VAL_RATE           = "val_rate"
 KEY_MODEL_SAVE_RATE    = "model_save_rate"
