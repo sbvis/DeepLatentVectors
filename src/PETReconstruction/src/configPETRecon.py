@@ -64,8 +64,6 @@ KEY_FOLDERNAME_IMAGES_VAL = "images_val"
 KEY_IMAGE_SAVE_RATE = "image_save_rate"
 KEY_3D_IMAGE_SAVE_RATE = "3d_image_save_rate"
 
-
-
 # Losses
 SUFFIX_VAL = "val"
 KEY_LOSS_TRAIN_AVG  = "loss_train_avg"
@@ -88,3 +86,15 @@ KEY_LOSS_DICECE     = "loss-dicece"
 KEY_SSIM_WINDOW = "ssim_window"
 
 KEY_RANDOM = "random"
+
+# LATENT SPACE STORAGE
+KEY_COLUMN_PATIENT   = "Patient"
+KEY_COLUMN_PATIENTID = "patient_id"
+KEY_COLUMN_PATH      = "path" 
+KEY_COLUMN_LATENT    = "latent"
+KEY_LATENTSPACE_RECON_NPZ = "latent_recon.npz"
+KEY_LATENTSPACE_SEG_NPZ = "latent_seg.npz"
+KEY_COLUMN_X = "x"
+KEY_COLUMN_Y = "y"
+FILENAME_LATENT_RECON_CSV = "latent_recon.csv"
+FILENAME_LATENT_RECON_PNG = "latent_recon.png"

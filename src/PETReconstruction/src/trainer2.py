@@ -17,22 +17,35 @@ import pandas as pd
 from sklearn.manifold import TSNE
 from sklearn.decomposition import PCA
 
-def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
+##########################################################
+#                         VAL
+##########################################################
 
-    if "LatentSpace" in valType:
-        valLatent=True
-    else:
-        valLatent=False
-    if "ImageSpace" in valType:
-        valImage=True
-    else:
-        valImage=False
-    if "Metrics" in valType:
-        metricsVal=True
-    else:
-        metricsVal=False
+def getPatientNames(dirData, random=None):
 
     try:
+        # Step 0 - Init
+        assert Path(dirData).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dirData}"
+
+        # Step 1 - Get all patient names
+        dataPaths    = [f for f in list(Path(dirData).glob("*.nii.gz")) ]
+        patientNames = [str(f).split('\\')[-1].split('.')[0] for f in dataPaths]
+
+        if random is not None and type(random) == int:
+            patientNames = np.random.choice(patientNames, random, replace=False)
+
+        return patientNames
+    
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+        return None
+
+def validation(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=True, saveMetrics=True, verbose=False):
+
+    try:
+
+        # Step 0 - Init
         print ('\n -------------------------------------- ')
         print (f' - [Trainer.val()] expName   : {expName}')
         print (f' - [Trainer.val()] modelName : {modelName}')
@@ -43,216 +56,178 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, valType):
             print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
             pdb.set_trace()
             return
-        #numpy array  of arrays to store latent embeddings
-        storeLatentEmbeddings = []
-        columnNames=[]
-        for index, patientName in enumerate(patientNames):
-            # Step 0 - Init
-            print ('\n            -------------------------------------- ')
-            if 1:           
-                print (f'            - [Trainer.val()] patientName: {patientName}')
-                patientId = patientName.split('__')[0]
-                print (f'            - [Trainer.val()] patientId : {patientId}')
-
-                # Step 0.1 - Init Paths         
-                patientPETPath = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
-                if not Path(patientPETPath).exists():
-                    print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
-                    pdb.set_trace()
-                    return
-                imagePathValue = 'DeepLatentVectors\_data\hecktor2022' + str(patientPETPath).split('DeepLatentVectors\_data\hecktor2022', 1)[1]
-                print (f'            - [Trainer.val()] imagePathValue: {imagePathValue}')
-                # Step 0.2 - Set outputPath 
-                outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
-                Path(outputPath).mkdir(parents=True, exist_ok=True)
-
-                # Step 0.3 - Set metrics
-                metricsFuncs = utils.getLossFunctions(metricsObj)
-
-            # Step 1 - Load stuff (model and image) and do inference
-            if 1:
-
-                # Step 1.1 - Load model
-                model = utils.loadModel(modelName, modelPath)
-
-                # Step 1.2 - Load image
-                petImageGT = utils.loadAndPreprocessPET(patientPETPath)
-                petImageGT = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
-
-                # Step 1.3 - Perform inference (and save)
-                with torch.no_grad():
-                    model.eval()
-                    if valLatent:
-                        model.returnLatent = True
-                        latent, petImagePred = model(petImageGT)
-                    else:
-                        petImagePred = model(petImageGT)
-                                
-                    metricsVals, _ = utils.getLossValues(metricsFuncs, petImagePred, petImageGT)
-                    metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
-                    print (f' - [Trainer.val()] metricsVals: {metricsVals}')
-                    if valLatent:
-                        
-                        print (f'            - [Trainer.val()] latentVectors: {latent.shape}')
-                        #add the column names only once
-                        if index==0:
-                            columnNames = [f'latent_{i}' for i in range(latent.shape[0]*latent.shape[1]*latent.shape[2]*latent.shape[3]*latent.shape[4])]
-                            columnNames.append('patientName')
-                            columnNames.append('patientId')
-                            columnNames.append('imagePathValue')
-                            for key in metricsVals.keys():
-                                columnNames.append(key)
-
-                            print (f'            - [Trainer.val()] columnNames: {columnNames}')
-                            storeLatentEmbeddings.append(columnNames)
-                        #latent_dir = outputPath / 'latentvector_files'
-                        #latent_dir.mkdir(parents=True, exist_ok=True)
-                        #torch.save(latent, latent_dir / f"{patientName}Latent.pt")
-                        # Convert the tensor to a numpy array
-                        latent_numpy = latent.cpu().numpy().flatten()
-                        
-                        # Create a dictionary
-                        patient_info = {'patientName': patientName, 'patientId': patientId, 'imagePathValue': imagePathValue}
-                        
-                        # Add each metric as a separate item in the dictiopipnary
-                        for key, value in metricsVals.items():
-                            patient_info[key] = value
-                        
-                        # Convert the dictionary to a numpy array of strings
-                        patient_info_numpy = np.array(list(patient_info.values()), dtype=str)
-                        patient_info_numpy = patient_info_numpy.flatten()
-                        
-                        # Append the numpy array to the list
-                        latent_numpy = np.concatenate((latent_numpy, patient_info_numpy))
-                        print (f'            - [Trainer.val()] latent_numpy: {latent_numpy}')
-                        storeLatentEmbeddings.append(latent_numpy)
-                        # Save the numpy array as a text file
-                        #np.savetxt(latent_dir / f"{patientName}Latent.txt", latent_numpy)
-
-                    if metricsVal:
-                        with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
-                            json.dump(metricsVals, fp, indent=4)
-                   
-                    if valImage:                                            
-                        outputPathPredImg = outputPath / f"{patientName}Pred.nii.gz"
-                        imgPred = nib.Nifti1Image(petImagePred[0,0].cpu().detach().numpy(), np.eye(4))
-                        imgPred.to_filename(outputPathPredImg)
-
-                        outputPathGTImg = outputPath / f"{patientName}GT.nii.gz"
-                        imgGT = nib.Nifti1Image(petImageGT[0,0].cpu().detach().numpy(), np.eye(4))
-                        imgGT.to_filename(outputPathGTImg)
-                        pet_val_pred_numpy = petImagePred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
-                        pet_shape = pet_val_pred_numpy.shape
-                        pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
-                        pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
-                        pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :]
-
-
-                        # Step 4 - Plot into matplotlib
-                        pet_val_gt_gt = petImageGT[0].cpu().detach().numpy()
-                        pet_val_axial_gt = pet_val_gt_gt[0, :, :, pet_shape[2]//2]
-                        pet_val_sagittal_gt = pet_val_gt_gt[0, :, pet_shape[1]//2, :]
-                        pet_val_coronal_gt = pet_val_gt_gt[0, pet_shape[0]//2, :, :]
-                        fig, axs = plt.subplots(2, 3, figsize=(15, 10))
-                        axs[0, 0].imshow(pet_val_axial_gt, cmap='gray')
-                        axs[0, 0].set_title('Axial GT')
-                        axs[0, 1].imshow(pet_val_sagittal_gt, cmap='gray')
-                        axs[0, 1].set_title('Sagittal GT')
-                        axs[0, 2].imshow(pet_val_coronal_gt, cmap='gray')
-                        axs[0, 2].set_title('Coronal GT')
-                        axs[1, 0].imshow(pet_val_axial_pred, cmap='gray')
-                        axs[1, 0].set_title('Axial Pred')
-                        axs[1, 1].imshow(pet_val_sagittal_pred, cmap='gray')
-                        axs[1, 1].set_title('Sagittal Pred')
-                        axs[1, 2].imshow(pet_val_coronal_pred, cmap='gray')
-                        axs[1, 2].set_title('Coronal Pred')
-                        #plt.show(block=False)
-                        
-                        # Step 5 - Save into file
-                        plt.savefig(outputPath / f"{patientName}.png")
-
-            
-            #pdb.set_trace()
-            print ('            -------------------------------------- \n')
-        if valLatent:
-            #save the latent embeddings to a file of .npz format
-            #latent_dir = outputPath / 'latentvector_files'
-            #latent_dir.mkdir(parents=True, exist_ok=True)
-            np.savez(outputPath / f"latent_embeddings.npz", storeLatentEmbeddings)    
-        #save the latent embeddings to a file of .npz format
         
+        # Step 0.1 - For latent embeddings
+        listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
 
+        # Step 1 - Loop over patients
+        with tqdm.tqdm(total=len(patientNames)) as valPbar:    
+            for index, patientName in enumerate(patientNames):
+                
+                # Step 1.1 - Get patientId
+                if 1:           
+                    patientId = patientName.split('__')[0]
+                    # print (f'            - [Trainer.val()] patientName: {patientName}') # e.g. patientName: HMR-020__PT__v3
+                    # print (f'            - [Trainer.val()] patientId : {patientId}') # e.g. patientId : HMR-020
+
+                    # Step 0.1 - Init Paths         
+                    patientPETPath = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
+                    if not Path(patientPETPath).exists():
+                        print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
+                        pdb.set_trace()
+                        return
+                    
+                    # Step 0.2 - Set outputPath 
+                    outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
+                    Path(outputPath).mkdir(parents=True, exist_ok=True)
+
+                    # Step 0.3 - Set metrics
+                    metricsFuncs = utils.getLossFunctions(metricsObj)
+
+                # Step 1.2 - Load stuff (model and image) and do inference
+                if 1:
+
+                    # Step 1.1 - Load model
+                    model = utils.loadModel(modelPath, modelName) # NOTE: fixed by Mody
+                    if saveLatent:
+                        model.returnLatent = True
+
+                    # Step 1.2 - Load image
+                    petImageGT = utils.loadAndPreprocessPET(patientPETPath)
+                    petImageGT = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+
+                    # Step 1.3 - Perform inference (and save)
+                    with torch.no_grad():
+                        model.eval()
+                        if saveLatent:
+                            latent, petImagePred = model(petImageGT)
+                        else:
+                            petImagePred = model(petImageGT)
+                                    
+                        metricsVals, _ = utils.getLossValues(metricsFuncs, petImagePred, petImageGT)
+                        metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
+                        if verbose: print (f' - [Trainer.val()] metricsVals: {metricsVals}')
+
+                        if saveLatent:
+                            listPatientIDs.append(patientId)
+                            listPatientNames.append(patientName)
+                            listPaths.append(str(patientPETPath))
+                            listLatents.append(latent.cpu().numpy().flatten().tolist())
+                            
+                        if saveMetrics:
+                            with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
+                                json.dump(metricsVals, fp, indent=4)
+                    
+                        if saveImage:                                            
+                            outputPathPredImg = outputPath / f"{patientName}Pred.nii.gz"
+                            imgPred = nib.Nifti1Image(petImagePred[0,0].cpu().detach().numpy(), np.eye(4))
+                            imgPred.to_filename(outputPathPredImg)
+
+                            outputPathGTImg = outputPath / f"{patientName}GT.nii.gz"
+                            imgGT = nib.Nifti1Image(petImageGT[0,0].cpu().detach().numpy(), np.eye(4))
+                            imgGT.to_filename(outputPathGTImg)
+                            pet_val_pred_numpy = petImagePred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                            pet_shape = pet_val_pred_numpy.shape
+                            pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
+                            pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
+                            pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :]
+
+
+                            # Step 4 - Plot into matplotlib
+                            pet_val_gt_gt = petImageGT[0].cpu().detach().numpy()
+                            pet_val_axial_gt = pet_val_gt_gt[0, :, :, pet_shape[2]//2]
+                            pet_val_sagittal_gt = pet_val_gt_gt[0, :, pet_shape[1]//2, :]
+                            pet_val_coronal_gt = pet_val_gt_gt[0, pet_shape[0]//2, :, :]
+                            fig, axs = plt.subplots(2, 3, figsize=(15, 10))
+                            axs[0, 0].imshow(pet_val_axial_gt, cmap='gray')
+                            axs[0, 0].set_title('Axial GT')
+                            axs[0, 1].imshow(pet_val_sagittal_gt, cmap='gray')
+                            axs[0, 1].set_title('Sagittal GT')
+                            axs[0, 2].imshow(pet_val_coronal_gt, cmap='gray')
+                            axs[0, 2].set_title('Coronal GT')
+                            axs[1, 0].imshow(pet_val_axial_pred, cmap='gray')
+                            axs[1, 0].set_title('Axial Pred')
+                            axs[1, 1].imshow(pet_val_sagittal_pred, cmap='gray')
+                            axs[1, 1].set_title('Sagittal Pred')
+                            axs[1, 2].imshow(pet_val_coronal_pred, cmap='gray')
+                            axs[1, 2].set_title('Coronal Pred')
+                            #plt.show(block=False)
+                            
+                            # Step 5 - Save into file
+                            plt.savefig(outputPath / f"{patientName}.png")
+
+                valPbar.update(1)
+
+        if saveLatent:
+            dataDict = {config.KEY_COLUMN_PATIENTID: listPatientIDs, config.KEY_COLUMN_PATH: listPaths, config.KEY_COLUMN_LATENT: listLatents}
+            np.savez(outputPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
+            
         print (' -------------------------------------- \n')
+    
     except:
         traceback.print_exc()
         pdb.set_trace()
         print (f' - [Trainer.val()] Exception:')
 
-
-
 def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity):
-    try:
-    
-        
-        npzData = np.load(inputFilePath)
-        #make the first row as the column names
-        if isinstance(npzData, np.lib.npyio.NpzFile):  # Check if npzData is a dictionary-like object
-            allData = npzData['arr_0']  # Replace 'arr_0' with the actual key
-            columnNames = list(allData[0])
-            data = allData[1:]
-            print(f' - [trainer2.performTSNE()] data: {data.shape}')
-            # check how many columns end with "latent_"
-            latentColumns = [col for col in columnNames if col.startswith('latent_')]
-            #extract latent columns from the data
-            latentData = data[:, [columnNames.index(col) for col in latentColumns]]
-            latentColumnNames = latentColumns
-            # extract the other data columns
-            otherData = data[:, [columnNames.index(col) for col in columnNames if col not in latentColumns]]
-            otherDataColumnNames = [col for col in columnNames if col not in latentColumns]
-            #print(f' - [trainer2.performTSNE()] columnNames: {latentData}')
-            print(f' - [trainer2.performTSNE()] latentData: {latentData.shape}')
 
-            #perform a tsne with the latent data
-            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity ).fit_transform(latentData)
-            print(f' - [trainer2.performTSNE()] tsneData: {tsneData.shape}')
-            # add the other data columns to the tsne data
-            tsneData = np.concatenate((tsneData, otherData), axis=1)
-            print(f' - [trainer2.performTSNE()] tsneData: {tsneData.shape}')
-            tsneColumnNames=["X","Y"]
-            #save the tsne data to a csv file with the respective column names
-            dfTSNE = pd.DataFrame(tsneData, columns=tsneColumnNames+otherDataColumnNames)
-            dfTSNE.to_csv(str(outputFilePath)+'\\tsneProcessed.csv', index=False)
-            print(f' - [trainer2.performTSNE()] Saved: {outputFilePath}tsneProcessed.csv')
-            # Read analytics.csv file
+    """
+    Params
+    -------
+    [NOTE: TBD]
+    """
+
+    try:
+        
+        # Step 0 - Init
+        if not pathAnalyticsCSV.exists():
+            print (f" - [trainer2.performTSNE()] Path {pathAnalyticsCSV} does not exist.")
+            pdb.set_trace()
+        
+        if not inputFilePath.exists():
+            print (f" - [trainer2.performTSNE()] Path {inputFilePath} does not exist.")
+            pdb.set_trace()
+        
+        if not outputFilePath.exists():
+            print (f" - [trainer2.performTSNE()] Path {outputFilePath} does not exist.")
+            pdb.set_trace()
+        
+        # Step 1 - Read data
+        npzData = np.load(inputFilePath)
+        npzDataKeys = list(npzData.keys())
+        if len(npzDataKeys):
+            
+            # Step 1.1 - Get data
+            listPatientIDs = np.array([npzData[config.KEY_COLUMN_PATIENTID]]).T # [len(patients), 1]
+            listPaths      = np.array([npzData[config.KEY_COLUMN_PATH]]).T # [len(patients), 1]
+            listLatents    = np.array(npzData[config.KEY_COLUMN_LATENT]) # [len(patients), dim=?]
+
+            # Step 2.1 - tSNE
+            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity ).fit_transform(listLatents) # [len(patients), 2]
+            
+            # Step 2.2 - Make tSNE dataframe (for join later)
+            dfTSNEData = np.concatenate((listPatientIDs, tsneData, listPaths), axis=1) # [len(patients), 4]
+            dfTSNE     = pd.DataFrame(dfTSNEData, columns=[config.KEY_COLUMN_PATIENT, config.KEY_COLUMN_X, config.KEY_COLUMN_Y, config.KEY_COLUMN_PATH])
+            dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
+            dfTSNE[config.KEY_COLUMN_Y] = dfTSNE[config.KEY_COLUMN_Y].astype(float)
+
             if Path(pathAnalyticsCSV).exists():
                 dfAnalytics = pd.read_csv(pathAnalyticsCSV)
-                dfAnalytics['Patient'] = dfAnalytics['Patient'].apply(lambda x: x.split('-')[0] + '-' + str(int(x.split('-')[1])).zfill(3))
-                dfTSNE = dfTSNE.rename(columns={'patientId': 'Patient'})  # rename 'PatientId' to 'Patient' in dfTSNE
-                dfFinal = pd.merge(dfAnalytics, dfTSNE, on='Patient', how='inner')
-                dfFinal.to_csv(str(outputFilePath)+'\\tsneFinal.csv', index=False)
-                print(f' - [trainer2.performTSNE()] Saved: {outputFilePath}tsneFinal.csv')
-                #save the full data withoutthe tsne with the analytics csv file to a csv file with the respective column names
-                dfFull = pd.DataFrame(data, columns=columnNames)
-                dfFull = dfFull.rename(columns={'patientId': 'Patient'}) 
-                #combine the full data with the analytics data on
-                dfFullFinal = pd.merge(dfAnalytics, dfFull, on='Patient', how='inner')
-                dfFullFinal.to_csv(str(outputFilePath)+'\\fullData.csv', index=False)
-                print(f' - [trainer2.performTSNE()] Saved: {outputFilePath}fullData.csv')
-
-            # display the tsne in a plot image and save it
-            print(tsneData)
-            print(str(outputFilePath)+'\\tsnePlot.png')
+                dfFinal     = pd.merge(dfAnalytics, dfTSNE, on=config.KEY_COLUMN_PATIENT, how='inner')
+                dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
             
-            plt.figure()
-            plt.scatter(tsneData[:,0], tsneData[:,1])
-            plt.savefig(str(outputFilePath)+'\\tsnePlot.png')
+            # Step 2.3 - Plot
+            plt.scatter(dfTSNE[config.KEY_COLUMN_X].tolist(), dfTSNE[config.KEY_COLUMN_Y].tolist())
+            plt.savefig(outputFilePath / config.FILENAME_LATENT_RECON_PNG)
+            plt.show()
 
     except:
         traceback.print_exc()
         pdb.set_trace()
 
-
-
+##########################################################
+#                         TRAIN
+##########################################################
 class Trainer:
 
     
@@ -557,6 +532,9 @@ class Trainer:
             traceback.print_exc()
             pdb.set_trace()
 
+##########################################################
+#                         MAIN
+##########################################################
 
 if __name__ == "__main__":
 
@@ -578,7 +556,7 @@ if __name__ == "__main__":
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
     expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
     
-    # Train
+    ############################# Train
     if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
@@ -622,37 +600,13 @@ if __name__ == "__main__":
         trainerObj = Trainer(trainParams)
         trainerObj.train()
     
-    # Validation
-    elif 1:
-        #modelName   = config.KEY_AUTOENCODER_V1
-        # modelName   = config.KEY_UNET_V1
-        modelName   = config.KEY_MYAUTOENCODER_V1
+    ############################## Validation
+    elif 0:
+        modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 50
-        dirData = DIR_DATA
-        assert Path(dirData).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dirData}"
-        dataPaths = [f for f in list(Path(dirData).glob("*.nii.gz")) ]
-        valDataset = dataset.HecktorPETDataset(dataPaths)
-        valType =["LatentSpace"]#, "ImageSpace","Metrics"] 
-
-        patientNames   = []#patientNames = ["MDA-187__PT__v3"]
-        randomIDs = []
-        if "LatentSpace" in valType:
-            numberOfPatients = len(valDataset)
-            #fill an array with numbers from 0 to n-1 in order
-            randomIDs = np.arange(numberOfPatients)
-            print(" - [Trainer.val()] randomIDs: ", randomIDs)
-            
-        else:
-            numberOfPatients = 2
-            assert numberOfPatients < len(valDataset), f" - [Trainer._setDataloader()] numberOfPatients should be less than {len(valDataset)}"
-            np.random.seed(0) #same choices everytime
-            randomIDs = np.random.choice(len(valDataset), numberOfPatients, replace=False) 
-            
-        for id in randomIDs:
-            patientName = dataPaths[id].stem.replace('.nii', '')
-            patientNames.append(patientName)
+        patientNames = getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
         
-        print (f' - [Trainer.val()] patientNames: {patientNames}')
+        print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
            
         metricsObj     = {
             config.KEY_LOSS_MSE:{}
@@ -662,23 +616,19 @@ if __name__ == "__main__":
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
         } 
 
-        validation(expName, modelName, epoch, patientNames, metricsObj, valType )
+        validation(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=False, saveMetrics=False)
 
+    ############################## Low-Dim Visualization
     if 1:
-        tsnePerplexity = 30
-        epoch = 100
+
+        # Step 1 - tSNE params
+        tsnePerplexity   = 30
+        epoch            = 50
+
+        # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
-        if not pathAnalyticsCSV.exists():
-            print (f" - [trainer2.performTSNE()] Path {pathAnalyticsCSV} does not exist.")
-            pdb.set_trace()
-        inputFilePath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch),'images_val' ,'latent_embeddings.npz')
-        if not inputFilePath.exists():
-            print (f" - [trainer2.performTSNE()] Path {inputFilePath} does not exist.")
-            pdb.set_trace()
-        outputFilePath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-        if not outputFilePath.exists():
-            print (f" - [trainer2.performTSNE()] Path {outputFilePath} does not exist.")
-            pdb.set_trace()
+        inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
+        outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         
         performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity)
 
