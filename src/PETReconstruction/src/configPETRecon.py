@@ -90,6 +90,7 @@ KEY_RANDOM = "random"
 # LATENT SPACE STORAGE
 KEY_COLUMN_PATIENT   = "Patient"
 KEY_COLUMN_PATIENTID = "patient_id"
+KEY_COLUMN_LABELS    = "Labels"
 KEY_COLUMN_PATH      = "path" 
 KEY_COLUMN_LATENT    = "latent"
 KEY_LATENTSPACE_RECON_NPZ = "latent_recon.npz"

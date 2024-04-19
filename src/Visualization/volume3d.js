@@ -582,7 +582,7 @@ window.onload = function () {
   // Load the default colormap and upload it, after which we
   // load the default volume.
   selectColormap("Black");
-  selectVolume("/_data/hecktor2022/processed-croppedv1-2_0/labels/CHUM-001_Cropped_Label.nii.gz");
+  selectVolume("/_data/hecktor2022/processed-croppedv3-1_5/labels/CHUM-001__v3.nii.gz");
 }; // window.onload()
 
 function setShader(shaderInt) {

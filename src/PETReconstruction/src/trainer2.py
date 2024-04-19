@@ -13,9 +13,7 @@ import numpy as np
 import nibabel as nib
 from pathlib import Path
 import matplotlib.pyplot as plt
-import pandas as pd
-from sklearn.manifold import TSNE
-from sklearn.decomposition import PCA
+
 
 ##########################################################
 #                         VAL
@@ -169,61 +167,6 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, saveLatent=T
         pdb.set_trace()
         print (f' - [Trainer.val()] Exception:')
 
-def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity):
-
-    """
-    Params
-    -------
-    [NOTE: TBD]
-    """
-
-    try:
-        
-        # Step 0 - Init
-        if not pathAnalyticsCSV.exists():
-            print (f" - [trainer2.performTSNE()] Path {pathAnalyticsCSV} does not exist.")
-            pdb.set_trace()
-        
-        if not inputFilePath.exists():
-            print (f" - [trainer2.performTSNE()] Path {inputFilePath} does not exist.")
-            pdb.set_trace()
-        
-        if not outputFilePath.exists():
-            print (f" - [trainer2.performTSNE()] Path {outputFilePath} does not exist.")
-            pdb.set_trace()
-        
-        # Step 1 - Read data
-        npzData = np.load(inputFilePath)
-        npzDataKeys = list(npzData.keys())
-        if len(npzDataKeys):
-            
-            # Step 1.1 - Get data
-            listPatientIDs = np.array([npzData[config.KEY_COLUMN_PATIENTID]]).T # [len(patients), 1]
-            listPaths      = np.array([npzData[config.KEY_COLUMN_PATH]]).T # [len(patients), 1]
-            listLatents    = np.array(npzData[config.KEY_COLUMN_LATENT]) # [len(patients), dim=?]
-
-            # Step 2.1 - tSNE
-            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity ).fit_transform(listLatents) # [len(patients), 2]
-            
-            # Step 2.2 - Make tSNE dataframe (for join later)
-            dfTSNEData = np.concatenate((listPatientIDs, tsneData, listPaths), axis=1) # [len(patients), 4]
-            dfTSNE     = pd.DataFrame(dfTSNEData, columns=[config.KEY_COLUMN_PATIENT, config.KEY_COLUMN_X, config.KEY_COLUMN_Y, config.KEY_COLUMN_PATH])
-            dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
-            dfTSNE[config.KEY_COLUMN_Y] = dfTSNE[config.KEY_COLUMN_Y].astype(float)
-
-            if Path(pathAnalyticsCSV).exists():
-                dfAnalytics = pd.read_csv(pathAnalyticsCSV)
-                dfFinal     = pd.merge(dfAnalytics, dfTSNE, on=config.KEY_COLUMN_PATIENT, how='inner')
-                dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
-            
-            # Step 2.3 - Plot
-            plt.scatter(dfTSNE[config.KEY_COLUMN_X].tolist(), dfTSNE[config.KEY_COLUMN_Y].tolist())
-            plt.savefig(outputFilePath / config.FILENAME_LATENT_RECON_PNG)
-            plt.show()
-
-    except:
-        traceback.print_exc()
-        pdb.set_trace()
 
 ##########################################################
 #                         TRAIN
@@ -554,8 +497,8 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
-    
+    #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
+    expName ="TestExperiment"
     ############################# Train
     if 0:
         trainParams = {
@@ -622,15 +565,18 @@ if __name__ == "__main__":
     if 1:
 
         # Step 1 - tSNE params
-        tsnePerplexity   = 30
-        epoch            = 100
-
+        tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
+        tsneIterations = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
+        tsneLearningRate = 200.0 # Description: 
+        tsneAngle = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
+        tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
+        epoch = 100
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         
-        performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity)
+        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration)
 
 """
 To run the code
