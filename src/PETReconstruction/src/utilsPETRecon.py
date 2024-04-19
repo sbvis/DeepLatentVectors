@@ -680,7 +680,9 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
         if 1:
             try:
                 # Step 1.1 - Load model
-                model = loadModel(modelPath, modelName)
+                model = loadModel(modelPath, modelName)                    
+                if saveLatent:
+                    model.returnLatent = True
 
                 # Step 1.2 - Load image
                 petImageGT = loadAndPreprocessPET(patientPETPath)
@@ -692,9 +694,9 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
                 with torch.no_grad():
                     model.eval()
                     if saveLatent:
-                        latent, petImagePred = model(petImageGT)
+                        latent, petImagePred = model(petImageTensor)
                     else:
-                        petImagePred = model(petImageGT)
+                        petImagePred = model(petImageTensor)
 
                     if saveLatent:
                         listPatientIDs.append(patientId)
