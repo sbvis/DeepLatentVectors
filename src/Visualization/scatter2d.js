@@ -708,9 +708,9 @@ if (firstRun) {
     "GTVn_Volume", "Total_Volume", "Hospital"
   ]; 
 
-  populateDropdown("dropdownColorOption","GTVn_Volume",optionValues);
+  populateDropdown("dropdownColorOption","Total_Volume",optionValues);
   // Remove the last element
   optionValues.pop();
-  populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
+  populateDropdown("dropdownSizeOption","GTVn_Volume",optionValues);
   firstRun = false;
 }
