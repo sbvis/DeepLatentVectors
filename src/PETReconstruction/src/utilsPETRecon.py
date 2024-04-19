@@ -684,7 +684,7 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
 
                 # Step 1.2 - Load image
                 petImageGT = loadAndPreprocessPET(patientPETPath)
-                petImageTensor = torch.tensor(petImage, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+                petImageTensor = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
                 petLabel = loadAndPreprocessLabel(patientLabelPath)
                 petLabelTensor = torch.tensor(petLabel, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,C=1,H,W,D]
 
