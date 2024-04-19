@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.manifold import TSNE
 from sklearn.decomposition import PCA
+import ast
 
 ##########################################################
 #                         VAL
@@ -169,7 +170,7 @@ def validation(expName, modelName, epoch, patientNames, metricsObj, saveLatent=T
         pdb.set_trace()
         print (f' - [Trainer.val()] Exception:')
 
-def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity):
+def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity,tsneIterations):
 
     """
     Params
@@ -199,13 +200,23 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             
             # Step 1.1 - Get data
             listPatientIDs = np.array([npzData[config.KEY_COLUMN_PATIENTID]]).T # [len(patients), 1]
-            listPaths      = np.array([npzData[config.KEY_COLUMN_PATH]]).T # [len(patients), 1]
+            listPaths = []
+            tempPaths = np.array([npzData[config.KEY_COLUMN_PATH]]).T
+            for path in tempPaths:
+                start_index = path[0].find(r"\_data\hecktor2022")
+                if start_index != -1:
+                    listPaths.append(path[0][start_index:])
+            
+            listPaths = np.array(listPaths)
+            #print("listPaths", listPaths) 
+            #listPaths      = np.array([npzData[config.KEY_COLUMN_PATH]]).T # [len(patients), 1]
             listLatents    = np.array(npzData[config.KEY_COLUMN_LATENT]) # [len(patients), dim=?]
-
+               
             # Step 2.1 - tSNE
-            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity ).fit_transform(listLatents) # [len(patients), 2]
+            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity,n_iter=tsneIterations ).fit_transform(listLatents) # [len(patients), 2]
             
             # Step 2.2 - Make tSNE dataframe (for join later)
+            listPaths = listPaths.reshape(-1, 1)
             dfTSNEData = np.concatenate((listPatientIDs, tsneData, listPaths), axis=1) # [len(patients), 4]
             dfTSNE     = pd.DataFrame(dfTSNEData, columns=[config.KEY_COLUMN_PATIENT, config.KEY_COLUMN_X, config.KEY_COLUMN_Y, config.KEY_COLUMN_PATH])
             dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
@@ -214,6 +225,21 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             if Path(pathAnalyticsCSV).exists():
                 dfAnalytics = pd.read_csv(pathAnalyticsCSV)
                 dfFinal     = pd.merge(dfAnalytics, dfTSNE, on=config.KEY_COLUMN_PATIENT, how='inner')
+                #before merging convert the column values of the column Labels to json format 
+                #from {0: 878376, 2: 5244, 1: 1116, 2.1: [4965, 279]} to {"0": 878376, "2": 5244, "1": 1116, "2.1": [4965, 279]}
+                dfFinal[config.KEY_COLUMN_LABELS] = dfFinal[config.KEY_COLUMN_LABELS].apply(lambda x: json.dumps(ast.literal_eval(x)))
+                dfFinal['Mean SUV'] = dfFinal['Mean SUV'].apply(lambda x: json.dumps(ast.literal_eval(x)))
+                #change name of CT_Shape to Image_Shape change CT_Spacing to Image_Spacing Change Name of Labels to Tumor Volumes
+                dfFinal.rename(columns={"CT_Shape": "Image_Shape", "CT_Spacing": "Image_Spacing", "Labels": "Tumor_Volumes"}, inplace=True)
+                #change column names Brain Threshold (SUV) to Brain_Threshold_(SUV) and Mean SUV to Mean_SUV
+                dfFinal.rename(columns={"Brain Threshold (SUV)": "Brain_Threshold_(SUV)", "Mean SUV": "Mean_SUV"}, inplace=True)
+                #remove column unnamed:0 if exists
+                if 'Unnamed: 0' in dfFinal.columns:
+                    dfFinal.drop('Unnamed: 0', axis=1, inplace=True)
+                #remove the last empty line if present before saving csv
+                if dfFinal.iloc[-1].isnull().all():
+                    dfFinal = dfFinal[:-1]
+                
                 dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
             
             # Step 2.3 - Plot
@@ -554,8 +580,8 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
-    
+    #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
+    expName ="TestExperiment"
     ############################# Train
     if 0:
         trainParams = {
@@ -601,7 +627,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 1:
+    elif 0:
         modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 50
         patientNames = getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
@@ -624,13 +650,14 @@ if __name__ == "__main__":
         # Step 1 - tSNE params
         tsnePerplexity   = 30
         epoch            = 50
+        tsneIterations  = 1000
 
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         
-        performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity)
+        performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations)
 
 """
 To run the code
