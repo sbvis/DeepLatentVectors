@@ -340,8 +340,11 @@ if __name__ == "__main__":
             config.KEY_LOSS_DICE:{}
         } 
         
-
-        utils.validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=None,DIR_MODELS=None,DIR_LABEL=None,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False)
+        if DIR_MODELS is None:
+            print("DIR_MODELS is None")
+        else:
+            print(f"DIR_MODELS is {DIR_MODELS}")
+        utils.validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=DIR_DATA,DIR_MODELS=DIR_MODELS,DIR_LABEL=DIR_LABEL,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False)
 
 """
 To run the code
