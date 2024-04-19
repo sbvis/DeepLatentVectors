@@ -5,7 +5,6 @@ import src.utilsPETRecon as utils
 
 # Import public libaries
 import pdb
-import json
 import torch
 import tqdm
 import traceback
@@ -13,78 +12,6 @@ import numpy as np
 import nibabel as nib
 from pathlib import Path
 import matplotlib.pyplot as plt
-import monai
-
-def validation(expName, modelName, epoch, patientName, patientLabel, metricsObj, save=False):
-
-    try:
-
-        # Step 0 - Init
-        if 1:
-            print ('\n -------------------------------------- ')
-            print (f' - [Trainer.val()] expName   : {expName}')
-            print (f' - [Trainer.val()] modelName : {modelName}')
-            print (f' - [Trainer.val()] epoch     : {epoch}')
-            print (f' - [Trainer.val()] patientName: {patientName}')
-            print (' -------------------------------------- \n')
-
-            # Step 0.1 - Init Paths
-            epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-            modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
-            patientPETPath   = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
-            patientLabelPath = Path(DIR_LABEL).joinpath(patientLabel + config.EXT_NII_GZ)
-
-            if not Path(modelPath).exists():
-                print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
-                pdb.set_trace()
-                return
-
-            if not Path(patientPETPath).exists():
-                print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
-                pdb.set_trace()
-                return
-
-            if not Path(patientLabelPath).exists():
-                print (f" - [trainer2.val()] Patient Label Path {patientLabelPath} does not exist.")
-                pdb.set_trace()
-                return
-
-            # Step 0.2 - Set outputPath 
-            outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
-            Path(outputPath).mkdir(parents=True, exist_ok=True)
-
-            # Step 0.3 - Set metrics
-            metricsFuncs = utils.getLossFunctions(metricsObj)
-
-        # Step 1 - Load stuff (model and image) and do inference
-        if 1:
-
-            # Step 1.1 - Load model
-            model = utils.loadModel(modelPath, modelName)
-
-            # Step 1.2 - Load image
-            petImage = utils.loadAndPreprocessPET(patientPETPath)
-            petImageTensor = torch.tensor(petImage, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
-            petLabel = utils.loadAndPreprocessLabel(patientLabelPath)
-            petLabelTensor = torch.tensor(petLabel, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,C=1,H,W,D]
-
-            # Step 1.3 - Perform inference (and save)
-            with torch.no_grad():
-                model.eval()
-                petLabelPredLogits   = model(petImageTensor) # [1,C=c,H,W,D]
-                metricsVals, _       = utils.getLossValues(metricsFuncs, petLabelTensor, petLabelPredLogits)
-                metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
-                print (f' - [Trainer.val()] metricsVals: {metricsVals}')
-                with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
-                    json.dump(metricsVals, fp, indent=4)
-
-                if save:
-                    utils.saveSegOutputToDisk([patientName], petImageTensor, petLabelTensor, petLabelPredLogits, outputPath, metricsFuncs)
-
-    except:
-        traceback.print_exc()
-        pdb.set_trace()
-        print (f' - [Trainer.val()] Exception:')
 
 class Trainer:
 
@@ -346,11 +273,12 @@ if __name__ == "__main__":
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-LR10e1to10e4__CroppedV3-15__trial1'
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-LR10e1Fac095St2__CroppedV3-15__trial1'
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1'
-    expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works!
+    #expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works!
+    expName    = 'SegmentationExperiment'
     
     
     ################################## Train
-    if 1:
+    if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -394,19 +322,26 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ################################## Validation
-    elif 0:
+    elif 1:
         
         modelName    = config.KEY_MYUNET_SEG_V1
         epoch        = 150
+        patientNames,patientLabels = utils.getPatientNamesAndLabels(DIR_DATA, DIR_LABEL, random=None) # getPatientNames(DIR_DATA, random=2)
+        
+        print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
+        print (f' - [Trainer.val()] patientLabels: {patientLabels[:10]} ... ')
+
+
         # patientName, patientLabel = "MDA-187__PT__v3", "MDA-187__v3"
         # patientName, patientLabel  = "CHUM-018__PT__v3", "CHUM-018__v3"
         # patientName, patientLabel  = "HGJ-089__PT__v3", "HGJ-089__v3"
-        patientName, patientLabel  = "CHUP-000__PT__v3", "CHUP-000__v3"
+        #patientName, patientLabel  = "CHUP-000__PT__v3", "CHUP-000__v3"
         metricsObj     = {
             config.KEY_LOSS_DICE:{}
         } 
         
-        validation(expName, modelName, epoch, patientName, patientLabel, metricsObj)
+
+        utils.validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=None,DIR_MODELS=None,DIR_LABEL=None,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False)
 
 """
 To run the code

@@ -23,6 +23,7 @@ from sklearn.decomposition import PCA
 import ast
 import matplotlib.pyplot as plt
 import json
+import tqdm
 
 
 #################################################
@@ -160,7 +161,7 @@ def getLossFunctions(lossDict):
                 
                 elif lossStr == config.KEY_LOSS_DICECE:
                     # lossFunc = monai.losses.DiceCELoss(to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
-                    print (" - [utils.getLossFunctions()] Using DiceCELoss with include_background=False")
+                    print (" - [utils->getLossFunctions()] Using DiceCELoss with include_background=False")
                     lossFunc = monai.losses.DiceCELoss(include_background=False, to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
 
                 else:
@@ -436,3 +437,282 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
     except:
         traceback.print_exc()
         pdb.set_trace()
+
+
+
+#################################################
+#          Patient Names  and Labels            #
+#################################################
+
+def getPatientNames(dirData, random=None):
+
+    try:
+        # Step 0 - Init
+        assert Path(dirData).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dirData}"
+
+        # Step 1 - Get all patient names
+        dataPaths    = [f for f in list(Path(dirData).glob("*.nii.gz")) ]
+        patientNames = [str(f).split('\\')[-1].split('.')[0] for f in dataPaths]
+
+        if random is not None and type(random) == int:
+            patientNames = np.random.choice(patientNames, random, replace=False)
+
+        return patientNames
+    
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+        return None
+
+def getPatientNamesAndLabels(dirData, dirLabelData, random=None):
+
+    try:
+        # Step 0 - Init
+        assert Path(dirData).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dirData}"
+        assert Path(dirLabelData).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dirLabelData}"
+
+
+        # Step 1 - Get all patient names
+        dataPaths    = [f for f in list(Path(dirData).glob("*.nii.gz")) ]
+        labelPaths   =  [f for f in list(Path(dirLabelData).glob("*.nii.gz")) ]
+        patientData = [str(f).split('\\')[-1].split('.')[0] for f in dataPaths]
+        patientLabels = [str(f).split('\\')[-1].split('.')[0] for f in labelPaths]
+
+
+        if random is not None and type(random) == int:
+            patientLabels = np.random.choice(patientLabels, random, replace=False)
+            patientData = np.random.choice(patientData, random, replace=False)
+
+        return patientData,patientLabels
+    
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+        return None
+
+##########################################################
+#                         VAL
+##########################################################
+
+def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=True, saveMetrics=True, verbose=False, DIR_DATA=None, DIR_MODELS=None):
+
+    try:
+
+        # Step 0 - Init
+        print ('\n -------------------------------------- ')
+        print (f' - [Trainer.val()] expName   : {expName}')
+        print (f' - [Trainer.val()] modelName : {modelName}')
+        print (f' - [Trainer.val()] epoch     : {epoch}')
+        epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
+        modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
+        if not Path(modelPath).exists():
+            print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
+            pdb.set_trace()
+            return
+        
+        # Step 0.1 - For latent embeddings
+        listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
+
+        # Step 1 - Loop over patients
+        with tqdm.tqdm(total=len(patientNames)) as valPbar:    
+            for index, patientName in enumerate(patientNames):
+                
+                # Step 1.1 - Get patientId
+                if 1:           
+                    patientId = patientName.split('__')[0]
+                    # print (f'            - [Trainer.val()] patientName: {patientName}') # e.g. patientName: HMR-020__PT__v3
+                    # print (f'            - [Trainer.val()] patientId : {patientId}') # e.g. patientId : HMR-020
+
+                    # Step 0.1 - Init Paths         
+                    patientPETPath = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
+                    if not Path(patientPETPath).exists():
+                        print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
+                        pdb.set_trace()
+                        return
+                    
+                    # Step 0.2 - Set outputPath 
+                    outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
+                    Path(outputPath).mkdir(parents=True, exist_ok=True)
+
+                    # Step 0.3 - Set metrics
+                    metricsFuncs = getLossFunctions(metricsObj)
+
+                # Step 1.2 - Load stuff (model and image) and do inference
+                if 1:
+
+                    # Step 1.1 - Load model
+                    model = loadModel(modelPath, modelName) # NOTE: fixed by Mody
+                    if saveLatent:
+                        model.returnLatent = True
+
+                    # Step 1.2 - Load image
+                    petImageGT = loadAndPreprocessPET(patientPETPath)
+                    petImageGT = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+
+                    # Step 1.3 - Perform inference (and save)
+                    with torch.no_grad():
+                        model.eval()
+                        if saveLatent:
+                            latent, petImagePred = model(petImageGT)
+                        else:
+                            petImagePred = model(petImageGT)
+                                    
+                        metricsVals, _ = getLossValues(metricsFuncs, petImagePred, petImageGT)
+                        metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
+                        if verbose: print (f' - [Trainer.val()] metricsVals: {metricsVals}')
+
+                        if saveLatent:
+                            listPatientIDs.append(patientId)
+                            listPatientNames.append(patientName)
+                            listPaths.append(str(patientPETPath))
+                            listLatents.append(latent.cpu().numpy().flatten().tolist())
+                            
+                        if saveMetrics:
+                            with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
+                                json.dump(metricsVals, fp, indent=4)
+                    
+                        if saveImage:                                            
+                            outputPathPredImg = outputPath / f"{patientName}Pred.nii.gz"
+                            imgPred = nib.Nifti1Image(petImagePred[0,0].cpu().detach().numpy(), np.eye(4))
+                            imgPred.to_filename(outputPathPredImg)
+
+                            outputPathGTImg = outputPath / f"{patientName}GT.nii.gz"
+                            imgGT = nib.Nifti1Image(petImageGT[0,0].cpu().detach().numpy(), np.eye(4))
+                            imgGT.to_filename(outputPathGTImg)
+                            pet_val_pred_numpy = petImagePred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                            pet_shape = pet_val_pred_numpy.shape
+                            pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
+                            pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
+                            pet_val_coronal_pred = pet_val_pred_numpy[0, pet_shape[0]//2, :, :]
+
+
+                            # Step 4 - Plot into matplotlib
+                            pet_val_gt_gt = petImageGT[0].cpu().detach().numpy()
+                            pet_val_axial_gt = pet_val_gt_gt[0, :, :, pet_shape[2]//2]
+                            pet_val_sagittal_gt = pet_val_gt_gt[0, :, pet_shape[1]//2, :]
+                            pet_val_coronal_gt = pet_val_gt_gt[0, pet_shape[0]//2, :, :]
+                            fig, axs = plt.subplots(2, 3, figsize=(15, 10))
+                            axs[0, 0].imshow(pet_val_axial_gt, cmap='gray')
+                            axs[0, 0].set_title('Axial GT')
+                            axs[0, 1].imshow(pet_val_sagittal_gt, cmap='gray')
+                            axs[0, 1].set_title('Sagittal GT')
+                            axs[0, 2].imshow(pet_val_coronal_gt, cmap='gray')
+                            axs[0, 2].set_title('Coronal GT')
+                            axs[1, 0].imshow(pet_val_axial_pred, cmap='gray')
+                            axs[1, 0].set_title('Axial Pred')
+                            axs[1, 1].imshow(pet_val_sagittal_pred, cmap='gray')
+                            axs[1, 1].set_title('Sagittal Pred')
+                            axs[1, 2].imshow(pet_val_coronal_pred, cmap='gray')
+                            axs[1, 2].set_title('Coronal Pred')
+                            #plt.show(block=False)
+                            
+                            # Step 5 - Save into file
+                            plt.savefig(outputPath / f"{patientName}.png")
+
+                valPbar.update(1)
+
+        if saveLatent:
+            dataDict = {config.KEY_COLUMN_PATIENTID: listPatientIDs, config.KEY_COLUMN_PATH: listPaths, config.KEY_COLUMN_LATENT: listLatents}
+            np.savez(outputPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
+            
+        print (' -------------------------------------- \n')
+    
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+        print (f' - [Trainer.val()] Exception:')
+
+
+def validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=None,DIR_MODELS=None,DIR_LABEL=None,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False):
+
+    
+            
+    # Step 0.1 - For latent embeddings
+    listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
+    for index, patientName in enumerate(patientNames):
+        patientLabel = patientLabels[index]
+        patientId = patientName.split('__')[0]
+
+        # Step 0 - Init
+        if 1:
+            try:
+                print ('\n -------------------------------------- ')
+                print (f' - [Trainer.val()] expName   : {expName}')
+                print (f' - [Trainer.val()] modelName : {modelName}')
+                print (f' - [Trainer.val()] epoch     : {epoch}')
+                print (f' - [Trainer.val()] patientName: {patientName}')
+                print (f' - [Trainer.val()] patientId: {patientId}')
+                print (' -------------------------------------- \n')
+
+                # Step 0.1 - Init Paths
+                epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
+                modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
+                patientPETPath   = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
+                patientLabelPath = Path(DIR_LABEL).joinpath(patientLabel + config.EXT_NII_GZ)
+
+                if not Path(modelPath).exists():
+                    print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
+                    pdb.set_trace()
+                    return
+
+                if not Path(patientPETPath).exists():
+                    print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
+                    pdb.set_trace()
+                    return
+
+                if not Path(patientLabelPath).exists():
+                    print (f" - [trainer2.val()] Patient Label Path {patientLabelPath} does not exist.")
+                    pdb.set_trace()
+                    return
+
+                # Step 0.2 - Set outputPath 
+                outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
+                Path(outputPath).mkdir(parents=True, exist_ok=True)
+
+                # Step 0.3 - Set metrics
+                metricsFuncs = getLossFunctions(metricsObj)
+            except:
+                traceback.print_exc()
+                pdb.set_trace()
+                print (f' - [Trainer.val()] Exception:')
+
+                # Step 1 - Load stuff (model and image) and do inference
+        if 1:
+            try:
+                # Step 1.1 - Load model
+                model = loadModel(modelPath, modelName)
+
+                # Step 1.2 - Load image
+                petImageGT = loadAndPreprocessPET(patientPETPath)
+                petImageTensor = torch.tensor(petImage, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+                petLabel = loadAndPreprocessLabel(patientLabelPath)
+                petLabelTensor = torch.tensor(petLabel, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,C=1,H,W,D]
+
+                # Step 1.3 - Perform inference (and save)
+                with torch.no_grad():
+                    model.eval()
+                    if saveLatent:
+                        latent, petImagePred = model(petImageGT)
+                    else:
+                        petImagePred = model(petImageGT)
+
+                    if saveLatent:
+                        listPatientIDs.append(patientId)
+                        listPatientNames.append(patientName)
+                        listPaths.append(str(patientPETPath))
+                        listLatents.append(latent.cpu().numpy().flatten().tolist())
+
+
+                    petLabelPredLogits   = model(petImageTensor) # [1,C=c,H,W,D]
+                    metricsVals, _       = getLossValues(metricsFuncs, petLabelTensor, petLabelPredLogits)
+                    metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
+                    print (f' - [Trainer.val()] metricsVals: {metricsVals}')
+                    with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
+                        json.dump(metricsVals, fp, indent=4)
+
+                #if save:    
+                    #saveSegOutputToDisk([patientName], petImageTensor, petLabelTensor, petLabelPredLogits, outputPath, metricsFuncs)
+            except:
+                traceback.print_exc()
+                pdb.set_trace()
+                print (f' - [Trainer.val()] Exception:')
