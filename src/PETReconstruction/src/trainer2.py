@@ -601,7 +601,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 0:
+    elif 1:
         modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 50
         patientNames = getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)

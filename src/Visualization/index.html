@@ -120,7 +120,7 @@
 
   <script src="global.js"></script>
   <script src="lib/d3.v4.js"></script>
-  <script src="lib/d3js.org/d3-scale-chromatic.v1.min.js"></script>
+  <script src="lib/d3-scale-chromatic.v1.min.js"></script>
   <script src="lib/tsne.js"></script>
   <script src="nifti/nifti-reader.js"></script>
   <script src="volume/gl-matrix-min.js"></script>
@@ -167,7 +167,7 @@ function handleFileUpload(event) {
 
     function hasRequiredColumns(data) {
       // Define the required columns
-      var requiredColumns = ['Iter','Patient','Labels','Voxel Counts','CT_Shape','CT_Spacing','PT_Shape','PT_Spacing','GTVp_Volume','GTVn_Volume','Total_Volume','Hospital','X','Y']; // replace with your column names; // Replace with your actual column names
+      var requiredColumns = ['Iter',	'Hospital',	'Patient'	,'Labels',	'PT_Shape',	'PT_Spacing',	'Brain Threshold (SUV)',	'Mean SUV',	'X',	'Y',	'path',	'GTVp_Volume',	'GTVn_Volume',	'Total_Volume']; // replace with your column names; // Replace with your actual column names
 
       // Check if all required columns are present in the CSV
       return requiredColumns.every(column => data[0].hasOwnProperty(column));

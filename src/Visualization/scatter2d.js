@@ -213,7 +213,7 @@ function visScatter2d(filedataFull,isData) {
     var parts = inputString.split("-");
 
     var result = parts[0] + "-" + parts[1].toString().padStart(3, "0");
-    var fileF = "/_data/hecktor2022/processed-croppedv1-2_0/labels/" + result + "_Cropped_Label.nii.gz";
+    var fileF = "/_data/hecktor2022/processed-croppedv3-1_5/labels/" + result + "__v3.nii.gz";
     selectColormap("Black");
     selectVolume(fileF);
     html = "";
@@ -674,7 +674,7 @@ if (firstRun) {
     // Check if all required columns are present in the CSV
     return requiredColumns.every(column => data[0].hasOwnProperty(column));
   }*/
-  var filePath = "/_data/hecktor2022/processed-croppedv1-2_0/meta/analytics_cropped__hecktor2022__withPCA__preTrTrue.csv";
+  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_recon_ep100.csv";
   var filename = filePath.substring(filePath.lastIndexOf('/') + 1);
   //var filename = filePath.split('/').pop();
   // Create an XMLHttpRequest object to load the file
