@@ -214,60 +214,76 @@ function visScatter2d(filedataFull,isData) {
 
     var result = parts[0] + "-" + parts[1].toString().padStart(3, "0");
     var fileF = "/_data/hecktor2022/processed-croppedv3-1_5/labels/" + result + "__v3.nii.gz";
+    //var fileF=d.path;
     selectColormap("Black");
     selectVolume(fileF);
     html = "";
-    html =
-      "Patient: " +
-      "<b>" +
-      d.Patient +
-      "</b>" +
-      "<br/>" +
-      "Iter: " +
-      "<b>" +
-      d.Iter +
-      "</b>" +
-      "<br/>" +
-      "Labels: " +
-      "<b>" +
-      d.Labels +
-      "</b>" +
-      "<br/>" +
-      "Voxel Counts: " +
-      "<b>" +
-      d["Voxel Counts"] +
-      "</b>" +
-      "<br/>" +
-      "PT Shape: " +
-      "<b>" +
-      d.PT_Shape +
-      "</b>" +
-      "<br/>" +
-      "PT Spacing: " +
-      "<b>" +
-      d.PT_Spacing +
-      "</b>" +
-      "<br/>" +
-      "GTVp Volume: " +
-      "<b>" +
-      d +
-      "</b>" +
-      "<br/>" +
-      "GTVn Volume: " +
-      "<b>" +
-      d +
-      "</b>" +
-      "<br/>" +
-      "Total Volume: " +
-      "<b>" +
-      d +
-      "</b>" +
-      "<br/>" +
-      "Hospital: " +
-      "<b>" +
-      d.Hospital +
-      "</b>" +
-      "<br/>";
+html =
+  "XVal: " +
+  "<b>" +
+  d.XVal +
+  "</b>" +
+  "<br/>" +
+  "YVal: " +
+  "<b>" +
+  d.YVal +
+  "</b>" +
+  "<br/>" +
+  "Patient: " +
+  "<b>" +
+  d.Patient +
+  "</b>" +
+  "<br/>" +
+  "Iter: " +
+  "<b>" +
+  d.Iter +
+  "</b>" +
+  "<br/>" +
+  "Image Shape: " +
+  "<b>" +
+  d.Image_Shape +
+  "</b>" +
+  "<br/>" +
+  "Image Spacing: " +
+  "<b>" +
+  d.Image_Spacing +
+  "</b>" +
+  "<br/>" +
+  "Brain Threshold SUV: " +
+  "<b>" +
+  d["Brain_Threshold_SUV"] +
+  "</b>" +
+  "<br/>" +
+  "Mean SUV: " +
+  "<b>" +
+  d.Mean_SUV +
+  "</b>" +
+  "<br/>" +
+  "Volume_Info: " +
+  "<b>" +
+  d.Volume_Info +
+  "</b>" +
+  "<br/>" +
+  "GTVp Volume: " +
+  "<b>" +
+  d.GTVp_Volume +
+  "</b>" +
+  "<br/>" +
+  "GTVn Volume: " +
+  "<b>" +
+  d.GTVn_Volume +
+  "</b>" +
+  "<br/>" +
+  "Total Volume: " +
+  "<b>" +
+  d.Total_Volume +
+  "</b>" +
+  "<br/>" +
+  "Hospital: " +
+  "<b>" +
+  d.Hospital +
+  "</b>" +
+  "<br/>";
     Backuphtml = html;
     tooltip.html(html).transition().duration(200).style("opacity", 0.9);
   };
@@ -275,54 +291,71 @@ function visScatter2d(filedataFull,isData) {
     //var color = colorScale(d.manufacturer);
     html = "";
     html =
-      "Patient: " +
-      "<b>" +
-      d.Patient +
-      "</b>" +
-      "<br/>" +
-      "Iter: " +
-      "<b>" +
-      d.Iter +
-      "</b>" +
-      "<br/>" +
-      "Labels: " +
-      "<b>" +
-      d.Labels +
-      "</b>" +
-      "<br/>" +
-      "Voxel Counts: " +
-      "<b>" +
-      d["Voxel Counts"] +
-      "</b>" +
-      "<br/>" +
-      d.PT_Shape +
-      "</b>" +
-      "<br/>" +
-      "PT Spacing: " +
-      "<b>" +
-      d.PT_Spacing +
-      "</b>" +
-      "<br/>" +
-      "GTVp Volume: " +
-      "<b>" +
-      d +
-      "</b>" +
-      "<br/>" +
-      "GTVn Volume: " +
-      "<b>" +
-      d +
-      "</b>" +
-      "<br/>" +
-      "Total Volume: " +
-      "<b>" +
-      d +
-      "</b>" +
-      "<br/>" +
-      "Hospital: " +
-      "<b>" +
-      d.Hospital +
-      "</b>" +
-      "<br/>";
+    "XVal: " +
+    "<b>" +
+    d.XVal +
+    "</b>" +
+    "<br/>" +
+    "YVal: " +
+    "<b>" +
+    d.YVal +
+    "</b>" +
+    "<br/>" +
+    "Patient: " +
+    "<b>" +
+    d.Patient +
+    "</b>" +
+    "<br/>" +
+    "Iter: " +
+    "<b>" +
+    d.Iter +
+    "</b>" +
+    "<br/>" +
+    "Image Shape: " +
+    "<b>" +
+    d.Image_Shape +
+    "</b>" +
+    "<br/>" +
+    "Image Spacing: " +
+    "<b>" +
+    d.Image_Spacing +
+    "</b>" +
+    "<br/>" +
+    "Brain Threshold SUV: " +
+    "<b>" +
+    d["Brain_Threshold_SUV"] +
+    "</b>" +
+    "<br/>" +
+    "Mean SUV: " +
+    "<b>" +
+    d.Mean_SUV +
+    "</b>" +
+    "<br/>" +
+    "Volume_Info: " +
+    "<b>" +
+    d.Volume_Info +
+    "</b>" +
+    "<br/>" +
+    "GTVp Volume: " +
+    "<b>" +
+    d.GTVp_Volume +
+    "</b>" +
+    "<br/>" +
+    "GTVn Volume: " +
+    "<b>" +
+    d.GTVn_Volume +
+    "</b>" +
+    "<br/>" +
+    "Total Volume: " +
+    "<b>" +
+    d.Total_Volume +
+    "</b>" +
+    "<br/>" +
+    "Hospital: " +
+    "<b>" +
+    d.Hospital +
+    "</b>" +
+    "<br/>";
 
     tooltip.html(html).transition().duration(200).style("opacity", 0.9);
     // Reset button click event listener
@@ -391,8 +424,12 @@ let Total_Volume = GTVp_Volume + GTVn_Volume;
     YVal: parseFloat(item.y),
     Patient: item.Patient,
     Iter: item.Iter,
-    PT_Shape: item.CT_Shape,
-    PT_Spacing: item.CT_Spacing,
+    Image_Shape: item.Image_Shape,
+    Image_Spacing: item.Image_Spacing,
+    Brain_Threshold_SUV: item["Brain_Threshold_(SUV)"],
+    Volume_Info : item.Tumor_Volumes,
+    Mean_SUV: item.Mean_SUV,
+    path: item.path,
     GTVp_Volume: GTVp_Volume,
     GTVn_Volume: GTVn_Volume,
     Total_Volume: Total_Volume,
