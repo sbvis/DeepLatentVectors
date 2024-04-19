@@ -691,12 +691,15 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
                 petLabelTensor = torch.tensor(petLabel, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,C=1,H,W,D]
 
                 # Step 1.3 - Perform inference (and save)
+                # Step 1.3 - Perform inference (and save)
                 with torch.no_grad():
                     model.eval()
                     if saveLatent:
                         latent, petImagePred = model(petImageTensor)
+                        petLabelPredLogits = petImagePred
                     else:
                         petImagePred = model(petImageTensor)
+                        petLabelPredLogits = petImagePred
 
                     if saveLatent:
                         listPatientIDs.append(patientId)
@@ -705,7 +708,7 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
                         listLatents.append(latent.cpu().numpy().flatten().tolist())
 
 
-                    petLabelPredLogits   = model(petImageTensor) # [1,C=c,H,W,D]
+                    #petLabelPredLogits   = model(petImageTensor) # [1,C=c,H,W,D]
                     metricsVals, _       = getLossValues(metricsFuncs, petLabelTensor, petLabelPredLogits)
                     metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
                     print (f' - [Trainer.val()] metricsVals: {metricsVals}')
