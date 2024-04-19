@@ -336,6 +336,11 @@ def cropPatientsv2(dirData, dirSave, patientNames, cropSize, moveDepth, moveHeig
 
 def cropPatientsv3(dirData, dirSave, patientNames, cropSize, moveDepth, moveHeight, brainSUVThresholds, debug=False, debug3D=False):
 
+    """
+    This finds the brain using a SUV threshold and then crops the data around the brain.
+    Finally, saves a .csv file with analytics
+    """
+
     try:
         
         with tqdm.tqdm(total=len(patientNames)) as pbar:

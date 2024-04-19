@@ -601,9 +601,9 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 0:
+    elif 1:
         modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
-        epoch       = 50
+        epoch       = 100
         patientNames = getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
         
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
@@ -623,7 +623,7 @@ if __name__ == "__main__":
 
         # Step 1 - tSNE params
         tsnePerplexity   = 30
-        epoch            = 50
+        epoch            = 100
 
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
