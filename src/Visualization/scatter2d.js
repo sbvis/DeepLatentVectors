@@ -1,7 +1,7 @@
 var html = "";
 var equalAxes = false;
-var colorVariable = 'GTVp_Volume';
-var sizeVariable = 'Total_Volume';
+var colorVariable = 'Total_Volume';
+var sizeVariable = 'GTVn_Volume';
 // Customize the number of ticks you want to display (e.g., 3)
 var numberOfTicks = 2;
 var Backuphtml = "";
@@ -380,6 +380,7 @@ function visScatter2d(filedataFull,isData) {
       }*/
     //format data ointo finalXala with new XVal and YVal
 var finalData = data.map((item, index) => {
+
 let ShapeObj = item.Tumor_Volumes|| {};
 let CTShapeObj = JSON.parse(ShapeObj);
 let GTVp_Volume = CTShapeObj['0'] || 0;
@@ -652,7 +653,7 @@ if (firstRun) {
     // Check if all required columns are present in the CSV
     return requiredColumns.every(column => data[0].hasOwnProperty(column));
   }*/
-  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_recon_epoch50.csv";
+  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_recon_epoch100.csv";
   var filename = filePath.substring(filePath.lastIndexOf('/') + 1);
   //var filename = filePath.split('/').pop();
   // Create an XMLHttpRequest object to load the file
