@@ -416,8 +416,8 @@ var finalData = data.map((item, index) => {
 
 let ShapeObj = item.Tumor_Volumes|| {};
 let CTShapeObj = JSON.parse(ShapeObj);
-let GTVp_Volume = CTShapeObj['0'] || 0;
-let GTVn_Volume = CTShapeObj['1'] || 0+ CTShapeObj['2'] || 0+CTShapeObj['3'] || 0+CTShapeObj['4'] || 0+CTShapeObj['5'] || 0;
+let GTVp_Volume = CTShapeObj['1'] || 0;
+let GTVn_Volume = 0 + CTShapeObj['2'] || 0+CTShapeObj['3'] || 0+CTShapeObj['4'] || 0+CTShapeObj['5'] || 0;
 let Total_Volume = GTVp_Volume + GTVn_Volume;
   return {
     XVal: parseFloat(item.x),

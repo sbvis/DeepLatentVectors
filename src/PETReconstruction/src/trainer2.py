@@ -497,8 +497,8 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
-    expName ="TestExperiment"
+    expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
+    
     ############################# Train
     if 0:
         trainParams = {
@@ -544,7 +544,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 1:
+    elif 0:
         modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 100
         patientNames = getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
