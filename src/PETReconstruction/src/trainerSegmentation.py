@@ -357,12 +357,14 @@ if __name__ == "__main__":
         tsneAngle = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
         tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
         epoch = 150
+        numberofTSNELowerDimensions = 2
+        numberofClustersForClusteringAlgorithm = 4
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         
-        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration)
+        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm)
 
 
 

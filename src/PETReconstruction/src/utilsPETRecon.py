@@ -358,7 +358,7 @@ def append_to_dict_of_dict(main_dict, key1, key2, value):
 #                    TSNE                       #
 #################################################
 
-def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration):
+def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2):
 
     """
     Params
@@ -399,10 +399,18 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             #print("listPaths", listPaths) 
             #listPaths      = np.array([npzData[config.KEY_COLUMN_PATH]]).T # [len(patients), 1]
             listLatents    = np.array(npzData[config.KEY_COLUMN_LATENT]) # [len(patients), dim=?]
-               
+            print("##########Parameters##########")
+            print("TSNE:Perplexity", tsnePerplexity)
+            print("TSNE:Iterations", tsneIterations)
+            print("TSNE:LearningRate", tsneLearningRate)
+            print("TSNE:Angle", tsneAngle)
+            print("TSNE:EarlyExaggeration", tsneEarlyExaggeration)
+            print("TSNE:Dimensions", TSNEDimensions)
+            print("KMeans:NumberOFClusters", NumberOFClusters)
+            print("##############################")   
             # Step 2.1 - tSNE
-            tsneData = TSNE(n_components=2, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
-            kmeans = KMeans(n_clusters=2, random_state=0).fit(listLatents)
+            tsneData = TSNE(n_components=TSNEDimensions, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
+            kmeans = KMeans(n_clusters=NumberOFClusters, random_state=0).fit(listLatents)
             clusterData = kmeans.labels_
 
 
