@@ -420,7 +420,14 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             dfTSNE     = pd.DataFrame(dfTSNEData, columns=[config.KEY_COLUMN_PATIENT, config.KEY_COLUMN_X, config.KEY_COLUMN_Y, config.KEY_COLUMN_PATH])
             dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
             dfTSNE[config.KEY_COLUMN_Y] = dfTSNE[config.KEY_COLUMN_Y].astype(float)
+            # Add 'clusters' column to dfTSNE
             dfTSNE['clusters'] = clusterData
+            
+            # Create a dictionary mapping original labels to new labels
+            label_mapping = {i: f"C{i+1}" for i in range(NumberOFClusters)}
+            
+            # Apply the mapping to the 'clusters' column
+            dfTSNE['clusters'] = dfTSNE['clusters'].map(label_mapping)
 
             if Path(pathAnalyticsCSV).exists():
                 dfAnalytics = pd.read_csv(pathAnalyticsCSV)
