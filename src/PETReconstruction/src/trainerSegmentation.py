@@ -322,7 +322,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ################################## Validation
-    elif 1:
+    elif 0:
         
         modelName    = config.KEY_MYUNET_SEG_V1
         epoch        = 150
@@ -345,6 +345,26 @@ if __name__ == "__main__":
         else:
             print(f"DIR_MODELS is {DIR_MODELS}")
         utils.validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=DIR_DATA,DIR_MODELS=DIR_MODELS,DIR_LABEL=DIR_LABEL,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False)
+
+
+    ############################## Low-Dim Visualization
+    if 1:
+
+        # Step 1 - tSNE params
+        tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
+        tsneIterations = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
+        tsneLearningRate = 200.0 # Description: 
+        tsneAngle = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
+        tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
+        epoch = 150
+        # Step 2 - Paths
+        pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
+        inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
+        outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
+        
+        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration)
+
+
 
 """
 To run the code
