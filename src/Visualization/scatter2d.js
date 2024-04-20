@@ -434,6 +434,7 @@ let Total_Volume = GTVp_Volume + GTVn_Volume;
     GTVn_Volume: GTVn_Volume,
     Total_Volume: Total_Volume,
     Hospital: item.Hospital,
+    Clusters: item.clusters,
   };
 });
     //console.log("data: " + JSON.stringify(data));
@@ -690,7 +691,7 @@ if (firstRun) {
     // Check if all required columns are present in the CSV
     return requiredColumns.every(column => data[0].hasOwnProperty(column));
   }*/
-  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_recon_epoch100.csv";
+  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_segment150.csv";
   var filename = filePath.substring(filePath.lastIndexOf('/') + 1);
   //var filename = filePath.split('/').pop();
   // Create an XMLHttpRequest object to load the file
@@ -709,7 +710,8 @@ if (firstRun) {
             // Update the span text with the name of the uploaded file
             var fileNameSpan = document.getElementById('file-name');
             fileNameSpan.textContent = "Current selected file: " + filename;
-
+            //remove the last empty line
+            results.data.pop();
             //console.log("File path:", filePath);
             visScatter2d(results.data, 1);
           } else {
@@ -742,7 +744,7 @@ if (firstRun) {
   }
   var optionValues = [
 "GTVp_Volume",
-    "GTVn_Volume", "Total_Volume", "Hospital"
+    "GTVn_Volume", "Total_Volume", "Hospital","Clusters"
   ]; 
 
   populateDropdown("dropdownColorOption","Total_Volume",optionValues);

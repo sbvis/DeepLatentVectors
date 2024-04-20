@@ -24,6 +24,7 @@ import ast
 import matplotlib.pyplot as plt
 import json
 import tqdm
+from sklearn.cluster import KMeans
 
 
 #################################################
@@ -401,13 +402,17 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                
             # Step 2.1 - tSNE
             tsneData = TSNE(n_components=2, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
-            
+            kmeans = KMeans(n_clusters=2, random_state=0).fit(listLatents)
+            clusterData = kmeans.labels_
+
+
             # Step 2.2 - Make tSNE dataframe (for join later)
             listPaths = listPaths.reshape(-1, 1)
             dfTSNEData = np.concatenate((listPatientIDs, tsneData, listPaths), axis=1) # [len(patients), 4]
             dfTSNE     = pd.DataFrame(dfTSNEData, columns=[config.KEY_COLUMN_PATIENT, config.KEY_COLUMN_X, config.KEY_COLUMN_Y, config.KEY_COLUMN_PATH])
             dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
             dfTSNE[config.KEY_COLUMN_Y] = dfTSNE[config.KEY_COLUMN_Y].astype(float)
+            dfTSNE['clusters'] = clusterData
 
             if Path(pathAnalyticsCSV).exists():
                 dfAnalytics = pd.read_csv(pathAnalyticsCSV)
