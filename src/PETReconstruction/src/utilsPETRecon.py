@@ -447,7 +447,7 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                 if dfFinal.iloc[-1].isnull().all():
                     dfFinal = dfFinal[:-1]
                 
-                dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
+                dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False, line_terminator='\n')
             
             # Step 2.3 - Plot
             plt.scatter(dfTSNE[config.KEY_COLUMN_X].tolist(), dfTSNE[config.KEY_COLUMN_Y].tolist())
