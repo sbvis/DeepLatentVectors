@@ -410,7 +410,7 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             print("##############################")   
             # Step 2.1 - tSNE
             tsneData = TSNE(n_components=TSNEDimensions, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
-            kmeans = KMeans(n_clusters=NumberOFClusters, random_state=0).fit(listLatents)
+            kmeans = KMeans(n_clusters=NumberOFClusters, n_init=10, random_state=0).fit(listLatents)
             clusterData = kmeans.labels_
 
 
@@ -424,7 +424,7 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             dfTSNE['clusters'] = clusterData
             
             # Create a dictionary mapping original labels to new labels
-            label_mapping = {i: f"C{i+1}" for i in range(NumberOFClusters)}
+            label_mapping = {i: f"Cluster{i+1}" for i in range(NumberOFClusters)}
             
             # Apply the mapping to the 'clusters' column
             dfTSNE['clusters'] = dfTSNE['clusters'].map(label_mapping)

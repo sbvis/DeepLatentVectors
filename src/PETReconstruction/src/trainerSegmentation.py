@@ -358,7 +358,7 @@ if __name__ == "__main__":
         tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
         epoch = 150
         numberofTSNELowerDimensions = 2
-        numberofClustersForClusteringAlgorithm = 4
+        numberofClustersForClusteringAlgorithm = 6
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
