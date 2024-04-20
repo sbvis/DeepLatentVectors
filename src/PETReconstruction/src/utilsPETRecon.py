@@ -721,3 +721,10 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
                 traceback.print_exc()
                 pdb.set_trace()
                 print (f' - [Trainer.val()] Exception:')
+
+    if saveLatent:
+        dataDict = {config.KEY_COLUMN_PATIENTID: listPatientIDs, config.KEY_COLUMN_PATH: listPaths, config.KEY_COLUMN_LATENT: listLatents}
+        np.savez(outputPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
+        print(' -------------------------------------- \n')
+        print("output saved to ", outputPath / config.KEY_LATENTSPACE_RECON_NPZ)
+        
