@@ -717,10 +717,10 @@ if (firstRun) {
 var lastLine = results.data[results.data.length - 1];
 
 // Check if the last line is empty or contains only null values
-/*if (Object.keys(lastLine).length === 0 || (Object.keys(lastLine).every(key => lastLine[key] === null))) {
+if (Object.keys(lastLine).length === 0 || (Object.keys(lastLine).every(key => lastLine[key] === null))) {
     // If it is, remove it from the array
     results.data.pop();
-}*/
+}
             //console.log("File path:", filePath);
             visScatter2d(results.data, 1);
           } else {

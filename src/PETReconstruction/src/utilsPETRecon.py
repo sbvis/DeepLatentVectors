@@ -443,8 +443,8 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                 #remove column unnamed:0 if exists
                 if 'Unnamed: 0' in dfFinal.columns:
                     dfFinal.drop('Unnamed: 0', axis=1, inplace=True)
-                #remove the last empty line if present before saving csv
-                if dfFinal.iloc[-1].isnull().all():
+                # remove the last empty line if present before saving csv
+                if dfFinal.iloc[-1].isnull().all() or all(dfFinal.iloc[-1] == ''):
                     dfFinal = dfFinal[:-1]
                 
                 dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
