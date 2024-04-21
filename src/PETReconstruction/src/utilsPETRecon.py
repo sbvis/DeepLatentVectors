@@ -25,7 +25,8 @@ import matplotlib.pyplot as plt
 import json
 import tqdm
 from sklearn.cluster import KMeans
-
+from sklearn.cluster import DBSCAN
+from sklearn.preprocessing import StandardScaler
 
 #################################################
 #               MODEL FUNCTIONS                 #
@@ -408,10 +409,22 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             print("TSNE:Dimensions", TSNEDimensions)
             print("KMeans:NumberOFClusters", NumberOFClusters)
             print("##############################")   
-            # Step 2.1 - tSNE
+            # Step 2.1 - tSNE KMEANS,DBSCAN and PCA
             tsneData = TSNE(n_components=TSNEDimensions, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
             kmeans = KMeans(n_clusters=NumberOFClusters, n_init=10, random_state=0).fit(listLatents)
             clusterData = kmeans.labels_
+            pcaData = PCA(n_components=TSNEDimensions).fit_transform(listLatents)           
+            # Increase eps to consider larger neighborhoods for clustering
+            # Decrease min_samples to require fewer points in a neighborhood to form a cluster
+            
+            # Normalize the data
+            scaler = StandardScaler()
+            listLatents_scaled = scaler.fit_transform(listLatents)
+            
+            # Apply DBSCAN on the normalized data
+            dbScanData = DBSCAN(eps=0.5, min_samples=5).fit(listLatents_scaled)
+           
+
 
 
             # Step 2.2 - Make tSNE dataframe (for join later)
@@ -421,13 +434,23 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
             dfTSNE[config.KEY_COLUMN_Y] = dfTSNE[config.KEY_COLUMN_Y].astype(float)
             # Add 'clusters' column to dfTSNE
-            dfTSNE['clusters'] = clusterData
+            dfTSNE['KMEANS'] = clusterData
             
             # Create a dictionary mapping original labels to new labels
             label_mapping = {i: f"Cluster{i+1}" for i in range(NumberOFClusters)}
             
             # Apply the mapping to the 'clusters' column
-            dfTSNE['clusters'] = dfTSNE['clusters'].map(label_mapping)
+            dfTSNE['KMEANS'] = dfTSNE['KMEANS'].map(label_mapping)
+
+            # Add 'DBSCAN' column to dfTSNE
+            dfTSNE['DBSCAN'] = dbScanData.labels_
+            #mapping to the DBSCAN labels
+            label_mapping = {i: f"Cluster{i+1}" for i in range(NumberOFClusters)}
+            dfTSNE['DBSCAN'] = dfTSNE['DBSCAN'].map(label_mapping)
+            # Add 'PCA1' and 'PCA2' columns to dfTSNE
+            dfTSNE['PCA_X'] = pcaData[:,0]
+            dfTSNE['PCA_Y'] = pcaData[:,1]
+
 
             if Path(pathAnalyticsCSV).exists():
                 dfAnalytics = pd.read_csv(pathAnalyticsCSV)

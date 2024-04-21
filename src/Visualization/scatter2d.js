@@ -434,7 +434,7 @@ let Total_Volume = GTVp_Volume + GTVn_Volume;
     GTVn_Volume: GTVn_Volume,
     Total_Volume: Total_Volume,
     Hospital: item.Hospital,
-    Clusters: item.clusters,
+    KMEANS: item.KMEANS,
   };
 });
     //console.log("data: " + JSON.stringify(data));
@@ -753,12 +753,12 @@ if (Object.keys(lastLine).length === 0 || (Object.keys(lastLine).every(key => la
   }
   var optionValues = [
 "GTVp_Volume",
-    "GTVn_Volume", "Total_Volume", "Hospital","Clusters"
+    "GTVn_Volume", "Total_Volume", "Hospital","KMEANS"
   ]; 
 
-  populateDropdown("dropdownColorOption","Total_Volume",optionValues);
+  populateDropdown("dropdownColorOption","KMEANS",optionValues);
   // Remove the last element
   optionValues.pop();
-  populateDropdown("dropdownSizeOption","GTVn_Volume",optionValues);
+  populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
   firstRun = false;
 }
