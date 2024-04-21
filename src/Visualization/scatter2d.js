@@ -32,7 +32,7 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
             return parseFloat(d.x);
         }
         else{
-          return parseFloat(d.PCA_X);
+          return parseFloat(d.PCA_1);
         }
  
     //return parseFloat(d.x);
@@ -45,7 +45,7 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
             return parseFloat(d.y);
         }
         else{
-          return parseFloat(d.PCA_Y);
+          return parseFloat(d.PCA_2);
         }
     
     //return parseFloat(d.y);
@@ -163,7 +163,7 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
             return newX(d.XVal);
         }
         else{
-          return newX(d.PCA_X);
+          return newX(d.PCA_1);
         }
         
 
@@ -174,7 +174,7 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
             return newY(d.YVal);
         }
         else{
-          return newY(d.PCA_Y);
+          return newY(d.PCA_2);
         }
 
       });
@@ -200,7 +200,7 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
             return newX(d.XVal);
         } 
         else{
-          return newX(d.PCA_X);
+          return newX(d.PCA_1);
         }
 
       })
@@ -210,7 +210,7 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
             return newY(d.YVal);
         }
         else{
-          return newY(d.PCA_Y);
+          return newY(d.PCA_2);
         }
 
       });
@@ -482,8 +482,8 @@ let Total_Volume = GTVp_Volume + GTVn_Volume;
     Total_Volume: Total_Volume,
     Hospital: item.Hospital,
     KMEANS: item.KMEANS,
-    PCA_X: parseFloat(item.PCA_X),
-    PCA_Y: parseFloat(item.PCA_Y),
+    PCA_1: parseFloat(item.PCA_1),
+    PCA_2: parseFloat(item.PCA_2),
   };
 });
     //console.log("data: " + JSON.stringify(data));
@@ -594,7 +594,7 @@ scatter
         return x(d.XVal);
     }
     else{
-      return x(d.PCA_X);
+      return x(d.PCA_1);
     }
 
   })
@@ -604,7 +604,7 @@ scatter
         return y(d.YVal);
     }
     else{
-      return y(d.PCA_Y);
+      return y(d.PCA_2);
     }
 
   })

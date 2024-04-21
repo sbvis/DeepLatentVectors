@@ -359,7 +359,7 @@ def append_to_dict_of_dict(main_dict, key1, key2, value):
 #                    TSNE                       #
 #################################################
 
-def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2):
+def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2):
 
     """
     Params
@@ -408,12 +408,13 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             print("TSNE:EarlyExaggeration", tsneEarlyExaggeration)
             print("TSNE:Dimensions", TSNEDimensions)
             print("KMeans:NumberOFClusters", NumberOFClusters)
+            print("PCA:Dimensions", PCADimensions)
             print("##############################")   
             # Step 2.1 - tSNE KMEANS,DBSCAN and PCA
             tsneData = TSNE(n_components=TSNEDimensions, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
             kmeans = KMeans(n_clusters=NumberOFClusters, n_init=10, random_state=0).fit(listLatents)
             clusterData = kmeans.labels_
-            pcaData = PCA(n_components=TSNEDimensions).fit_transform(listLatents)           
+            pcaData = PCA(n_components=PCADimensions).fit_transform(listLatents)           
             # Increase eps to consider larger neighborhoods for clustering
             # Decrease min_samples to require fewer points in a neighborhood to form a cluster
             
@@ -424,7 +425,7 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             # Apply DBSCAN on the normalized data
             # Increase eps to consider larger neighborhoods for clustering
             # Decrease min_samples to require fewer points in a neighborhood to form a cluster
-            dbScanData = DBSCAN(eps=1.0, min_samples=3).fit(listLatents_scaled)
+            #dbScanData = DBSCAN(eps=1.0, min_samples=3).fit(listLatents_scaled)
            
 
 
@@ -445,13 +446,15 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             dfTSNE['KMEANS'] = dfTSNE['KMEANS'].map(label_mapping)
 
             # Add 'DBSCAN' column to dfTSNE
-            dfTSNE['DBSCAN'] = dbScanData.labels_
+            #dfTSNE['DBSCAN'] = dbScanData.labels_
             #mapping to the DBSCAN labels
-            label_mapping = {i: f"Cluster{i+1}" for i in range(NumberOFClusters)}
-            dfTSNE['DBSCAN'] = dfTSNE['DBSCAN'].map(label_mapping)
+            #label_mapping = {i: f"Cluster{i+1}" for i in range(NumberOFClusters)}
+            #dfTSNE['DBSCAN'] = dfTSNE['DBSCAN'].map(label_mapping)
             # Add 'PCA1' and 'PCA2' columns to dfTSNE
-            dfTSNE['PCA_X'] = pcaData[:,0]
-            dfTSNE['PCA_Y'] = pcaData[:,1]
+            for i in range(PCADimensions):
+                dfTSNE[f'PCA_{i+1}'] = pcaData[:,i]
+            #dfTSNE['PCA_X'] = pcaData[:,0]
+            #dfTSNE['PCA_Y'] = pcaData[:,1]
 
 
             if Path(pathAnalyticsCSV).exists():

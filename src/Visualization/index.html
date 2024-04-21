@@ -171,7 +171,7 @@ function handleFileUpload(event) {
 
     function hasRequiredColumns(data) {
       // Define the required columns
-      var requiredColumns = ['Iter','Hospital','Patient','Tumor_Volumes','Image_Shape','Image_Spacing','Brain_Threshold_(SUV)','Mean_SUV','x','y','path','KMEANS',"PCA_X","PCA_Y"]; // replace with your column names; // Replace with your actual column names
+      var requiredColumns = ['Iter','Hospital','Patient','Tumor_Volumes','Image_Shape','Image_Spacing','Brain_Threshold_(SUV)','Mean_SUV','x','y','path','KMEANS',"PCA_1","PCA_2"]; // replace with your column names; // Replace with your actual column names
 
       // Check if all required columns are present in the CSV
       return requiredColumns.every(column => data[0].hasOwnProperty(column));
