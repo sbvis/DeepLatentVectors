@@ -754,7 +754,7 @@ if (firstRun) {
     // Check if all required columns are present in the CSV
     return requiredColumns.every(column => data[0].hasOwnProperty(column));
   }*/
-  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_segment150.csv";
+  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latentVect.csv";
   var filename = filePath.substring(filePath.lastIndexOf('/') + 1);
   //var filename = filePath.split('/').pop();
   // Create an XMLHttpRequest object to load the file

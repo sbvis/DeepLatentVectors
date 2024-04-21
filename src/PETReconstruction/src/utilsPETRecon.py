@@ -480,10 +480,13 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                 # remove the last empty line if present before saving csv
                 if dfFinal.iloc[-1].isnull().all() or all(dfFinal.iloc[-1] == ''):
                     dfFinal = dfFinal[:-1]
+            
                 
-                dfFinal.to_csv(visualizationFilePath, index=False)
+                visualizationFileLoc = Path(visualizationFilePath)
+                dfFinal.to_csv(visualizationFileLoc / (expName+"latentVect.csv"), index=False)
+                dfFinal.to_csv(visualizationFileLoc / ("latentVect.csv"), index=False)
                 dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
-                dfFinal.to_excel(outputFilePath / config.FILENAME_LATENT_RECON_XLSX, index=False)
+                
             if 0:
                 # Step 2.3 - Plot
                 plt.scatter(dfTSNE[config.KEY_COLUMN_X].tolist(), dfTSNE[config.KEY_COLUMN_Y].tolist())

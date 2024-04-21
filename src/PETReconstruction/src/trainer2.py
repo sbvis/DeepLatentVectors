@@ -348,7 +348,7 @@ if __name__ == "__main__":
     expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15"
     
     ############################# Train
-    if 1:
+    if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -392,9 +392,9 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 1:
+    elif 0:
         modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
-        epoch       = 100
+        epoch       = 60
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
         
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
@@ -410,7 +410,7 @@ if __name__ == "__main__":
         utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=False, saveMetrics=False,DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
 
     ############################## Low-Dim Visualization
-    if 0:
+    if 1:
 
         # Step 1 - tSNE params
         tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
@@ -418,7 +418,7 @@ if __name__ == "__main__":
         tsneLearningRate = 200.0 # Description: 
         tsneAngle = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
         tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
-        epoch = 100
+        epoch = 60
         numberofTSNELowerDimensions = 2
         numberofClustersForClusteringAlgorithm = 4
         pcaDimensions = 2
