@@ -264,6 +264,7 @@ if __name__ == "__main__":
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
     DIR_LABEL    = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels')
+    DIR_CSV      = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta')
 
     # Step 1 - ExpName
     # [2024-04-14] Trial 1
@@ -365,8 +366,9 @@ if __name__ == "__main__":
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
+        visualizationFilePath=Path(DIR_CSV)
         
-        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions)
+        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
 
 
 

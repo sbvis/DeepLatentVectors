@@ -333,6 +333,7 @@ if __name__ == "__main__":
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
     DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
+    DIR_CSV      = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta')
 
     # Step 1 - ExpName
     ## Monai models
@@ -344,10 +345,10 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
+    expName   = "PETRecon-MyAutoencoderV2-MSE__CroppedV3-15"
     
     ############################# Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -361,7 +362,7 @@ if __name__ == "__main__":
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_MYAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
-                #config.KEY_NEURALNET: config.KEY_UNET_V1,
+                #config.KEY_NEURALNET: config.KEY_UNET_V1
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
@@ -391,7 +392,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 0:
+    elif 1:
         modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 100
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
@@ -400,7 +401,7 @@ if __name__ == "__main__":
            
         metricsObj     = {
             config.KEY_LOSS_MSE:{}
-            , config.KEY_LOSS_SSIM_3D: {config.KEY_SSIM_WINDOW: 48}
+            #, config.KEY_LOSS_SSIM_3D: {config.KEY_SSIM_WINDOW: 48}
             # , config.KEY_LOSS_PERCEPTUAL_TRUE3D: {}
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50: {}
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
@@ -409,7 +410,7 @@ if __name__ == "__main__":
         utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=False, saveMetrics=False,DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
 
     ############################## Low-Dim Visualization
-    if 1:
+    if 0:
 
         # Step 1 - tSNE params
         tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
@@ -420,12 +421,13 @@ if __name__ == "__main__":
         epoch = 100
         numberofTSNELowerDimensions = 2
         numberofClustersForClusteringAlgorithm = 4
+        pcaDimensions = 2
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-        
-        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm)
+        visualizationFilePath=Path(DIR_CSV)
+        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
 """
 To run the code
 ----------------

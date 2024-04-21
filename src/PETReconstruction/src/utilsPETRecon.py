@@ -66,7 +66,8 @@ def getModel(modelName):
             model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
         
         elif modelName == config.KEY_MYAUTOENCODER_V1:
-            channels = [16, 32, 64, 128, 256]
+            #channels = [16, 32, 64, 128, 256]
+            channels = [4, 8, 16, 32, 64]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
 
         elif modelName == config.KEY_UNET_SEG_V1:
@@ -359,7 +360,7 @@ def append_to_dict_of_dict(main_dict, key1, key2, value):
 #                    TSNE                       #
 #################################################
 
-def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2):
+def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2,visualizationFilePath=None):
 
     """
     Params
@@ -381,6 +382,11 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
         if not outputFilePath.exists():
             print (f" - [trainer2.performTSNE()] Path {outputFilePath} does not exist.")
             pdb.set_trace()
+        
+        if visualizationFilePath is None:
+            visualizationFilePath = outputFilePath / config.FILENAME_LATENT_RECON_CSV
+        else:
+            visualizationFilePath = Path(visualizationFilePath)
         
         # Step 1 - Read data
         npzData = np.load(inputFilePath)
@@ -475,7 +481,9 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                 if dfFinal.iloc[-1].isnull().all() or all(dfFinal.iloc[-1] == ''):
                     dfFinal = dfFinal[:-1]
                 
+                dfFinal.to_csv(visualizationFilePath, index=False)
                 dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
+                dfFinal.to_excel(outputFilePath / config.FILENAME_LATENT_RECON_XLSX, index=False)
             if 0:
                 # Step 2.3 - Plot
                 plt.scatter(dfTSNE[config.KEY_COLUMN_X].tolist(), dfTSNE[config.KEY_COLUMN_Y].tolist())
