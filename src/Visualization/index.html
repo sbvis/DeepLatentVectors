@@ -26,7 +26,11 @@
 </div>
 
   <div>
-
+    <label for="dropdown">Dimensionality reduction attribute:</label>
+    <select id="dropdownDimensionalityReductionOption" onchange="optionSelector()">
+      <option value="PCA">PCA</option>
+      <option value="TSNE" selected>TSNE</option>
+    </select>
     <label for="dropdown">Color attribute:</label>
 <select id="dropdownColorOption" onchange="optionSelector()">
 </select>

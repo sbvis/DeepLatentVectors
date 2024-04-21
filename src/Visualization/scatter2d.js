@@ -2,6 +2,7 @@ var html = "";
 var equalAxes = false;
 var colorVariable = 'Total_Volume';
 var sizeVariable = 'GTVn_Volume';
+var dimentionalityReductionVariable = 'TSNE';
 // Customize the number of ticks you want to display (e.g., 3)
 var numberOfTicks = 2;
 var Backuphtml = "";
@@ -10,6 +11,7 @@ function visScatter2d(filedataFull,isData) {
   d3.select(".legend-container").remove();
   colorVariable = document.getElementById("dropdownColorOption").value;
   sizeVariable = document.getElementById("dropdownSizeOption").value;
+dimentionalityReductionVariable = document.getElementById("dropdownDimensionalityReductionOption").value;
   //console.log("colorVariable: " + colorVariable);
   d3.select("g").remove();
   d3.select("svg").remove();
@@ -140,10 +142,25 @@ function visScatter2d(filedataFull,isData) {
       .selectAll("circle")
       .transition(t)
       .attr("cx", function (d) {
-        return newX(d.XVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newX(d.XVal);
+        }
+        else{
+          return newX(d.PCA_X);
+        }
+        
+
       })
       .attr("cy", function (d) {
-        return newY(d.YVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newY(d.YVal);
+        }
+        else{
+          return newY(d.PCA_Y);
+        }
+
       });
   }
 
@@ -162,10 +179,24 @@ function visScatter2d(filedataFull,isData) {
     scatter
       .selectAll("circle")
       .attr("cx", function (d) {
-        return newX(d.XVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newX(d.XVal);
+        } 
+        else{
+          return newX(d.PCA_X);
+        }
+
       })
       .attr("cy", function (d) {
-        return newY(d.YVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newY(d.YVal);
+        }
+        else{
+          return newY(d.PCA_Y);
+        }
+
       });
   }
 
@@ -542,10 +573,24 @@ scatter
   .enter()
   .append("circle")
   .attr("cx", function (d) {
-    return x(d.XVal);
+    if(dimentionalityReductionVariable=="TSNE")
+    {
+        return x(d.XVal);
+    }
+    else{
+      return x(d.PCA_X);
+    }
+
   })
   .attr("cy", function (d) {
-    return y(d.YVal);
+    if(dimentionalityReductionVariable=="TSNE")
+    {
+        return y(d.YVal);
+    }
+    else{
+      return y(d.PCA_Y);
+    }
+
   })
   .attr("r", (d) => sizeScale(d[sizeVariable]))
   .attr("fill", function (d) {
@@ -762,5 +807,9 @@ if (Object.keys(lastLine).length === 0 || (Object.keys(lastLine).every(key => la
   // Remove the last element
   optionValues.pop();
   populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
+
+
+
+
   firstRun = false;
 }
