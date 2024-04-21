@@ -27,12 +27,28 @@ dimentionalityReductionVariable = document.getElementById("dropdownDimensionalit
   var bufferValue =5.0;
   // Calculate initial zoom extent based on the min and max values of XVal and YVal
   var xExtent = d3.extent(filedataFull, function (d) {
-    return parseFloat(d.x);
+ if(dimentionalityReductionVariable=="TSNE")
+        {
+            return parseFloat(d.x);
+        }
+        else{
+          return parseFloat(d.PCA_X);
+        }
+ 
+    //return parseFloat(d.x);
   });
   xExtent[0] -= bufferValue;
   xExtent[1] += bufferValue;
   var yExtent = d3.extent(filedataFull, function (d) {
-    return parseFloat(d.y);
+    if(dimentionalityReductionVariable=="TSNE")
+        {
+            return parseFloat(d.y);
+        }
+        else{
+          return parseFloat(d.PCA_Y);
+        }
+    
+    //return parseFloat(d.y);
   });
   yExtent[0] -= bufferValue;
   yExtent[1] += bufferValue;
@@ -805,6 +821,7 @@ if (Object.keys(lastLine).length === 0 || (Object.keys(lastLine).every(key => la
 
   populateDropdown("dropdownColorOption","KMEANS",optionValues);
   // Remove the last element
+  optionValues.pop();
   optionValues.pop();
   populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
 
