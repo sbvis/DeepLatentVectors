@@ -166,7 +166,7 @@ class Trainer:
                 # Step 4 - Model Save
                 self.epochPath = self.modelPath / config.KEY_EPOCH_STR.format(epoch)
                 if epoch % self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_MODEL_SAVE_RATE] == 0:
-                    utils.saveModel(epoch, self.model, self.epochPath)
+                    utils.saveModel(epoch,self.epochPath, self.model)
 
                 # Step 5 - Perform validation
                 if epoch % trainParams[config.KEY_MODEL_PARAMS][config.KEY_VAL_RATE] == 0:
