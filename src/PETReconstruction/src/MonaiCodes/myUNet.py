@@ -155,9 +155,10 @@ if __name__ == "__main__":
 
     try:
 
-        if 0:
-            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
-            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, verbose=True)
+        if 1:
+            #channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
+            channels = [4, 8, 16, 32, 64]
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=True, verbose=True)
             model = model.cuda()
             
             X = torch.randn(2, 1, 96, 96, 96).cuda()

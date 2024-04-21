@@ -2,6 +2,7 @@ var html = "";
 var equalAxes = false;
 var colorVariable = 'Total_Volume';
 var sizeVariable = 'GTVn_Volume';
+var dimentionalityReductionVariable = 'TSNE';
 // Customize the number of ticks you want to display (e.g., 3)
 var numberOfTicks = 2;
 var Backuphtml = "";
@@ -10,6 +11,7 @@ function visScatter2d(filedataFull,isData) {
   d3.select(".legend-container").remove();
   colorVariable = document.getElementById("dropdownColorOption").value;
   sizeVariable = document.getElementById("dropdownSizeOption").value;
+dimentionalityReductionVariable = document.getElementById("dropdownDimensionalityReductionOption").value;
   //console.log("colorVariable: " + colorVariable);
   d3.select("g").remove();
   d3.select("svg").remove();
@@ -25,12 +27,28 @@ function visScatter2d(filedataFull,isData) {
   var bufferValue =5.0;
   // Calculate initial zoom extent based on the min and max values of XVal and YVal
   var xExtent = d3.extent(filedataFull, function (d) {
-    return parseFloat(d.x);
+ if(dimentionalityReductionVariable=="TSNE")
+        {
+            return parseFloat(d.x);
+        }
+        else{
+          return parseFloat(d.PCA_1);
+        }
+ 
+    //return parseFloat(d.x);
   });
   xExtent[0] -= bufferValue;
   xExtent[1] += bufferValue;
   var yExtent = d3.extent(filedataFull, function (d) {
-    return parseFloat(d.y);
+    if(dimentionalityReductionVariable=="TSNE")
+        {
+            return parseFloat(d.y);
+        }
+        else{
+          return parseFloat(d.PCA_2);
+        }
+    
+    //return parseFloat(d.y);
   });
   yExtent[0] -= bufferValue;
   yExtent[1] += bufferValue;
@@ -140,10 +158,25 @@ function visScatter2d(filedataFull,isData) {
       .selectAll("circle")
       .transition(t)
       .attr("cx", function (d) {
-        return newX(d.XVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newX(d.XVal);
+        }
+        else{
+          return newX(d.PCA_1);
+        }
+        
+
       })
       .attr("cy", function (d) {
-        return newY(d.YVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newY(d.YVal);
+        }
+        else{
+          return newY(d.PCA_2);
+        }
+
       });
   }
 
@@ -162,10 +195,24 @@ function visScatter2d(filedataFull,isData) {
     scatter
       .selectAll("circle")
       .attr("cx", function (d) {
-        return newX(d.XVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newX(d.XVal);
+        } 
+        else{
+          return newX(d.PCA_1);
+        }
+
       })
       .attr("cy", function (d) {
-        return newY(d.YVal);
+        if(dimentionalityReductionVariable=="TSNE")
+        {
+            return newY(d.YVal);
+        }
+        else{
+          return newY(d.PCA_2);
+        }
+
       });
   }
 
@@ -434,7 +481,9 @@ let Total_Volume = GTVp_Volume + GTVn_Volume;
     GTVn_Volume: GTVn_Volume,
     Total_Volume: Total_Volume,
     Hospital: item.Hospital,
-    Clusters: item.clusters,
+    KMEANS: item.KMEANS,
+    PCA_1: parseFloat(item.PCA_1),
+    PCA_2: parseFloat(item.PCA_2),
   };
 });
     //console.log("data: " + JSON.stringify(data));
@@ -540,10 +589,24 @@ scatter
   .enter()
   .append("circle")
   .attr("cx", function (d) {
-    return x(d.XVal);
+    if(dimentionalityReductionVariable=="TSNE")
+    {
+        return x(d.XVal);
+    }
+    else{
+      return x(d.PCA_1);
+    }
+
   })
   .attr("cy", function (d) {
-    return y(d.YVal);
+    if(dimentionalityReductionVariable=="TSNE")
+    {
+        return y(d.YVal);
+    }
+    else{
+      return y(d.PCA_2);
+    }
+
   })
   .attr("r", (d) => sizeScale(d[sizeVariable]))
   .attr("fill", function (d) {
@@ -691,7 +754,7 @@ if (firstRun) {
     // Check if all required columns are present in the CSV
     return requiredColumns.every(column => data[0].hasOwnProperty(column));
   }*/
-  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latent_segment150.csv";
+  var filePath = "/_data/hecktor2022/processed-croppedv3-1_5/meta/latentVect.csv";
   var filename = filePath.substring(filePath.lastIndexOf('/') + 1);
   //var filename = filePath.split('/').pop();
   // Create an XMLHttpRequest object to load the file
@@ -753,12 +816,17 @@ if (Object.keys(lastLine).length === 0 || (Object.keys(lastLine).every(key => la
   }
   var optionValues = [
 "GTVp_Volume",
-    "GTVn_Volume", "Total_Volume", "Hospital","Clusters"
+    "GTVn_Volume", "Total_Volume", "Hospital","KMEANS"
   ]; 
 
-  populateDropdown("dropdownColorOption","Total_Volume",optionValues);
+  populateDropdown("dropdownColorOption","KMEANS",optionValues);
   // Remove the last element
   optionValues.pop();
-  populateDropdown("dropdownSizeOption","GTVn_Volume",optionValues);
+  optionValues.pop();
+  populateDropdown("dropdownSizeOption","Total_Volume",optionValues);
+
+
+
+
   firstRun = false;
 }
