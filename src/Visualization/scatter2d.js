@@ -435,6 +435,8 @@ let Total_Volume = GTVp_Volume + GTVn_Volume;
     Total_Volume: Total_Volume,
     Hospital: item.Hospital,
     KMEANS: item.KMEANS,
+    PCA_X: item.PCA_X,
+    PCA_Y: item.PCA_Y,
   };
 });
     //console.log("data: " + JSON.stringify(data));
