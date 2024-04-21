@@ -422,7 +422,9 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             listLatents_scaled = scaler.fit_transform(listLatents)
             
             # Apply DBSCAN on the normalized data
-            dbScanData = DBSCAN(eps=0.5, min_samples=5).fit(listLatents_scaled)
+            # Increase eps to consider larger neighborhoods for clustering
+            # Decrease min_samples to require fewer points in a neighborhood to form a cluster
+            dbScanData = DBSCAN(eps=1.0, min_samples=3).fit(listLatents_scaled)
            
 
 
