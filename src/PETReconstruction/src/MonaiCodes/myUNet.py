@@ -17,13 +17,15 @@ class Identity(nn.Module):
 
 class UNetAutoEncoder(torch.nn.Module):
 
-    def __init__(self, inChannel, outChannel, channels, useSkipConnections, returnLatent, verbose=False):
+    def __init__(self, inChannel, outChannel, channels, useSkipConnections, returnLatent, variationalLatent=False, verbose=False):
         # super(UNetAutoEncoder, self).__init__()
         super().__init__()
 
         self.useSkipConnections = useSkipConnections
-        self.verbose = verbose
-        self.returnLatent = returnLatent
+        self.returnLatent       = returnLatent
+        self.variationalLatent  = variationalLatent
+        self.verbose            = verbose
+        print ('\n [UNetAutoEncoder] - useSkipConnections: ', useSkipConnections, ' || returnLatent: ', returnLatent, ' || variationalLatent: ', variationalLatent)
 
         # Step 1 - Build encoder
         self.encoderBlockList          = torch.nn.ModuleList()
@@ -45,8 +47,14 @@ class UNetAutoEncoder(torch.nn.Module):
                 poolUnit = Identity()
                 
             self.encoderBlockDownSampleList.append(poolUnit)
+        
+        # Step 2 - Build variational latent space
+        if self.variationalLatent:
+            self.latentMeanUnit   = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channels[-1], out_channels=channels[-1], strides=1, act=None, norm=None)
+            self.latentLogVarUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channels[-1], out_channels=channels[-1], strides=1, act=None, norm=None)
+            self.latentActNormUnit = monai.networks.blocks.ADN(in_channels=channels[-1], act="PRELU", norm="INSTANCE", norm_dim=3, dropout_dim=1)
             
-        # Step 2 - Build decoder
+        # Step 3 - Build decoder
         self.decoderUpsampleList = torch.nn.ModuleList()
         self.decoderBlockList    = torch.nn.ModuleList()
         for channelID, channelCount in enumerate(channels[::-1]):
@@ -77,7 +85,13 @@ class UNetAutoEncoder(torch.nn.Module):
             else:
                 convUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=inChannelConv, out_channels=outChannelThis, norm=None, act=None)
             self.decoderBlockList.append(convUnit)
-            
+
+    def reparameterize(self, mu, logvar):
+        std = torch.exp(0.5*logvar)
+        eps = torch.randn_like(std)
+        zPreNorm = mu + eps*std
+        return zPreNorm
+
     def forward(self, x):
 
         try:
@@ -93,7 +107,15 @@ class UNetAutoEncoder(torch.nn.Module):
                 if self.verbose: print (' - xEncoder: ', xEncoder.shape, ' || xEncoderDown: ', xEncoderDown.shape)
                 xEncoder     = xEncoderDown
             
-            # Step 2 - Decoder
+            # Step 2 - Variational Latent Space
+            if self.variationalLatent:
+                zMean    = self.latentMeanUnit(xEncoder)
+                zLogVar  = self.latentLogVarUnit(xEncoder)
+                zPreNorm = self.reparameterize(zMean, zLogVar)
+                xEncoder = self.latentActNormUnit(zPreNorm)
+                if self.verbose: print (' - zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
+
+            # Step 3 - Decoder
             if self.verbose: print ('')
             xDecoder = xEncoder
             for decoderBlockId, decoderBlock in enumerate(self.decoderBlockList):
@@ -112,10 +134,16 @@ class UNetAutoEncoder(torch.nn.Module):
                     if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoder: ', xDecoder.shape)
                 
             # Step 3 - Return
-            if self.returnLatent:
-                return xEncoder, xDecoder
+            if self.variationalLatent:
+                if self.returnLatent:
+                    return zMean, zLogVar, zPreNorm, xDecoder # during inference
+                elif not self.returnLatent:
+                    return zMean, zLogVar, xDecoder # during training
             else:
-                return xDecoder
+                if self.returnLatent:
+                    return xEncoder, xDecoder
+                else:
+                    return xDecoder
 
         except:
             traceback.print_exc()
@@ -127,9 +155,9 @@ if __name__ == "__main__":
 
     try:
 
-        if 1:
+        if 0:
             channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
-            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=True, verbose=True)
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, verbose=True)
             model = model.cuda()
             
             X = torch.randn(2, 1, 96, 96, 96).cuda()
@@ -141,7 +169,37 @@ if __name__ == "__main__":
             torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myUnet.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
             import onnx
             onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myUnet.onnx')), 'myUnet.onnx')
-    
+
+        # myAESeg
+        elif 0:
+            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, verbose=True)
+            model = model.cuda()
+            
+            X = torch.randn(2, 1, 96, 96, 96).cuda()
+            z, Y = model(X)
+            print ('\n - Y: ', Y.shape, ' || z: ', z.shape)
+            
+            print (torchsummary.summary(model, (1, 96, 96, 96)))
+            torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myAESeg.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+            import onnx
+            onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myAESeg.onnx')), 'myAESeg.onnx')
+        
+        # myAESeg (variational)
+        elif 1:
+            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, variationalLatent=True, verbose=True)
+            model = model.cuda()
+            
+            X = torch.randn(2, 1, 96, 96, 96).cuda()
+            zMean, zLogVar, zPreNorm, Y = model(X)
+            print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
+
+            print (torchsummary.summary(model, (1, 96, 96, 96)))
+            torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myAESegVariational.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+            import onnx
+            onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myAESegVariational.onnx')), 'myAESegVariational.onnx')
+
     except:
         traceback.print_exc()
         pdb.set_trace()

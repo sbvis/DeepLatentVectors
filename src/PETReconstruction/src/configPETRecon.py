@@ -25,13 +25,16 @@ KEY_NEURALNET = "neuralnet"
 KEY_LR = "lr"
 KEY_EPOCHS = "epochs"
 
-# Model Names
-KEY_UNET_V1          = "unet_v1"
-KEY_AUTOENCODER_V1   = "autoencoder_v1"
-KEY_MYAUTOENCODER_V1 = "myautoencoder_v1"
+# Model Names - Recon
+KEY_UNET_V1             = "unet_v1"
+KEY_AUTOENCODER_V1      = "autoencoder_v1"
+KEY_MYAUTOENCODER_V1    = "myautoencoder_v1"
+KEY_MYVARAUTOENCODER_V1 = "myvarautoencoder_v1"
 
-KEY_UNET_SEG_V1 = "unet_seg_v1"
-KEY_MYUNET_SEG_V1 = "myunet_seg_v1"
+# Model Names - Seg
+KEY_UNET_SEG_V1          = "unet_seg_v1"
+KEY_MYUNET_SEG_V1        = "myunet_seg_v1"
+KEY_MYAUTOENCODER_SEG_V1 = "myautoencoder_seg_v1"
 
 KEY_MODEL_LOAD = "model_load"
 KEY_MODEL_LOAD_BOOL = "model_load_bool"
@@ -82,6 +85,7 @@ KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50 = "loss-perceptual-fake3d-radnet-resn
 KEY_STR_PERCEPTUAL  = "perceptual"
 KEY_LOSS_DICE       = "loss-dice"
 KEY_LOSS_DICECE     = "loss-dicece"
+KEY_LOSS_KLDIV      = "loss-kldiv"
 
 KEY_SSIM_WINDOW = "ssim_window"
 

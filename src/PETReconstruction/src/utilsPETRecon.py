@@ -31,7 +31,7 @@ from sklearn.cluster import KMeans
 #               MODEL FUNCTIONS                 #
 #################################################
 
-def saveModel(epoch, epochPath, model, optimizer=None):
+def saveModel(epoch, epochPath, model, optimizer=None, lr=None):
 
     try:
         
@@ -43,6 +43,8 @@ def saveModel(epoch, epochPath, model, optimizer=None):
         torchSaveDict = {config.KEY_MODEL_STATE_DICT: model.state_dict(), config.KEY_EPOCH: epoch}
         if optimizer is not None:
             torchSaveDict[config.KEY_OPTIMIZER_STATE_DICT] = optimizer.state_dict()
+        if lr is not None:
+            torchSaveDict[config.KEY_LR] = lr
         
         # Step 3 - Save the model
         torch.save(torchSaveDict, pathModelWeights) # torch.save(model.state_dict(), pathModelWeights)
@@ -67,6 +69,14 @@ def getModel(modelName):
         elif modelName == config.KEY_MYAUTOENCODER_V1:
             channels = [16, 32, 64, 128, 256]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
+        
+        elif modelName == config.KEY_MYAUTOENCODER_SEG_V1:
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
+
+        elif modelName == config.KEY_MYVARAUTOENCODER_V1:
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=False)
 
         elif modelName == config.KEY_UNET_SEG_V1:
             model = monai.networks.nets.UNet(in_channels=1, out_channels=3, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
@@ -126,6 +136,29 @@ def loadModel(modelPath, modelName=None, model=None, optimizer=None):
     else:   
         return loadedModel
 
+def saveModelAsOnnx(model, modelPath, inputTensor, verbose=False):
+    """
+    NOTE: Untested function
+    """
+
+    try:
+
+        # Step 1 - Set model to eval
+        model.eval()
+
+        # Step 2 - Set input tensor
+        inputTensor = inputTensor.to(config.DEVICE)
+        if verbose: print (f" - [utils->saveModelAsOnnx()] inputTensor.shape: {inputTensor.shape}")
+
+        # Step 3 - Export the model
+        import onnx
+        torch.onnx.export(model, inputTensor, modelPath, verbose=verbose)
+        onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myUnet.onnx')), 'myUnet.onnx')
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+
 #################################################
 #                LOSS FUNCTIONS                 #
 #################################################
@@ -164,6 +197,9 @@ def getLossFunctions(lossDict):
                     # lossFunc = monai.losses.DiceCELoss(to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
                     print (" - [utils->getLossFunctions()] Using DiceCELoss with include_background=False")
                     lossFunc = monai.losses.DiceCELoss(include_background=False, to_onehot_y=True, softmax=True, lambda_dice=1.0, lambda_ce=1.0)
+                
+                elif lossStr == config.KEY_LOSS_KLDIV:
+                    lossFunc = getKLDivergenceForVarAE
 
                 else:
                     print (f"Loss function not found: {lossStr}")
@@ -185,7 +221,7 @@ def getLossFunctions(lossDict):
     
     return criteriaDict
 
-def getLossValues(lossDict, yGT, yPred):
+def getLossValues(lossDict, yGT, yPred, latentMean=None, latentLogVar=None):
 
     lossObj = {}
     lossTotal = 0.0
@@ -201,6 +237,8 @@ def getLossValues(lossDict, yGT, yPred):
                     yPredCPU = yPred.cpu()
                     yGTCPU   = yGT.cpu()
                     lossValue         = lossFunc(yPredCPU, yGTCPU)
+                elif lossStr == config.KEY_LOSS_KLDIV:
+                    lossValue         = lossFunc(latentMean, latentLogVar)
                 else:
                     lossValue         = lossFunc(yPred, yGT)
             except:
@@ -217,6 +255,21 @@ def getLossValues(lossDict, yGT, yPred):
         pdb.set_trace()
     
     return lossObj, lossTotal
+
+def getKLDivergenceForVarAE(mu, logvar):
+    """
+    Compute the KL Divergence for a Variational AutoEncoder
+    """
+
+    try:
+
+        # Step 1 - Compute the KLDivergence
+        KLD = -0.5 * torch.mean(1 + logvar - mu.pow(2) - logvar.exp())
+        return KLD
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
 
 #################################################
 #              LOGGER FUNCTIONS                 #
@@ -642,10 +695,7 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
         pdb.set_trace()
         print (f' - [Trainer.val()] Exception:')
 
-
 def validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=None,DIR_MODELS=None,DIR_LABEL=None,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False):
-
-    
             
     # Step 0.1 - For latent embeddings
     listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
@@ -748,3 +798,6 @@ def validationSegmentation(expName, modelName, epoch, patientNames, patientLabel
         print(' -------------------------------------- \n')
         print("output saved to ", outputPath / config.KEY_LATENTSPACE_RECON_NPZ)
         
+
+if __name__ == "__main__":
+    pass

@@ -13,8 +13,6 @@ import nibabel as nib
 from pathlib import Path
 import matplotlib.pyplot as plt
 
-
-
 ##########################################################
 #                         TRAIN
 ##########################################################
@@ -88,30 +86,25 @@ class Trainer:
         
         try:
             
+            # Step 0 - Init
+            totalLoss = 0
+            latentMean, latentLogVar = None, None
+
             # Step 1 - Forward pass
             ptImage = ptImage.to(config.DEVICE) # [B,C=1,H,W,D]
             outputs = self.model(ptImage)
-            if type(outputs) == set:
-                latent, outputs = outputs
-            totalLoss = 0
-
-            # Step 2 - Loop over losses
-            if 0:
-                totalLoss, objLossVals = utils.getLossValues(self.trainCriteria, outputs, ptImage)
-                for criterion in self.trainCriteria: trainingEpochLosses[criterion] += objLossVals[criterion].item()
-            elif 1:
-                for criterion in self.trainCriteria:
+            
+            if type(outputs) == tuple:
+                if len(outputs) == 2:
+                    latent, outputs = outputs
+                elif len(outputs) == 3:
+                    latentMean, latentLogVar, outputs = outputs
                     
-                    # Step 2.1 - Get loss params
-                    lossFunc = self.trainCriteria[criterion][config.KEY_FUNCTION]
-                    lossWeight = self.trainCriteria[criterion][config.KEY_WEIGHT]
-
-                    # Step 2.2 - Calculate loss
-                    lossValue         = lossFunc(outputs, ptImage)
-                    lossValueWeighted = lossWeight * lossValue
-                    totalLoss         += lossValueWeighted
-                    trainingEpochLosses[criterion] += lossValue.item()    
-
+            # Step 2 - Loop over losses
+            objLossVals, totalLoss = utils.getLossValues(self.trainCriteria, ptImage, outputs, latentMean, latentLogVar)
+            for criterion in self.trainCriteria: 
+                trainingEpochLosses[criterion] += objLossVals[criterion]  
+            
             # Step 3 - Backward pass and optimization
             self.optimizer.zero_grad()
             totalLoss.backward()
@@ -166,7 +159,7 @@ class Trainer:
                 # Step 4 - Model Save
                 self.epochPath = self.modelPath / config.KEY_EPOCH_STR.format(epoch)
                 if epoch % self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_MODEL_SAVE_RATE] == 0:
-                    utils.saveModel(epoch, self.model, self.epochPath)
+                    utils.saveModel(epoch, self.epochPath, self.model, self.optimizer, self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_LR])
 
                 # Step 5 - Perform validation
                 if epoch % trainParams[config.KEY_MODEL_PARAMS][config.KEY_VAL_RATE] == 0:
@@ -344,10 +337,13 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
+    # expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
+
+    # [2024-21-04] Variational Models
+    expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1'
     
     ############################# Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -360,13 +356,14 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_MYAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
+                config.KEY_NEURALNET: config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
                 #config.KEY_NEURALNET: config.KEY_UNET_V1,
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
-                    , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
+                    # , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
+                    , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 1.0}
                     
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
                 config.KEY_VAL_LOSS: {
@@ -409,7 +406,7 @@ if __name__ == "__main__":
         utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=False, saveMetrics=False,DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
 
     ############################## Low-Dim Visualization
-    if 1:
+    if 0:
 
         # Step 1 - tSNE params
         tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.

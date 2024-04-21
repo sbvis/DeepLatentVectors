@@ -273,12 +273,13 @@ if __name__ == "__main__":
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-LR10e1to10e4__CroppedV3-15__trial1'
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-LR10e1Fac095St2__CroppedV3-15__trial1'
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1'
-    #expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works!
-    expName    = 'SegmentationExperiment'
+    # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works!
     
+    # [2024-04-21] Trial 2
+    expName   = 'PETSeg-MyAEV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1'
     
     ################################## Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -293,9 +294,9 @@ if __name__ == "__main__":
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_MODEL_LOAD: {
-                    config.KEY_MODEL_LOAD_BOOL: True, config.KEY_MODEL_LOAD_EPOCH: 150
+                    config.KEY_MODEL_LOAD_BOOL: False, config.KEY_MODEL_LOAD_EPOCH: -1
                 },
-                config.KEY_NEURALNET: config.KEY_MYUNET_SEG_V1, # []
+                config.KEY_NEURALNET: config.KEY_MYAUTOENCODER_SEG_V1, # [config.KEY_MYUNET_SEG_V1, config.KEY_MYAUTOENCODER_SEG_V1]
                 config.KEY_LR: 0.1,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
@@ -309,7 +310,7 @@ if __name__ == "__main__":
                 config.KEY_VAL_RATE       : 5
             }
             , config.KEY_LOGGER_PARAMS: {
-                config.KEY_LOG_BOOL          : True,
+                config.KEY_LOG_BOOL          : False,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
                 config.KEY_IMAGE_SAVE_RATE     : 1000,
                 config.KEY_3D_IMAGE_SAVE_RATE  : 1000,
@@ -348,7 +349,7 @@ if __name__ == "__main__":
 
 
     ############################## Low-Dim Visualization
-    if 1:
+    if 0:
 
         # Step 1 - tSNE params
         tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
