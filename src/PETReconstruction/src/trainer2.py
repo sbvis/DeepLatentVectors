@@ -345,7 +345,7 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    expName   = "PETRecon-MyAutoencoderV2-MSE__CroppedV3-15"
+    expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15"
     
     ############################# Train
     if 1:
@@ -367,7 +367,7 @@ if __name__ == "__main__":
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
-                    , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
+                    #, config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
                     
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
                 config.KEY_VAL_LOSS: {
