@@ -18,7 +18,6 @@ import matplotlib.pyplot as plt
 ##########################################################
 class Trainer:
 
-    
     def __init__(self, trainParams) -> None:
         
         # Step 0 - Init
@@ -179,11 +178,8 @@ class Trainer:
             Path(epochImagePaths).mkdir(parents=True, exist_ok=True)
             valSliceId = 48 # i.e., pet_shape[2]//2
 
-            #valLossSlice = monai.losses.SSIMLoss(spatial_dims=2, win_size=48)
             valLossSlice = torch.nn.MSELoss()
-            #config.KEY_LOSS = config.KEY_LOSS_MSE
-            #valLossSlice = config.KEY_VAL_LOSS[config.KEY_LOSS]
-            #print(f" - [Trainer.val()] valLossSlice: {valLossSlice}")
+            
             if epoch ==1:
                 for valPatientIdx in self.valPatientIdxs:
                     self.valGTCollectedBool[valPatientIdx]=False
@@ -197,9 +193,17 @@ class Trainer:
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
                 if epoch ==1:
                     self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
+                
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
-                    petValPred = self.model(petValGT) # [1,1,H,W,D]
+                    outputs = self.model(petValGT) # [1,1,H,W,D]
+                    if type(outputs) == tuple:
+                        if len(outputs) == 2:
+                            latent, petValPred = outputs
+                        elif len(outputs) == 3:
+                            latentMean, latentLogVar, petValPred = outputs
+                        elif len(outputs) == 4:
+                            latentMean, latentLogVar, latent, petValPred = outputs
                     
                     for criterion in self.valCriteria:
                         criterionFunc = self.valCriteria[criterion][config.KEY_FUNCTION]
@@ -338,15 +342,15 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    # expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"
-    # expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15"
+    expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"     # config.KEY_MYAUTOENCODER_V1
+    # expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15" # config.KEY_MYAUTOENCODER_V2
 
     # [2024-21-04] Variational Models
-    expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1'
+    # expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_V1
     
     
     ############################# Train
-    if 1:
+    if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -391,11 +395,10 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 0:
-        modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
-        epoch       = 60
-        patientNames = utils.getPatientNames(DIR_DATA, random=None) # getPatientNames(DIR_DATA, random=2)
-        
+    elif 1:
+        modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
+        epoch       = 100
+        patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
            
         metricsObj     = {
@@ -406,27 +409,31 @@ if __name__ == "__main__":
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
         } 
 
-        utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=False, saveMetrics=False,DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
+        utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
+            , saveLatent=True, saveImage=False, saveMetrics=False
+            , DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
 
     ############################## Low-Dim Visualization
-    if 0:
+    if 1:
 
         # Step 1 - tSNE params
-        tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
-        tsneIterations = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
+        tsnePerplexity   = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
+        tsneIterations   = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
         tsneLearningRate = 200.0 # Description: 
-        tsneAngle = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
+        tsneAngle        = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
         tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
-        epoch = 60
         numberofTSNELowerDimensions = 2
         numberofClustersForClusteringAlgorithm = 4
         pcaDimensions = 2
+
+        epoch = 100
+        
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
-        inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
+        inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-        visualizationFilePath=Path(DIR_CSV)
-        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
+        visualizationFilePath = Path(DIR_CSV)
+        utils.performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
 """
 To run the code
 ----------------

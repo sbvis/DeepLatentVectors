@@ -155,9 +155,10 @@ if __name__ == "__main__":
 
     try:
 
-        if 1:
-            #channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
-            channels = [4, 8, 16, 32, 64]
+        # myUNetSeg
+        if 0:
+            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
+            # channels = [4, 8, 16, 32, 64]
             model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=True, verbose=True)
             model = model.cuda()
             
@@ -173,33 +174,39 @@ if __name__ == "__main__":
 
         # myAESeg
         elif 0:
-            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
-            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, verbose=True)
-            model = model.cuda()
-            
             X = torch.randn(2, 1, 96, 96, 96).cuda()
-            z, Y = model(X)
-            print ('\n - Y: ', Y.shape, ' || z: ', z.shape)
+            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
             
-            print (torchsummary.summary(model, (1, 96, 96, 96)))
-            torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myAESeg.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
-            import onnx
-            onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myAESeg.onnx')), 'myAESeg.onnx')
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, verbose=True)
+            model = model.cuda()
+            # z, Y = model(X)
+            # print ('\n - Y: ', Y.shape, ' || z: ', z.shape)
+            Y = model(X)
+            print ('\n - Y: ', Y.shape)
+            
+            onnxName = 'myAESeg.onnx'
         
         # myAESeg (variational)
         elif 1:
-            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
-            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, variationalLatent=True, verbose=True)
-            model = model.cuda()
-            
             X = torch.randn(2, 1, 96, 96, 96).cuda()
-            zMean, zLogVar, zPreNorm, Y = model(X)
-            print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
+            channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
+            # model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, variationalLatent=True, verbose=True)
+            # model = model.cuda()            
+            # zMean, zLogVar, zPreNorm, Y = model(X)
+            # print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
+            model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=True)
+            model = model.cuda()            
+            zMean, zLogVar, Y = model(X)
+            print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape)
 
+            onnxName = 'myAESegVariational.onnx'
+
+        ########## Save as .onnx
+        if 0:
             print (torchsummary.summary(model, (1, 96, 96, 96)))
-            torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'myAESegVariational.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
+            torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), onnxName, verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
             import onnx
-            onnx.save(onnx.shape_inference.infer_shapes(onnx.load('myAESegVariational.onnx')), 'myAESegVariational.onnx')
+            onnx.save(onnx.shape_inference.infer_shapes(onnx.load(onnxName)), onnxName)
 
     except:
         traceback.print_exc()

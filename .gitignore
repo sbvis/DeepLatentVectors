@@ -3,6 +3,7 @@
 *.xlsx
 *.pth
 .pth
+.onnx
 
 ! _data/hecktor2022/processed-croppedv1-2_0/labels/*.nii.gz
 ! _data/hecktor2022/processed-croppedv1-2_0/meta/*.csv
@@ -18,6 +19,8 @@ _data
 _logs
 src/PETReconstruction/wandb
 wandb
+_tmp
+
 # Python
 __pycache__
 *.py[cod]

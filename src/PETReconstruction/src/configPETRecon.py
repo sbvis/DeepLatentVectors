@@ -29,12 +29,15 @@ KEY_EPOCHS = "epochs"
 KEY_UNET_V1             = "unet_v1"
 KEY_AUTOENCODER_V1      = "autoencoder_v1"
 KEY_MYAUTOENCODER_V1    = "myautoencoder_v1"
+KEY_MYAUTOENCODER_V2    = "myautoencoder_v2"
 KEY_MYVARAUTOENCODER_V1 = "myvarautoencoder_v1"
+KEY_MYVARAUTOENCODER_V2 = "myvarautoencoder_v2"
 
 # Model Names - Seg
-KEY_UNET_SEG_V1          = "unet_seg_v1"
-KEY_MYUNET_SEG_V1        = "myunet_seg_v1"
-KEY_MYAUTOENCODER_SEG_V1 = "myautoencoder_seg_v1"
+KEY_UNET_SEG_V1             = "unet_seg_v1"
+KEY_MYUNET_SEG_V1           = "myunet_seg_v1"
+KEY_MYAUTOENCODER_SEG_V1    = "myautoencoder_seg_v1"
+KEY_MYVARAUTOENCODER_SEG_V1 = "myvarautoencoder_seg_v1"
 
 KEY_MODEL_LOAD = "model_load"
 KEY_MODEL_LOAD_BOOL = "model_load_bool"
@@ -103,3 +106,10 @@ KEY_COLUMN_X = "x"
 KEY_COLUMN_Y = "y"
 FILENAME_LATENT_RECON_CSV = "latent_recon.csv"
 FILENAME_LATENT_RECON_PNG = "latent_recon.png"
+
+KEY_COLUMN_TUMOR_VOLUMES = 'Tumor_Volumes'
+KEY_LABEL_GTVP = '1'
+KEY_LABEL_GTVN = '2.1' 
+
+KEY_COLUMN_PCA_1 = "PCA_1"
+KEY_COLUMN_PCA_2 = "PCA_2"

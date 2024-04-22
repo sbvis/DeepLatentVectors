@@ -61,6 +61,8 @@ def getModel(modelName):
     try:
 
         # Step 1 - Get neural arch
+
+        ###################### RECONSTRUCTION MODELS ######################
         if modelName == config.KEY_AUTOENCODER_V1:
             model = AutoEncoder.UnetModified_AutoEncoder(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
                 
@@ -68,24 +70,36 @@ def getModel(modelName):
             model = monai.networks.nets.UNet(in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2]) # params = 2M
         
         elif modelName == config.KEY_MYAUTOENCODER_V1:
-            #channels = [16, 32, 64, 128, 256]
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
+        
+        elif modelName == config.KEY_MYAUTOENCODER_V2:
             channels = [4, 8, 16, 32, 64]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
         
-        elif modelName == config.KEY_MYAUTOENCODER_SEG_V1:
-            channels = [16, 32, 64, 128, 256]
-            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
-
         elif modelName == config.KEY_MYVARAUTOENCODER_V1:
             channels = [16, 32, 64, 128, 256]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=False)
+        
+        elif modelName == config.KEY_MYVARAUTOENCODER_V2:
+            channels = [4, 8, 16, 32, 64]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=False)
 
+        ###################### SEGMENTATION MODELS ######################
         elif modelName == config.KEY_UNET_SEG_V1:
             model = monai.networks.nets.UNet(in_channels=1, out_channels=3, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
 
         elif modelName == config.KEY_MYUNET_SEG_V1:
             channels = [16, 32, 64, 128, 256]
             model    = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=True, returnLatent=False, verbose=False)
+        
+        elif modelName == config.KEY_MYAUTOENCODER_SEG_V1:
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
+
+        elif modelName == config.KEY_MYVARAUTOENCODER_SEG_V1:
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=False)
 
         # Step 2 - Move to device
         model = model.to(config.DEVICE)
@@ -413,7 +427,7 @@ def append_to_dict_of_dict(main_dict, key1, key2, value):
 #                    TSNE                       #
 #################################################
 
-def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2,visualizationFilePath=None):
+def performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2,visualizationFilePath=None):
 
     """
     Params
@@ -456,8 +470,6 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                     listPaths.append(path[0][start_index:])
             
             listPaths = np.array(listPaths)
-            #print("listPaths", listPaths) 
-            #listPaths      = np.array([npzData[config.KEY_COLUMN_PATH]]).T # [len(patients), 1]
             listLatents    = np.array(npzData[config.KEY_COLUMN_LATENT]) # [len(patients), dim=?]
             print("##########Parameters##########")
             print("TSNE:Perplexity", tsnePerplexity)
@@ -469,11 +481,12 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             print("KMeans:NumberOFClusters", NumberOFClusters)
             print("PCA:Dimensions", PCADimensions)
             print("##############################")   
+            
             # Step 2.1 - tSNE KMEANS,DBSCAN and PCA
-            tsneData = TSNE(n_components=TSNEDimensions, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
-            kmeans = KMeans(n_clusters=NumberOFClusters, n_init=10, random_state=0).fit(listLatents)
+            tsneData    = TSNE(n_components=TSNEDimensions, perplexity=tsnePerplexity, n_iter=tsneIterations, learning_rate=tsneLearningRate, angle=tsneAngle, early_exaggeration=tsneEarlyExaggeration).fit_transform(listLatents)  # [len(patients), 2]
+            kmeans      = KMeans(n_clusters=NumberOFClusters, n_init=10, random_state=0).fit(listLatents)
             clusterData = kmeans.labels_
-            pcaData = PCA(n_components=PCADimensions).fit_transform(listLatents)           
+            pcaData     = PCA(n_components=PCADimensions).fit_transform(listLatents)           
             # Increase eps to consider larger neighborhoods for clustering
             # Decrease min_samples to require fewer points in a neighborhood to form a cluster
             
@@ -486,16 +499,12 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
             # Decrease min_samples to require fewer points in a neighborhood to form a cluster
             #dbScanData = DBSCAN(eps=1.0, min_samples=3).fit(listLatents_scaled)
            
-
-
-
             # Step 2.2 - Make tSNE dataframe (for join later)
-            listPaths = listPaths.reshape(-1, 1)
+            listPaths  = listPaths.reshape(-1, 1)
             dfTSNEData = np.concatenate((listPatientIDs, tsneData, listPaths), axis=1) # [len(patients), 4]
             dfTSNE     = pd.DataFrame(dfTSNEData, columns=[config.KEY_COLUMN_PATIENT, config.KEY_COLUMN_X, config.KEY_COLUMN_Y, config.KEY_COLUMN_PATH])
             dfTSNE[config.KEY_COLUMN_X] = dfTSNE[config.KEY_COLUMN_X].astype(float)
             dfTSNE[config.KEY_COLUMN_Y] = dfTSNE[config.KEY_COLUMN_Y].astype(float)
-            # Add 'clusters' column to dfTSNE
             dfTSNE['KMEANS'] = clusterData
             
             # Create a dictionary mapping original labels to new labels
@@ -540,17 +549,68 @@ def performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,t
                 dfFinal.to_csv(visualizationFileLoc / ("latentVect.csv"), index=False)
                 dfFinal.to_csv(outputFilePath / config.FILENAME_LATENT_RECON_CSV, index=False)
                 
-            if 0:
+            if 1:
                 # Step 2.3 - Plot
-                plt.scatter(dfTSNE[config.KEY_COLUMN_X].tolist(), dfTSNE[config.KEY_COLUMN_Y].tolist())
+                gtvVolumes     = [eval(each) for each in dfFinal[config.KEY_COLUMN_TUMOR_VOLUMES].tolist()]
+                gtvpVolumes    = np.array([int(volumeObj.get(config.KEY_LABEL_GTVP, 1)) for volumeObj in gtvVolumes])
+                gtvpEdgeColors = ['red' if volume == 1 else 'blue' for volume in gtvpVolumes]
+                print (f" - [trainer2.performTSNE()] gtvpVolumes==1: {np.argwhere(gtvpVolumes == 1).shape[0]} / {np.argwhere(gtvpVolumes).shape[0]}")
+                gtvnVolumes = np.array([np.sum(volumeObj.get(config.KEY_LABEL_GTVN, [])) for volumeObj in gtvVolumes])
+                gtvnVolumes[gtvnVolumes == 0.0] = 1
+                gtvnEdgeColors = ['red' if volume == 1 else 'blue' for volume in gtvnVolumes]
+                print (f" - [trainer2.performTSNE()] gtvnVolumes==1: {np.argwhere(gtvnVolumes == 1).shape[0]} / {np.argwhere(gtvnVolumes).shape[0]}")
+                gtvTotalVolumes = gtvpVolumes + gtvnVolumes
+
+                # pdb.set_trace()
+                tsneX = dfFinal[config.KEY_COLUMN_X].tolist()
+                tsneY = dfFinal[config.KEY_COLUMN_Y].tolist()
+                pcaX = dfFinal[config.KEY_COLUMN_PCA_1].tolist()
+                pcaY = dfFinal[config.KEY_COLUMN_PCA_2].tolist()
+                idxsNoGTVp = np.argwhere(gtvpVolumes == 1).flatten()
+                idxsNoGTVn = np.argwhere(gtvnVolumes == 1).flatten()
+                tsneXNoGTVp = [tsneX[idx] for idx in idxsNoGTVp]
+                tsneYNoGTVp = [tsneY[idx] for idx in idxsNoGTVp]
+                tsneXNoGTVn = [tsneX[idx] for idx in idxsNoGTVn]
+                tsneYNoGTVn = [tsneY[idx] for idx in idxsNoGTVn]
+                pcaXNoGTVp = [pcaX[idx] for idx in idxsNoGTVp]
+                pcaYNoGTVp = [pcaY[idx] for idx in idxsNoGTVp]
+                pcaXNoGTVn = [pcaX[idx] for idx in idxsNoGTVn]
+                pcaYNoGTVn = [pcaY[idx] for idx in idxsNoGTVn]
+
+                f,axarr = plt.subplots(2,4,figsize=(20,10))
+                axarr[0,0].set_ylabel('TSNE')
+                axarr[0,0].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist())
+                axarr[0,0].set_title('Just plain TSNE')
+                axarr[0,1].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), s=gtvpVolumes / np.max(gtvpVolumes)*100, alpha=0.5, edgecolors=gtvpEdgeColors)
+                axarr[0,1].set_title('s=GTVP Volumes')
+                axarr[0,1].scatter(tsneXNoGTVp, tsneYNoGTVp, c='red', s=10)
+                axarr[0,2].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), s=gtvnVolumes / np.max(gtvnVolumes)*100, alpha=0.5, edgecolors=gtvnEdgeColors)
+                axarr[0,2].set_title('s=GTVN Volumes')
+                axarr[0,2].scatter(tsneXNoGTVn, tsneYNoGTVn, c='red', s=10)
+                axarr[0,3].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), s=gtvTotalVolumes / np.max(gtvTotalVolumes)*100, alpha=0.5)
+                axarr[0,3].set_title('s=GTV Total Volumes')
+
+                axarr[1,0].set_ylabel('PCA')
+                axarr[1,0].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist())
+                axarr[1,0].set_title('Just plain PCA')
+                axarr[1,1].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), s=gtvpVolumes / np.max(gtvpVolumes)*100, alpha=0.5, edgecolors=gtvpEdgeColors)
+                axarr[1,1].set_title('s=GTVP Volumes')
+                axarr[1,1].scatter(pcaXNoGTVp, pcaYNoGTVp, c='red', s=10)
+                axarr[1,2].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), s=gtvnVolumes / np.max(gtvnVolumes)*100, alpha=0.5, edgecolors=gtvnEdgeColors)
+                axarr[1,2].set_title('s=GTVN Volumes')
+                axarr[1,2].scatter(pcaXNoGTVn, pcaYNoGTVn, c='red', s=10)
+                axarr[1,3].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), s=gtvTotalVolumes / np.max(gtvTotalVolumes)*100, alpha=0.5)
+                axarr[1,3].set_title('s=GTV Total Volumes')
+
+                plt.suptitle(f"TSNE and PCA for {expName} at epoch {epoch}")
+
                 plt.savefig(outputFilePath / config.FILENAME_LATENT_RECON_PNG)
-                plt.show()
+                plt.show(block=False)
+                pdb.set_trace()
 
     except:
         traceback.print_exc()
         pdb.set_trace()
-
-
 
 #################################################
 #          Patient Names  and Labels            #
@@ -606,30 +666,64 @@ def getPatientNamesAndLabels(dirData, dirLabelData, random=None):
 #                         VAL
 ##########################################################
 
-def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=True, saveMetrics=True, verbose=False, DIR_DATA=None, DIR_MODELS=None):
-
+def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=True, saveMetrics=True, DIR_DATA=None, DIR_MODELS=None, verbose=False):
+    """
+    Params
+    ------
+    expName : str, Experiment name
+    modelName : str, Model name
+    epoch : int, Epoch number
+    patientNames : list, List of patient names
+    metricsObj : dict, Metrics object
+    saveLatent : bool, Save latent space
+    saveImage : bool, Save image
+    saveMetrics : bool, Save metrics
+    verbose : bool, Verbose
+    DIR_DATA : str, Data directory
+    DIR_MODELS : str, Models directory
+    """
     try:
 
         # Step 0 - Init
-        print ('\n -------------------------------------- ')
-        print (f' - [Trainer.val()] expName   : {expName}')
-        print (f' - [Trainer.val()] modelName : {modelName}')
-        print (f' - [Trainer.val()] epoch     : {epoch}')
+        print ('\n ------------------- [utils.validationReconstruction()] ------------------- ')
+        print (f' - expName   : {expName}')
+        print (f' - modelName : {modelName}')
+        print (f' - epoch     : {epoch}')
+        print (' ----------------- ')
+        print (f' - saveLatent : {saveLatent}')
+        print (f' - saveImage  : {saveImage}')
+        print (f' - saveMetrics: {saveMetrics}')
+        print (' ----------------- ')
+
+        # Step 0.1 - Init Paths
         epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
         if not Path(modelPath).exists():
-            print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
+            print (f" - [utils.validationReconstruction()] Model Path {modelPath} does not exist.")
             pdb.set_trace()
             return
         
-        # Step 0.1 - For latent embeddings
+        # Step 0.2 - Load model
+        model = loadModel(modelPath, modelName) # NOTE: fixed by Mody
+        if saveLatent:
+            model.returnLatent = True
+        
+        # Step 0.3 - Set outputPath 
+        if saveMetrics or saveImage:
+            outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
+            Path(outputPath).mkdir(parents=True, exist_ok=True)
+
+        # Step 0.4 - Set metrics
+        metricsFuncs = getLossFunctions(metricsObj)
+
+        # Step 0.5 - For latent embeddings
         listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
 
         # Step 1 - Loop over patients
         with tqdm.tqdm(total=len(patientNames)) as valPbar:    
             for index, patientName in enumerate(patientNames):
                 
-                # Step 1.1 - Get patientId
+                # Step 1.1 - Get patientId, paths and metrics
                 if 1:           
                     patientId = patientName.split('__')[0]
                     # print (f'            - [Trainer.val()] patientName: {patientName}') # e.g. patientName: HMR-020__PT__v3
@@ -641,37 +735,35 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                         print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
                         pdb.set_trace()
                         return
-                    
-                    # Step 0.2 - Set outputPath 
-                    outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
-                    Path(outputPath).mkdir(parents=True, exist_ok=True)
 
-                    # Step 0.3 - Set metrics
-                    metricsFuncs = getLossFunctions(metricsObj)
-
-                # Step 1.2 - Load stuff (model and image) and do inference
+                # Step 1.2 - Load image and do inference
                 if 1:
 
-                    # Step 1.1 - Load model
-                    model = loadModel(modelPath, modelName) # NOTE: fixed by Mody
-                    if saveLatent:
-                        model.returnLatent = True
-
-                    # Step 1.2 - Load image
+                    # Step 1.2.1 - Load image
                     petImageGT = loadAndPreprocessPET(patientPETPath)
                     petImageGT = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
 
-                    # Step 1.3 - Perform inference (and save)
+                    # Step 1.2.2 - Perform inference (and save)
                     with torch.no_grad():
                         model.eval()
-                        if saveLatent:
-                            latent, petImagePred = model(petImageGT)
+                        outputs = model(petImageGT)
+            
+                        if type(outputs) == tuple:
+                            if len(outputs) == 2:
+                                latent, petImagePred = outputs
+                            elif len(outputs) == 3:
+                                latentMean, latentLogVar, petImagePred = outputs
+                            elif len(outputs) == 4:
+                                latentMean, latentLogVar, latent, petImagePred = outputs
                         else:
-                            petImagePred = model(petImageGT)
+                            petImagePred = outputs
                                     
-                        metricsVals, _ = getLossValues(metricsFuncs, petImagePred, petImageGT)
+                        metricsVals, _ = getLossValues(metricsFuncs, petImageGT, petImagePred)
                         metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
                         if verbose: print (f' - [Trainer.val()] metricsVals: {metricsVals}')
+                        if saveMetrics:
+                            with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
+                                json.dump(metricsVals, fp, indent=4)
 
                         if saveLatent:
                             listPatientIDs.append(patientId)
@@ -679,10 +771,6 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                             listPaths.append(str(patientPETPath))
                             listLatents.append(latent.cpu().numpy().flatten().tolist())
                             
-                        if saveMetrics:
-                            with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
-                                json.dump(metricsVals, fp, indent=4)
-                    
                         if saveImage:                                            
                             outputPathPredImg = outputPath / f"{patientName}Pred.nii.gz"
                             imgPred = nib.Nifti1Image(petImagePred[0,0].cpu().detach().numpy(), np.eye(4))
@@ -716,6 +804,7 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                             axs[1, 1].set_title('Sagittal Pred')
                             axs[1, 2].imshow(pet_val_coronal_pred, cmap='gray')
                             axs[1, 2].set_title('Coronal Pred')
+                            plt.suptitle(patientName)
                             #plt.show(block=False)
                             
                             # Step 5 - Save into file
@@ -725,7 +814,7 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
 
         if saveLatent:
             dataDict = {config.KEY_COLUMN_PATIENTID: listPatientIDs, config.KEY_COLUMN_PATH: listPaths, config.KEY_COLUMN_LATENT: listLatents}
-            np.savez(outputPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
+            np.savez(epochPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
             
         print (' -------------------------------------- \n')
     
@@ -734,109 +823,130 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
         pdb.set_trace()
         print (f' - [Trainer.val()] Exception:')
 
-def validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=None,DIR_MODELS=None,DIR_LABEL=None,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False):
-            
-    # Step 0.1 - For latent embeddings
-    listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
-    for index, patientName in enumerate(patientNames):
-        patientLabel = patientLabels[index]
-        patientId = patientName.split('__')[0]
-
-        # Step 0 - Init
-        if 1:
-            try:
-                print ('\n -------------------------------------- ')
-                print (f' - [Trainer.val()] expName   : {expName}')
-                print (f' - [Trainer.val()] modelName : {modelName}')
-                print (f' - [Trainer.val()] epoch     : {epoch}')
-                print (f' - [Trainer.val()] patientName: {patientName}')
-                print (f' - [Trainer.val()] patientId: {patientId}')
-                print (' -------------------------------------- \n')
-
-                # Step 0.1 - Init Paths
-                epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-                modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
-                patientPETPath   = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
-                patientLabelPath = Path(DIR_LABEL).joinpath(patientLabel + config.EXT_NII_GZ)
-
-                if not Path(modelPath).exists():
-                    print (f" - [trainer2.val()] Model Path {modelPath} does not exist.")
-                    pdb.set_trace()
-                    return
-
-                if not Path(patientPETPath).exists():
-                    print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
-                    pdb.set_trace()
-                    return
-
-                if not Path(patientLabelPath).exists():
-                    print (f" - [trainer2.val()] Patient Label Path {patientLabelPath} does not exist.")
-                    pdb.set_trace()
-                    return
-
-                # Step 0.2 - Set outputPath 
-                outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
-                Path(outputPath).mkdir(parents=True, exist_ok=True)
-
-                # Step 0.3 - Set metrics
-                metricsFuncs = getLossFunctions(metricsObj)
-            except:
-                traceback.print_exc()
-                pdb.set_trace()
-                print (f' - [Trainer.val()] Exception:')
-
-                # Step 1 - Load stuff (model and image) and do inference
-        if 1:
-            try:
-                # Step 1.1 - Load model
-                model = loadModel(modelPath, modelName)                    
-                if saveLatent:
-                    model.returnLatent = True
-
-                # Step 1.2 - Load image
-                petImageGT = loadAndPreprocessPET(patientPETPath)
-                petImageTensor = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
-                petLabel = loadAndPreprocessLabel(patientLabelPath)
-                petLabelTensor = torch.tensor(petLabel, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,C=1,H,W,D]
-
-                # Step 1.3 - Perform inference (and save)
-                # Step 1.3 - Perform inference (and save)
-                with torch.no_grad():
-                    model.eval()
-                    if saveLatent:
-                        latent, petImagePred = model(petImageTensor)
-                        petLabelPredLogits = petImagePred
-                    else:
-                        petImagePred = model(petImageTensor)
-                        petLabelPredLogits = petImagePred
-
-                    if saveLatent:
-                        listPatientIDs.append(patientId)
-                        listPatientNames.append(patientName)
-                        listPaths.append(str(patientPETPath))
-                        listLatents.append(latent.cpu().numpy().flatten().tolist())
-
-
-                    #petLabelPredLogits   = model(petImageTensor) # [1,C=c,H,W,D]
-                    metricsVals, _       = getLossValues(metricsFuncs, petLabelTensor, petLabelPredLogits)
-                    metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
-                    print (f' - [Trainer.val()] metricsVals: {metricsVals}')
-                    with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
-                        json.dump(metricsVals, fp, indent=4)
-
-                #if save:    
-                    #saveSegOutputToDisk([patientName], petImageTensor, petLabelTensor, petLabelPredLogits, outputPath, metricsFuncs)
-            except:
-                traceback.print_exc()
-                pdb.set_trace()
-                print (f' - [Trainer.val()] Exception:')
-
-    if saveLatent:
-        dataDict = {config.KEY_COLUMN_PATIENTID: listPatientIDs, config.KEY_COLUMN_PATH: listPaths, config.KEY_COLUMN_LATENT: listLatents}
-        np.savez(outputPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
-        print(' -------------------------------------- \n')
-        print("output saved to ", outputPath / config.KEY_LATENTSPACE_RECON_NPZ)
+def validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, saveLatent=True, saveImage=False, saveMetrics=False, DIR_DATA=None, DIR_MODELS=None, DIR_LABEL=None, verbose=False):
         
+    try:
+        # Step 0 - Init
+        print ('\n ------------------- [utils.validationSegmentation()] ------------------- ')
+        print (f' - expName   : {expName}')
+        print (f' - modelName : {modelName}')
+        print (f' - epoch     : {epoch}')
+        print (' ----------------- ')
+        print (f' - saveLatent : {saveLatent}')
+        print (f' - saveImage  : {saveImage}')
+        print (f' - saveMetrics: {saveMetrics}')
+        print (' ----------------- ')
+
+        # Step 0.1 - Init Paths
+        epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
+        modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
+        if not Path(modelPath).exists():
+            print (f" - [utils.validationSegmentation()] Model Path {modelPath} does not exist.")
+            pdb.set_trace()
+            return
+    
+        # Step 0.2 - Load model
+        model = loadModel(modelPath, modelName) # NOTE: fixed by Mody
+        if saveLatent:
+            model.returnLatent = True
+        
+        # Step 0.3 - Set outputPath 
+        if saveMetrics or saveImage:
+            outputPath = Path(epochPath).joinpath(config.KEY_FOLDERNAME_IMAGES_VAL)
+            Path(outputPath).mkdir(parents=True, exist_ok=True)
+    
+        # Step 0.4 - Set metrics
+        metricsFuncs = getLossFunctions(metricsObj)
+
+        # Step 0.3 - For latent embeddings
+        listPatientIDs, listPatientNames, listPaths, listLatents = [], [], [], []
+
+        # Step 1 - Loop over patients
+        with tqdm.tqdm(total=len(patientNames)) as valPbar:
+            for index, patientName in enumerate(patientNames):
+               
+                try:
+
+                    # Step 1.1 - Get patientId, paths and metrics
+                    if 1:
+                        patientLabel = patientLabels[index]
+                        patientId = patientName.split('__')[0]
+
+                        patientPETPath   = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
+                        patientLabelPath = Path(DIR_LABEL).joinpath(patientLabel + config.EXT_NII_GZ)
+
+                        if not Path(patientPETPath).exists():
+                            print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
+                            pdb.set_trace()
+                            return
+
+                        if not Path(patientLabelPath).exists():
+                            print (f" - [trainer2.val()] Patient Label Path {patientLabelPath} does not exist.")
+                            pdb.set_trace()
+                            return
+
+                    # Step 1.2 - Load image(S) and do inference
+                    if 1:
+                        
+                        # Step 1.2.1 - Load image(s)
+                        petImageGT     = loadAndPreprocessPET(patientPETPath)
+                        petImageTensor = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+                        petLabel       = loadAndPreprocessLabel(patientLabelPath)
+                        petLabelTensor = torch.tensor(petLabel, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,C=1,H,W,D]
+
+                        # Step 1.2.2 - Perform inference (and save)
+                        with torch.no_grad():
+                            model.eval()
+
+                            outputs = model(petImageTensor)
+                            if type(outputs) == tuple:
+                                if len(outputs) == 2:
+                                    latent, petLabelPredLogits = outputs
+                                elif len(outputs) == 3:
+                                    latentMean, latentLogVar, petLabelPredLogits = outputs
+                                elif len(outputs) == 4:
+                                    latentMean, latentLogVar, latent, petLabelPredLogits = outputs
+                            else:
+                                petLabelPredLogits = outputs # [1,C=c,H,W,D]
+
+                            metricsVals, _       = getLossValues(metricsFuncs, petLabelTensor, petLabelPredLogits)
+                            metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
+                            if verbose: print (f' - [Trainer.val()] metricsVals: {metricsVals}')
+                            if saveMetrics:
+                                with open(outputPath / f"{patientName}Metrics.json", 'w') as fp:
+                                    json.dump(metricsVals, fp, indent=4)
+
+                            if saveLatent:
+                                listPatientIDs.append(patientId)
+                                listPatientNames.append(patientName)
+                                listPaths.append(str(patientPETPath))
+                                listLatents.append(latent.cpu().numpy().flatten().tolist())
+                            
+                            if saveImage:    
+                                pass
+                                # saveSegOutputToDisk([patientName], petImageTensor, petLabelTensor, petLabelPredLogits, outputPath, metricsFuncs)
+                        
+                except:
+                    traceback.print_exc()
+                    pdb.set_trace()
+                    print (f' - [Trainer.val()] Exception:')
+
+                valPbar.update(1)
+
+        if saveLatent:
+            dataDict = {config.KEY_COLUMN_PATIENTID: listPatientIDs, config.KEY_COLUMN_PATH: listPaths, config.KEY_COLUMN_LATENT: listLatents}
+            np.savez(epochPath / config.KEY_LATENTSPACE_RECON_NPZ, **dataDict)
+        
+        print(' -------------------------------------- \n')
+
+    except:
+        traceback.print_exc()
+        pdb.set_trace()
+        print (f' - [Trainer.val()] Exception:')            
+
+##########################################################
+#                         MAIN
+##########################################################
 
 if __name__ == "__main__":
     pass
