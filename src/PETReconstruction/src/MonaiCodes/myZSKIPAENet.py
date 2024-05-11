@@ -141,14 +141,24 @@ class myZSKIPAENet(torch.nn.Module):
             if self.verbose: print ('')
             xDecoder = xEncoder
             for decoderBlockId, decoderBlock in enumerate(self.decoderBlockList):
+                
+                
                 xDecoderUp = self.decoderUpsampleList[decoderBlockId](xDecoder) 
                 if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape)
+
                 if self.useSkipConnections:
                     if self.useZSkip:
+                        zUpsampleDecoderUP = self.decoderZUpsampleList[decoderBlockId](xDecoderUp)
+                        if self.verbose: print (' - zUpsampleDecoderUP: ', zUpsampleDecoderUP.shape)    
                         #add the residual zUpsampleOutputs to each of the decoder blocks greater than 1
                         if decoderBlockId >1:
-                            xDecoder = xDecoder + zUpsampleOutputs[-1-decoderBlockId]
-                            if self.verbose: print (' - xDecoder: ', xDecoder.shape)
+                            xDecoderCat = torch.cat([zUpsampleDecoderUP, xDecoderUp], dim=1)
+                        else:
+                            xDecoderCat = xDecoderUp
+                        if self.verbose: print (' - xDecoderCat: ', xDecoderCat.shape)
+                        xDecoder = decoderBlock(xDecoderCat)
+                        if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoderCat: ', xDecoderCat.shape, ' || xDecoder: ', xDecoder.shape)
+                            
                     else:
                         if decoderBlockId < len(self.decoderBlockList) - 1:
                             #xDecoderCat = torch.cat([xEncoderOutputs[-2-decoderBlockId], xDecoderUp], dim=1)
