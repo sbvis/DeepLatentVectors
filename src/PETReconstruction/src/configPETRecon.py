@@ -32,6 +32,8 @@ KEY_MYAUTOENCODER_V1    = "myautoencoder_v1"
 KEY_MYAUTOENCODER_V2    = "myautoencoder_v2"
 KEY_MYVARAUTOENCODER_V1 = "myvarautoencoder_v1"
 KEY_MYVARAUTOENCODER_V2 = "myvarautoencoder_v2"
+KEY_MYZVARAUTOENCODER_V1 = "myzvarautoencoder_v1"
+
 
 # Model Names - Seg
 KEY_UNET_SEG_V1             = "unet_seg_v1"

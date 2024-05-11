@@ -174,7 +174,13 @@ class MyAutoEncoder(torch.nn.Module):
                 else:
                     if self.useZSkip:
                         if decoderBlockId >= 1 and decoderBlockId < len(self.decoderBlockList) - 1:  
-                            xDecoderUp = torch.add(zUpsampleOutputs[decoderBlockId-1], xDecoderUp)
+                            #either add or cat
+                            if 1:
+                                xDecoderUp = torch.add(zUpsampleOutputs[decoderBlockId-1], xDecoderUp)
+                            if 0:
+                                xDecoderUp = torch.cat()
+
+                            
                         else:
                             xDecoderUp = xDecoderUp
                     
