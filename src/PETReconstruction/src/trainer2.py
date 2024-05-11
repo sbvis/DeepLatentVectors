@@ -352,7 +352,7 @@ if __name__ == "__main__":
     
     
     ############################# Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 

@@ -75,7 +75,7 @@ def getModel(modelName):
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, verbose=False)
         elif modelName == config.KEY_MYZVARAUTOENCODER_V1:
             channels = [16, 32, 64, 128, 256]
-            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True,verbose=False, verbose=False, useZSkip=False)   
+            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True,verbose=False, useZSkip=False)   
 
         elif modelName == config.KEY_MYAUTOENCODER_V2:
             channels = [4, 8, 16, 32, 64]
