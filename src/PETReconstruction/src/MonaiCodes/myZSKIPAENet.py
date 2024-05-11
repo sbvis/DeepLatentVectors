@@ -15,12 +15,15 @@ class Identity(nn.Module):
     def forward(self, x):
         return x
 
-class myZSKIPAENet(torch.nn.Module):
+class MyAutoEncoder(torch.nn.Module):
 
     def __init__(self, inChannel, outChannel, channels, useSkipConnections, returnLatent, variationalLatent=False, verbose=False, useZSkip=False):
         # super(UNetAutoEncoder, self).__init__()
         super().__init__()
 
+        self.channels           = channels
+        self.inChannel          = inChannel
+        self.outChannel         = outChannel
         self.useSkipConnections = useSkipConnections
         self.returnLatent       = returnLatent
         self.variationalLatent  = variationalLatent
@@ -68,21 +71,21 @@ class myZSKIPAENet(torch.nn.Module):
             if self.verbose:
                 print (' - channelID: ', channelID, ' || channelCountIn(Up): ', channelCount, ' || channelCountOut(Up): ', outChannelThis)
 
-            
-            
             # Step 2.1 - Upsampling
-
             if channelID < len(channels) - 1:
                 upsampleUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channelCount, out_channels=outChannelThis, strides=2, is_transposed=True)
             else:
                 upsampleUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channelCount, out_channels=outChannelThis)
             self.decoderUpsampleList.append(upsampleUnit)
 
-            #Step 2.1.1 - for zupsampling
+            #Step 2.1.1 - for zUpSampling
             if self.useZSkip:
-                if channelID >1:
-                    strideValueForZ = 2**channelID
-                    zUpsampleUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channelCount, out_channels=outChannelThis, strides=strideValueForZ, is_transposed=True)
+                if channelID >= 1 and channelID < len(channels) - 1:
+                    strideValueForZ = 2**(channelID+1)
+                    # outChannelForZSkip = channels[::-1][channelID]
+                    zUpsampleUnit   = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channels[-1], out_channels=outChannelThis, strides=strideValueForZ
+                                                                                     , is_transposed=True
+                                                                                    , act=None, norm=None)
                     self.decoderZUpsampleList.append(zUpsampleUnit)        
             
             # Step 2.2 - Convolution
@@ -110,8 +113,6 @@ class myZSKIPAENet(torch.nn.Module):
             # Step 1 - Encoder
             if self.verbose: print (' - x: ', x.shape)
             xEncoder = x
-            #self.zOutput = xEncoder.clone()
-            self.zOutput = xEncoder.detach().cpu().numpy().copy()
             xEncoderOutputs = []
             for encoderBlockId, encoderBlock in enumerate(self.encoderBlockList):
                 xEncoder     = encoderBlock(xEncoder)
@@ -128,21 +129,21 @@ class myZSKIPAENet(torch.nn.Module):
                 zPreNorm = self.reparameterize(zMean, zLogVar)
                 xEncoder = self.latentActNormUnit(zPreNorm)
                 if self.verbose: print (' - zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
+            
             # Step 3 -ZSkipping
-            # make a for loop and store  the zUpsampleOutputs in a list
             if self.useZSkip:
                 zUpsampleOutputs=[]
                 for zUpsampleBlockId, zUpsampleBlock in enumerate(self.decoderZUpsampleList):
-                    zUpsampleOutputs.append(zUpsampleBlock(xEncoder))
+                    zUpSampledTensor = zUpsampleBlock(xEncoder)
+                    if self.verbose: print (' - zUpSampledTensor: ', zUpSampledTensor.shape)
+                    zUpsampleOutputs.append(zUpSampledTensor)
 
-            #stop here
-            
             # Step 4 - Decoder
             if self.verbose: print ('')
             xDecoder = xEncoder
             for decoderBlockId, decoderBlock in enumerate(self.decoderBlockList):
                 
-                
+                # Step 4.1 - Do upsampling
                 xDecoderUp = self.decoderUpsampleList[decoderBlockId](xDecoder) 
                 if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape)
 
@@ -171,6 +172,12 @@ class myZSKIPAENet(torch.nn.Module):
 
                             
                 else:
+                    if self.useZSkip:
+                        if decoderBlockId >= 1 and decoderBlockId < len(self.decoderBlockList) - 1:  
+                            xDecoderUp = torch.add(zUpsampleOutputs[decoderBlockId-1], xDecoderUp)
+                        else:
+                            xDecoderUp = xDecoderUp
+                    
                     xDecoder = decoderBlock(xDecoderUp)
                     if self.verbose: print (' - xDecoderUp: ', xDecoderUp.shape, ' || xDecoder: ', xDecoder.shape)
                 
@@ -227,20 +234,18 @@ if __name__ == "__main__":
             
             onnxName = 'myAESeg.onnx'
         
-        # myAESeg (variational)
+        # myAE (variational + skipVAE) - for PET Recon
         elif 1:
             X = torch.randn(2, 1, 96, 96, 96).cuda()
             channels = [16, 32, 64, 128, 256] # receptive field = [(3,5,10), (12, 14, 28), (30, 32, 64), (66, 68, 136), (138, 140, 280)], params = 7.148M (for skipConnections=True)
-            # model = UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=True, variationalLatent=True, verbose=True)
-            # model = model.cuda()            
-            # zMean, zLogVar, zPreNorm, Y = model(X)
-            # print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
-            model = myZSKIPAENet(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=True, useZSkip=True)
+            model = MyAutoEncoder(inChannel=1, outChannel=1, channels=channels
+                                  , useSkipConnections=False, returnLatent=False, variationalLatent=True, useZSkip=True
+                                  , verbose=True)
             model = model.cuda()            
             zMean, zLogVar, Y = model(X)
             print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape)
 
-            onnxName = 'zSKIPAENet.onnx'
+            onnxName = 'zSKIPAENet-v2.onnx'
 
         ########## Save as .onnx
         if 1:
