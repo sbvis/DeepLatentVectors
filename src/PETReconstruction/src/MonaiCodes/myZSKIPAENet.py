@@ -230,7 +230,7 @@ if __name__ == "__main__":
             zMean, zLogVar, Y = model(X)
             print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape)
 
-            onnxName = 'myAESegVariational.onnx'
+            onnxName = 'zSKIPAENet.onnx'
 
         ########## Save as .onnx
         if 1:
