@@ -77,7 +77,7 @@ if 1:
     # Save to CSV
     #df.to_csv('output.csv', index=False)
 
-    color_by = 'GTVp_Vol'# GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
+    color_by = 'GTVn_Count'# GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
     cmap = plt.cm.get_cmap('Oranges')
     size_by = 'total_volume'
     size = 100 * df[size_by] / df[size_by].max()
@@ -89,7 +89,7 @@ if 1:
     fig, ax = plt.subplots()
     
     # Plot the scatter plot
-    scatter = ax.scatter(df['x'], df['y'], c=cmap(norm(df[color_by].values)), s=size)
+    scatter = ax.scatter(df['x'], df['y'], c=cmap(norm(df[color_by].values)), s=size, edgecolors='grey', alpha=0.7)
     ax.set_xlabel('X')
     ax.set_ylabel('Y')
     ax.set_title('Scatter Plot')
