@@ -342,9 +342,11 @@ if __name__ == "__main__":
     ## Self-written models
     # expName   = 'PETRecon-MyAutoencoderV1-MSE__CroppedV3-15'
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
-    # expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"     # config.KEY_MYAUTOENCODER_V1
+    #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"     # config.KEY_MYAUTOENCODER_V1
     # expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15" # config.KEY_MYAUTOENCODER_V2
-
+    #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
+    expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    
     # [2024-21-04] Variational Models
     # expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_V1
     expName   = 'trial__PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15' # config.KEY_MYVARAUTOENCODER_V1
@@ -364,7 +366,7 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
+                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V1 #config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
                 #config.KEY_NEURALNET: config.KEY_UNET_V1,
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
@@ -378,14 +380,14 @@ if __name__ == "__main__":
                     config.KEY_LOSS_MSE: {}
                     # config.KEY_LOSS_SSIM_3D: {}
                     },
-                config.KEY_MODEL_SAVE_RATE: 10,
+                config.KEY_MODEL_SAVE_RATE: 1,
                 config.KEY_VAL_RATE       : 100
             }
             , config.KEY_LOGGER_PARAMS: {
                 config.KEY_LOG_BOOL: False,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
-                config.KEY_IMAGE_SAVE_RATE: 100,
-                config.KEY_3D_IMAGE_SAVE_RATE: 100,
+                config.KEY_IMAGE_SAVE_RATE: 10,
+                config.KEY_3D_IMAGE_SAVE_RATE: 10,
                 config.KEY_WANDB_IMAGE_PATIENTS: 100,
                 config.KEY_MESSSAGE_SHOW_RATE: 100
             }
