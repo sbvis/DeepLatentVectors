@@ -77,7 +77,7 @@ if 1:
     # Save to CSV
     #df.to_csv('output.csv', index=False)
 
-    color_by = 'GTVn_Count'# GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
+    color_by = 'GTVn_Vol'# GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
     cmap = plt.cm.get_cmap('Oranges')
     size_by = 'total_volume'
     size = 100 * df[size_by] / df[size_by].max()
@@ -105,7 +105,7 @@ if 1:
     sizes = df[size_by].unique()[:3]  # Get the unique sizes from your data
     labels = [str(s) for s in sizes]  # Convert sizes to string for labels
     points = [ax.scatter([], [], s=100*s/sizes.max(), label=label) for s, label in zip(sizes, labels)]
-    ax.legend(handles=points, title="Sizes")
+    ax.legend(handles=points, title=size_by)
     
     plt.show()
 
