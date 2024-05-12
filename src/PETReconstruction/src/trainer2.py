@@ -127,7 +127,7 @@ class Trainer:
             
             self.valPatientIdxs = np.random.choice(len(self.trainDataset), self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_IMAGE_PATIENTS], replace=False) # chose random patient as validation patient
             self.valGTCollectedBool = {idx:False for idx in self.valPatientIdxs}
-            print (f' - [Trainer.train()] self.valPatientIdxs: {self.valPatientIdxs}')
+            print (f' - [Trainer.train()] self.valPatientIdxs (total={len(self.valPatientIdxs)} / {len(self.trainDataset)}): {self.valPatientIdxs[:10]} ... ')
             
             # Step 1 - Loop over epochs
             epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
@@ -348,9 +348,9 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_KLD0.1__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
-
     # [2024-21-04] Variational Models
     # expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_V1
+    expName   = 'trial__PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15' # config.KEY_MYVARAUTOENCODER_V1
     
     
     ############################# Train
