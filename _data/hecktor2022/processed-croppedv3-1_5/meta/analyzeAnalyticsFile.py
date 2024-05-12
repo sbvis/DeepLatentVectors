@@ -75,10 +75,10 @@ if 1:
     df['y'] = X_embedded[:, 1]
 
     # Save to CSV
-    df.to_csv('output.csv', index=False)
+    #df.to_csv('output.csv', index=False)
 
     color_by = 'GTVp_Vol'# GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
-    cmap = plt.cm.get_cmap('viridis')
+    cmap = plt.cm.get_cmap('Oranges')
     size_by = 'total_volume'
     size = 100 * df[size_by] / df[size_by].max()
 
