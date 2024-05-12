@@ -344,8 +344,9 @@ if __name__ == "__main__":
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
     #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"     # config.KEY_MYAUTOENCODER_V1
     # expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15" # config.KEY_MYAUTOENCODER_V2
-    expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
-
+    #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
+    expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    
 
     # [2024-21-04] Variational Models
     # expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_V1

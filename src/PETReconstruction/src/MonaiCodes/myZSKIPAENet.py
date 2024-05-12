@@ -84,8 +84,8 @@ class MyAutoEncoder(torch.nn.Module):
                     strideValueForZ = 2**(channelID+1)
                     # outChannelForZSkip = channels[::-1][channelID]
                     zUpsampleUnit   = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channels[-1], out_channels=outChannelThis, strides=strideValueForZ
-                                                                                     , is_transposed=True
-                                                                                    , act=None, norm=None)
+                                                                                     , is_transposed=True)
+                                                                                    # , act=None, norm=None)
                     self.decoderZUpsampleList.append(zUpsampleUnit)        
             
             # Step 2.2 - Convolution
