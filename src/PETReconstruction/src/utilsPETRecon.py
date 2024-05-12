@@ -275,12 +275,17 @@ def getLossValues(lossDict, yGT, yPred, latentMean=None, latentLogVar=None):
 def getKLDivergenceForVarAE(mu, logvar):
     """
     Compute the KL Divergence for a Variational AutoEncoder
+    - Ref1: https://chrisorm.github.io/VAE-pyt.html
     """
 
     try:
 
         # Step 1 - Compute the KLDivergence
-        KLD = -0.5 * torch.mean(1 + logvar - mu.pow(2) - logvar.exp())
+        if 1:
+            KLD = -0.5 * torch.mean(1 + logvar - mu.pow(2) - logvar.exp()) # torch.Tensor([89]).exp() = inf
+        elif 0:
+            KLD = -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp()) # torch.Tensor([89]).exp() = inf
+            KLD /= 252 # datasetLen/batchSize = 504/2 = 252
         return KLD
 
     except:

@@ -104,23 +104,37 @@ class Trainer:
         
         try:
             
+            # Step 0 - Init
+            totalLoss = 0
+            latentMean, latentLogVar = None, None
+
             # Step 1 - Forward pass
             ptImage      = ptImage.to(config.DEVICE) # [B,C=1,H,W,D]
             labelImageGT = labelImageGT.to(config.DEVICE) # [B,C=c,H,W,D]
             outputs      = self.model(ptImage)
-            if type(outputs) == set:
-                latent, outputs = outputs
+
+            if type(outputs) == tuple:
+                if len(outputs) == 2:
+                    latent, outputs = outputs
+                elif len(outputs) == 3:
+                    latentMean, latentLogVar, outputs = outputs
+            if torch.isnan(outputs).any():
+                print (f' - [Trainer._train_step()] nan output (logits) found for {patientName}')
+                pdb.set_trace()
             
             if self.debugOnceBool:
                 print (f' - [Trainer._train_step()] ptImage.shape: {ptImage.shape} || labelImageGT.shape: {labelImageGT.shape} || outputs.shape: {outputs.shape}')
+                if latentMean is not None and latentLogVar is not None:
+                    print (f'  --- [Trainer._train_step()] latentMean.shape: {latentMean.shape} || latentLogVar.shape: {latentLogVar.shape}')
                 self.debugOnceBool = False
 
             # Step 2 - Loop over losses
-            totalLoss = 0
-            objLossVals, totalLoss = utils.getLossValues(self.trainCriteria, labelImageGT, outputs)
+            objLossVals, totalLoss = utils.getLossValues(self.trainCriteria, labelImageGT, outputs, latentMean, latentLogVar)
+            print (f' - [Trainer._train_step()] objLossVals: {objLossVals} || totalLoss: {totalLoss}')
             for criterion in self.trainCriteria: 
                 trainingEpochLosses[criterion] += objLossVals[criterion]  
-
+            # pdb.set_trace()
+            
             # Step 1.2 - Do a random save of a training output
             # if epoch % valRate == 0:
             if epoch == 1000:
@@ -132,6 +146,19 @@ class Trainer:
             # Step 3 - Backward pass and optimization
             self.optimizer.zero_grad()
             totalLoss.backward()
+            torch.nn.utils.clip_grad_norm_(self.model.parameters(), 0.1)
+            nanGrad, infGrad = False, False
+            for name, param in self.model.named_parameters():
+                if torch.isnan(param.grad).any():
+                    print (f' - [Trainer._train_step()] nan gradient found for {name}')
+                    nanGrad = True
+                if torch.isinf(param.grad).any():
+                    print (f' - [Trainer._train_step()] inf gradient found for {name}')
+                    infGrad = True
+            if nanGrad or infGrad:
+                print (f' - [Trainer._train_step()] nanGrad: {nanGrad} || infGrad: {infGrad}')
+                pdb.set_trace()
+
             self.optimizer.step()
 
         except:
@@ -153,7 +180,7 @@ class Trainer:
             # Step 0.1 - Init val vars
             self.valPatientIdxs = np.random.choice(len(self.trainDataset), self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_IMAGE_PATIENTS], replace=False) # chose random patient as validation patient
             self.valGTCollectedBool = {idx:False for idx in self.valPatientIdxs}
-            print (f' - [Trainer.train()] self.valPatientIdxs: {self.valPatientIdxs[:10]} ... ')
+            print (f' - [Trainer.train()] self.valPatientIdxs (total={len(self.valPatientIdxs)} / {len(self.trainDataset)}): {self.valPatientIdxs[:10]} ... ')
             
             # Step 1 - Loop over epochs
             epochs = self.trainParams[config.KEY_MODEL_PARAMS][config.KEY_EPOCHS]
@@ -229,9 +256,15 @@ class Trainer:
                     
                     # Step 2.2 - Perform inference
                     with torch.no_grad():
-                        labelPredTensor = self.model(petTensor)
-                        if type(labelPredTensor) == set:
-                            latent, labelPredTensor = labelPredTensor
+
+                        outputs      = self.model(petTensor)
+                        if type(outputs) == tuple:
+                            if len(outputs) == 2:
+                                latent, labelPredTensor = outputs
+                            elif len(outputs) == 3:
+                                latentMean, latentLogVar, labelPredTensor = outputs
+                        else:
+                            labelPredTensor = outputs
 
                         for criterion in self.valCriteria:
                             criterionFunc = self.valCriteria[criterion][config.KEY_FUNCTION]
@@ -274,10 +307,13 @@ if __name__ == "__main__":
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-LR10e1to10e4__CroppedV3-15__trial1'
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-LR10e1Fac095St2__CroppedV3-15__trial1'
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1'
-    # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works!
+    # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works! # modelName=config.KEY_MYUNET_SEG_V1
     
     # [2024-04-21] Trial 2
-    expName   = 'PETSeg-MyAEV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1'
+    # expName   = 'PETSeg-MyAEV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1' ## modelName=config.KEY_MYAUTOENCODER_SEG_V1
+
+    # [2024-04-22] VAE
+    expName   = 'PETSeg-MyVAE-v1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_SEG_V1
     
     ################################## Train
     if 1:
@@ -297,12 +333,13 @@ if __name__ == "__main__":
                 config.KEY_MODEL_LOAD: {
                     config.KEY_MODEL_LOAD_BOOL: False, config.KEY_MODEL_LOAD_EPOCH: -1
                 },
-                config.KEY_NEURALNET: config.KEY_MYAUTOENCODER_SEG_V1, # [config.KEY_MYUNET_SEG_V1, config.KEY_MYAUTOENCODER_SEG_V1]
+                config.KEY_NEURALNET: config.KEY_MYVARAUTOENCODER_SEG_V1, # [config.KEY_MYUNET_SEG_V1, config.KEY_MYAUTOENCODER_SEG_V1]
                 config.KEY_LR: 0.1,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     # config.KEY_LOSS_DICE:{config.KEY_WEIGHT: 1.0}   
-                    config.KEY_LOSS_DICECE: {config.KEY_WEIGHT: 1.0}                 
+                    config.KEY_LOSS_DICECE: {config.KEY_WEIGHT: 1.0}
+                    , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.05}           
                 },
                 config.KEY_VAL_LOSS: {  
                     config.KEY_LOSS_DICE:{}
@@ -326,50 +363,44 @@ if __name__ == "__main__":
     ################################## Validation
     elif 0:
         
-        modelName    = config.KEY_MYUNET_SEG_V1
-        epoch        = 150
+        modelName    = config.KEY_MYAUTOENCODER_SEG_V1 # [config.KEY_MYAUTOENCODER_SEG_V1, config.KEY_MYUNET_SEG_V1]
+        epoch        = 70
         patientNames,patientLabels = utils.getPatientNamesAndLabels(DIR_DATA, DIR_LABEL, random=None) # getPatientNames(DIR_DATA, random=2)
         
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
         print (f' - [Trainer.val()] patientLabels: {patientLabels[:10]} ... ')
 
-
-        # patientName, patientLabel = "MDA-187__PT__v3", "MDA-187__v3"
-        # patientName, patientLabel  = "CHUM-018__PT__v3", "CHUM-018__v3"
-        # patientName, patientLabel  = "HGJ-089__PT__v3", "HGJ-089__v3"
-        #patientName, patientLabel  = "CHUP-000__PT__v3", "CHUP-000__v3"
         metricsObj     = {
             config.KEY_LOSS_DICE:{}
         } 
         
-        if DIR_MODELS is None:
-            print("DIR_MODELS is None")
-        else:
-            print(f"DIR_MODELS is {DIR_MODELS}")
-        utils.validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj, save=True,DIR_DATA=DIR_DATA,DIR_MODELS=DIR_MODELS,DIR_LABEL=DIR_LABEL,saveLatent=True,saveImage=False,saveMetrics=False,verbose=False)
-
+        utils.validationSegmentation(expName, modelName, epoch, patientNames, patientLabels, metricsObj
+                                     , saveLatent=True, saveImage=False, saveMetrics=False
+                                     , DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS, DIR_LABEL=DIR_LABEL
+                                     , verbose=False)
 
     ############################## Low-Dim Visualization
     if 0:
 
         # Step 1 - tSNE params
-        tsnePerplexity = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
-        tsneIterations = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
+        tsnePerplexity   = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
+        tsneIterations   = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
         tsneLearningRate = 200.0 # Description: 
-        tsneAngle = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
+        tsneAngle        = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
         tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
-        epoch = 150
         numberofTSNELowerDimensions = 2
         numberofClustersForClusteringAlgorithm = 6
         pcaDimensions = 2
+
+        epoch = 70
         
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
-        inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_FOLDERNAME_IMAGES_VAL, config.KEY_LATENTSPACE_RECON_NPZ)
+        inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
-        visualizationFilePath=Path(DIR_CSV)
+        visualizationFilePath = Path(DIR_CSV)
         
-        utils.performTSNE(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
+        utils.performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath, outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
 
 
 

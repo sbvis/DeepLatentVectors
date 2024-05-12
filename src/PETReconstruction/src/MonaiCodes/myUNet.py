@@ -52,7 +52,7 @@ class UNetAutoEncoder(torch.nn.Module):
         if self.variationalLatent:
             self.latentMeanUnit   = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channels[-1], out_channels=channels[-1], strides=1, act=None, norm=None)
             self.latentLogVarUnit = monai.networks.blocks.convolutions.Convolution(spatial_dims=3, in_channels=channels[-1], out_channels=channels[-1], strides=1, act=None, norm=None)
-            self.latentActNormUnit = monai.networks.blocks.ADN(in_channels=channels[-1], act="PRELU", norm="INSTANCE", norm_dim=3, dropout_dim=1)
+            # self.latentActNormUnit = monai.networks.blocks.ADN(in_channels=channels[-1], act="PRELU", norm="INSTANCE", norm_dim=3, dropout_dim=1)
             
         # Step 3 - Build decoder
         self.decoderUpsampleList = torch.nn.ModuleList()
@@ -112,7 +112,8 @@ class UNetAutoEncoder(torch.nn.Module):
                 zMean    = self.latentMeanUnit(xEncoder)
                 zLogVar  = self.latentLogVarUnit(xEncoder)
                 zPreNorm = self.reparameterize(zMean, zLogVar)
-                xEncoder = self.latentActNormUnit(zPreNorm)
+                # xEncoder = self.latentActNormUnit(zPreNorm)
+                xEncoder = zPreNorm
                 if self.verbose: print (' - zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape, ' || zPreNorm: ', zPreNorm.shape)
 
             # Step 3 - Decoder
@@ -198,7 +199,6 @@ if __name__ == "__main__":
             model = model.cuda()            
             zMean, zLogVar, Y = model(X)
             print ('\n - Y: ', Y.shape, ' || zMean: ', zMean.shape, ' || zLogVar: ', zLogVar.shape)
-
             onnxName = 'myAESegVariational.onnx'
 
         ########## Save as .onnx
@@ -208,6 +208,15 @@ if __name__ == "__main__":
             import onnx
             onnx.save(onnx.shape_inference.infer_shapes(onnx.load(onnxName)), onnxName)
 
+        pdb.set_trace()
+
     except:
         traceback.print_exc()
         pdb.set_trace()
+    
+"""
+Other VAE-COnv references
+ - https://github.com/LukeDitria/CNN-VAE/blob/master/RES_VAE.py 
+ - https://github.com/noctrog/conv-vae/blob/master/model.py
+ - SEGTRANSVAE: HYBRID CNN - TRANSFORMER WITH REGULARIZATION FORMEDICAL IMAGE SEGMENTATION
+"""
