@@ -68,7 +68,7 @@ if 1:
     df['number_of_components'] = df['GTVp_Count'] + df['GTVn_Count']
 
     # Perform t-SNE
-    tsne = TSNE(n_components=2, random_state=42, perplexity=25, n_iter=1000, verbose=1)
+    tsne = TSNE(n_components=2, random_state=42, perplexity=10, n_iter=1000, verbose=1)
     X = df[['GTVp_Vol', 'GTVp_SUV', 'GTVp_Count', 'GTVn_Vol', 'GTVn_SUV', 'GTVn_Count', 'total_volume', 'number_of_components']]
     X_embedded = tsne.fit_transform(X)
     df['x'] = X_embedded[:, 0]

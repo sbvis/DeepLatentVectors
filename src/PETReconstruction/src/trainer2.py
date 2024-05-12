@@ -345,7 +345,8 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"     # config.KEY_MYAUTOENCODER_V1
     # expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15" # config.KEY_MYAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
-    expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    #expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_KLD0.1__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
 
     # [2024-21-04] Variational Models
@@ -373,7 +374,7 @@ if __name__ == "__main__":
                 config.KEY_TRAIN_LOSS: {
                     config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
                     # , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
-                    , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 1.0}
+                    , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.1}
                     
                 }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
                 config.KEY_VAL_LOSS: {
@@ -399,7 +400,7 @@ if __name__ == "__main__":
     
     ############################## Validation
     elif 0:
-        modelName   = config.KEY_MYAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
+        modelName   = config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 100
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
@@ -410,6 +411,9 @@ if __name__ == "__main__":
             # , config.KEY_LOSS_PERCEPTUAL_TRUE3D: {}
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RESNET50: {}
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
+            #
+            #,config.KEY_LOSS_KLDIV:{}
+            
         } 
 
         utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
@@ -417,10 +421,10 @@ if __name__ == "__main__":
             , DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
 
     ############################## Low-Dim Visualization
-    if 0:
+    if 1:
 
         # Step 1 - tSNE params
-        tsnePerplexity   = 25 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
+        tsnePerplexity   = 10 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
         tsneIterations   = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
         tsneLearningRate = 200.0 # Description: 
         tsneAngle        = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
