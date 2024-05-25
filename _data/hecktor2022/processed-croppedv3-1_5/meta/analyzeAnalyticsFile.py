@@ -77,7 +77,12 @@ if 1:
     df['number_of_components'] = df['GTVp_Count'] + df['GTVn_Count']
 
     # Perform t-SNE
-    tsne = TSNE(n_components=2, random_state=42, perplexity=10, n_iter=1000, verbose=1)
+    tsne = TSNE(n_components=2, 
+                #random_state=42,
+                perplexity=15, 
+                n_iter=1000, 
+                #verbose=1
+                )
     
     X = df[['GTVp_Vol', 'GTVp_SUV', 'GTVp_Count', 'GTVn_Vol', 'GTVn_SUV', 'GTVn_Count', 'total_volume', 'number_of_components']]
     X_embedded = tsne.fit_transform(X)
@@ -175,13 +180,16 @@ if 1:
     labels = [str(s) for s in sizes]  # Convert sizes to string for labels
     points = [ax.scatter([], [], s=100*(s-min(sizes))/(max(sizes)-min(sizes)), edgecolors='black', facecolors='none', label=label) for s, label in zip(sizes, labels)]
     ax.legend(handles=points, title=size_by)
+
+    #bottom of the plot write the perplexity
+    plt.text(0.5, 0.01, 'Perplexity: '+str(tsne.perplexity), ha='center', va='center', transform=ax.transAxes)
     
-    #plt.show()
+    plt.show()
     #save the plot as an image in the current folder
 
     plt.savefig('scatter_plot_points.png')
 
-if 1:
+if 0:
 
     # read the output.csv file
     df = pd.read_csv('output.csv')
