@@ -84,10 +84,11 @@ if 1:
     df['x'] = X_embedded[:, 0]
     df['y'] = X_embedded[:, 1]
 
+    X_Reduced = df[['x', 'y']]  
     # Determine the k-distance graph to help find an appropriate eps value
     neighbors = NearestNeighbors(n_neighbors=2)
-    neighbors_fit = neighbors.fit(X)
-    distances, indices = neighbors_fit.kneighbors(X)
+    neighbors_fit = neighbors.fit(X_Reduced)
+    distances, indices = neighbors_fit.kneighbors(X_Reduced)
     distances = np.sort(distances[:, 1], axis=0)
     #plt.clf()
     #plt.plot(distances)
@@ -97,11 +98,12 @@ if 1:
     #plt.show()
 
     # Adjust DBSCAN parameters based on k-distance graph
-    eps = 800  
-    min_samples = 16  
+    eps = 6.5
+    min_samples = 5  
+    
 
     dbscan = DBSCAN(eps=eps, min_samples=min_samples)
-    clusters = dbscan.fit_predict(X)
+    clusters = dbscan.fit_predict(X_Reduced)
     
     # Map the cluster labels to the desired format
     clusters = ["Cluster " + str(cluster+1) for cluster in clusters]
@@ -111,7 +113,7 @@ if 1:
     K = range(1,12)
     for k in K:
         kmeanModel = KMeans(n_clusters=k)
-        kmeanModel.fit(X)
+        kmeanModel.fit(X_Reduced)
         wss.append(kmeanModel.inertia_)
     #plt.clf()
     #plt.figure(figsize=(16,8))
@@ -122,7 +124,7 @@ if 1:
     #plt.show()
 
     # Existing code
-    kmeans = KMeans(n_clusters=4, random_state=0,n_init=10).fit(X)
+    kmeans = KMeans(n_clusters=5, random_state=0,n_init=10).fit(X_Reduced)
     df['kMeans'] = kmeans.labels_
     
     # New code to rename labels
