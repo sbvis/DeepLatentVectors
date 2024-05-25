@@ -6,7 +6,12 @@ from sklearn.manifold import TSNE
 from ipywidgets import interact, Dropdown
 import ipywidgets as widgets
 from IPython.display import display
+import numpy as np
 df = pd.read_csv("analytics_cropped_hecktor2022.csv")
+def scale_size(val, minVal,maxVal):
+
+    return 3000 * (val - minVal) / (maxVal - minVal)
+
 if 0:
     df['Labels'] = df['Labels'].apply(ast.literal_eval)
     df['total_volume'] = df['Labels'].apply(lambda x: sum([x.get(key, 0) if not isinstance(x.get(key, 0), list) else sum(x.get(key, 0)) for key in [2, 1]]))
@@ -79,8 +84,17 @@ if 1:
 
     color_by = 'GTVn_Vol'# GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
     cmap = plt.cm.get_cmap('Oranges')
-    size_by = 'total_volume'
-    size = 100 * df[size_by] / df[size_by].max()
+    size_by = 'GTVp_Vol' # GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
+    #get max and min value from size column
+    min_val = df[size_by].min()
+    max_val = df[size_by].max()
+    print("min and max value of size column")
+    print(min_val, max_val)
+
+
+    df['scaled_size'] = df[size_by].apply(scale_size, args=(min_val, max_val))
+    size = df['scaled_size']
+    #size = 100 * df[size_by] / df[size_by].max()
 
     # Normalize the color_by column to range between 0 and 1
     norm = plt.Normalize(df[color_by].min(), df[color_by].max())
@@ -102,9 +116,10 @@ if 1:
     cursor.connect("add", lambda sel: sel.annotation.set_text(df["Patient"].iloc[sel.target.index]))
     
     # Create legend for sizes
-    sizes = df[size_by].unique()[:3]  # Get the unique sizes from your data
+    sizes = [df[size_by].min(), df[size_by].median(), df[size_by].max()]  # Get representative sizes from your data
+    
     labels = [str(s) for s in sizes]  # Convert sizes to string for labels
-    points = [ax.scatter([], [], s=100*s/sizes.max(), label=label) for s, label in zip(sizes, labels)]
+    points = [ax.scatter([], [], s=100*(s-min(sizes))/(max(sizes)-min(sizes)), edgecolors='black', facecolors='none', label=label) for s, label in zip(sizes, labels)]
     ax.legend(handles=points, title=size_by)
     
     plt.show()
