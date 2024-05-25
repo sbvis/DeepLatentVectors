@@ -1,3 +1,7 @@
+"""
+Ref: Avoiding Latent Variable Collapse with Generative Skip Models (https://proceedings.mlr.press/v89/dieng19a.html)
+ - https://github.com/yoonkim/skip-vae (tried, but did not work)
+"""
 
 import pdb
 import traceback

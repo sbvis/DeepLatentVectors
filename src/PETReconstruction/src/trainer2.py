@@ -30,7 +30,8 @@ class Trainer:
         self._paramsPrint()
         self._setDataloader()
         self._setModel()
-        #utils.wandbInit(self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL], self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], self.trainParams[config.KEY_EXP_NAME])
+
+        utils.wandbInit(self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL], self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], self.trainParams[config.KEY_EXP_NAME])
 
     def _paramsPrint(self):
         
@@ -119,12 +120,12 @@ class Trainer:
 
         try:
             # Step 0 - Init
-            expName = self.trainParams[config.KEY_EXP_NAME]
+            expName             = self.trainParams[config.KEY_EXP_NAME]
             trainingEpochLosses = {criteria:0 for criteria in self.trainCriteria} 
-            batchSize = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
+            batchSize           = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
+            wandbLogBool        = self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL]
 
             # Step 0.1 - Init val vars
-            
             self.valPatientIdxs = np.random.choice(len(self.trainDataset), self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_IMAGE_PATIENTS], replace=False) # chose random patient as validation patient
             self.valGTCollectedBool = {idx:False for idx in self.valPatientIdxs}
             print (f' - [Trainer.train()] self.valPatientIdxs (total={len(self.valPatientIdxs)} / {len(self.trainDataset)}): {self.valPatientIdxs[:10]} ... ')
@@ -152,7 +153,7 @@ class Trainer:
                 # Step 3 - Log the training loss (at end of epoch)
                 for criterion in self.trainCriteria:
                     avgTrainLoss = trainingEpochLosses[criterion] / (len(self.trainDataset)/self.trainDataloader.batch_size)
-                    #utils.wandbLog(criterion, avgTrainLoss, epoch)
+                    if wandbLogBool: utils.wandbLog(criterion, avgTrainLoss, epoch)
                     trainingEpochLosses[criterion] = 0 # reset for next epoch
                 
                 # Step 4 - Model Save
@@ -173,11 +174,13 @@ class Trainer:
         try:
             # Step 1 - Init
             self.model.eval()
-            valEpochLosses = {criteria:0 for criteria in self.valCriteria} 
+
+            valEpochLosses  = {criteria:0 for criteria in self.valCriteria} 
             epochImagePaths = Path(epochPath) / config.KEY_FOLDERNAME_IMAGES
+            wandbLogBool    = self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL]
+            
             Path(epochImagePaths).mkdir(parents=True, exist_ok=True)
             valSliceId = 48 # i.e., pet_shape[2]//2
-
             valLossSlice = torch.nn.MSELoss()
             
             if epoch ==1:
@@ -344,14 +347,15 @@ if __name__ == "__main__":
     #expName   = 'PETRecon-MyAutoencoderV1__1MSE-1Percep48-LR10e3__CroppedV3-15'
     #expName   = "PETRecon-MyAutoencoderV1-MSE__CroppedV3-15"     # config.KEY_MYAUTOENCODER_V1
     # expName   = "PETReconst-MyAutoencoderV2-MSE__CroppedV3-15" # config.KEY_MYAUTOENCODER_V2
-    #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
-    #expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
-    expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_KLD0.1__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
     # [2024-21-04] Variational Models
     # expName   = 'PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_V1
-    expName   = 'trial__PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15' # config.KEY_MYVARAUTOENCODER_V1
+    # expName   = 'trial__PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15' # config.KEY_MYVARAUTOENCODER_V1
     
+    # [2024-05-11] skipVAE
+    #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
+    #expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_KLD0.1__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
     ############################# Train
     if 1:
@@ -367,16 +371,15 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V1 #config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1,
-                #config.KEY_NEURALNET: config.KEY_UNET_V1,
+                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_UNET_V1,, config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1]
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
                     # , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
                     , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.1}
-                    
-                }, # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX]
+                    # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX] 
+                }, 
                 config.KEY_VAL_LOSS: {
                     config.KEY_LOSS_MSE: {}
                     # config.KEY_LOSS_SSIM_3D: {}
@@ -394,7 +397,6 @@ if __name__ == "__main__":
             }
         }    
 
-        #utils.wandb.init(false,project=config.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_PROJECT_NAME], name=expName)
         trainerObj = Trainer(trainParams)
         trainerObj.train()
     
@@ -441,6 +443,7 @@ if __name__ == "__main__":
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         visualizationFilePath = Path(DIR_CSV)
         utils.performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
+
 """
 To run the code
 ----------------
