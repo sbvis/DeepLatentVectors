@@ -399,8 +399,8 @@ if __name__ == "__main__":
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         visualizationFilePath = Path(DIR_CSV)
-        
-        utils.performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath, outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
+        clusteringFilePath = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'TSNE_Clustering_CSV', 'tsneClusters_perplexity5.csv')
+        utils.performDimReduction(expName, epoch, pathAnalyticsCSV, clusteringFilePath,inputFilePath, outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
 
 
 

@@ -362,9 +362,10 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.5KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_1.0KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
     ############################# Train
-    if 1:
+    if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -407,9 +408,9 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 1:
+    elif 0:
         modelName   = config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
-        epoch       = 100
+        epoch       = 40
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
            
@@ -432,8 +433,8 @@ if __name__ == "__main__":
     if 1:
 
         # Step 1 - tSNE params
-        tsnePerplexity   = 10 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
-        tsneIterations   = 2000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
+        tsnePerplexity   = 5 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.
+        tsneIterations   = 1000 # Description: Maximum number of iterations for the optimization. Should be at least 250.
         tsneLearningRate = 200.0 # Description: 
         tsneAngle        = 0.5 # Description: The trade-off between speed and accuracy for Barnes-Hut T-SNE. 0.0 is exact but slow, while 0.5 is faster but an approximation.
         tsneEarlyExaggeration = 12.0 # Description: Controls how tight natural clusters in the original space are in the embedded space and how much space will be between them. For larger values, the space between natural clusters will be larger in the embedded space.
@@ -441,14 +442,22 @@ if __name__ == "__main__":
         numberofClustersForClusteringAlgorithm = 4
         pcaDimensions = 2
 
-        epoch = 100
+        epoch = 40
         
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
         inputFilePath    = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch), config.KEY_LATENTSPACE_RECON_NPZ)
         outputFilePath   = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         visualizationFilePath = Path(DIR_CSV)
-        utils.performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
+        clusteringFilePath = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'TSNE_Clustering_CSV', 'tsneClusters_perplexity5.csv')
+
+
+        
+        # Step 3 - Create Original Clustering Map
+
+
+
+        utils.performDimReduction(expName, epoch, pathAnalyticsCSV, clusteringFilePath,inputFilePath,outputFilePath, tsnePerplexity,tsneIterations,tsneLearningRate,tsneAngle,tsneEarlyExaggeration,numberofTSNELowerDimensions,numberofClustersForClusteringAlgorithm,pcaDimensions,visualizationFilePath)
 
 """
 To run the code

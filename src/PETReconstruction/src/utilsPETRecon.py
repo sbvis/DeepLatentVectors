@@ -438,7 +438,7 @@ def append_to_dict_of_dict(main_dict, key1, key2, value):
 #                    TSNE                       #
 #################################################
 
-def performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2,visualizationFilePath=None):
+def performDimReduction(expName, epoch, pathAnalyticsCSV, clusteringFilePath, inputFilePath,outputFilePath,tsnePerplexity=20,tsneIterations=1000,tsneLearningRate=200,tsneAngle=0.5,tsneEarlyExaggeration=12.0 ,TSNEDimensions=2, NumberOFClusters=2, PCADimensions=2,visualizationFilePath=None):
 
     """
     Params
@@ -459,6 +459,10 @@ def performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFi
         
         if not outputFilePath.exists():
             print (f" - [trainer2.performTSNE()] Path {outputFilePath} does not exist.")
+            pdb.set_trace()
+        
+        if not clusteringFilePath.exists():
+            print (f" - [trainer2.performTSNE()] Path {clusteringFilePath} does not exist.")
             pdb.set_trace()
         
         if visualizationFilePath is None:
@@ -554,6 +558,17 @@ def performDimReduction(expName, epoch, pathAnalyticsCSV, inputFilePath,outputFi
                 if dfFinal.iloc[-1].isnull().all() or all(dfFinal.iloc[-1] == ''):
                     dfFinal = dfFinal[:-1]
             
+
+                # create a original clustering map
+                original_cluster_map = {}
+                dfOriginalClusteringData=pd.read_csv(clusteringFilePath)
+                for index, row in dfOriginalClusteringData.iterrows():
+                    original_cluster_map[row['Patient']] = row['dBScan']
+
+                # add a column to the final dataframe with the original clustering
+                dfFinal['Original_Clustering'] = dfFinal['Patient'].map(original_cluster_map)
+
+
                 
                 visualizationFileLoc = Path(visualizationFilePath)
                 dfFinal.to_csv(visualizationFileLoc / (expName+"latentVect.csv"), index=False)
