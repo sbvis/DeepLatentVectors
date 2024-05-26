@@ -49,7 +49,7 @@ if 0:
     #plt.savefig('scatter_plot.png')
     #df.to_csv('output.csv', index=False)
 
-if 1:
+if 0:
     
     #create columns GTVp_Vol, GTVp_SUV, GTVp_Count, GTVn_Vol, GTVn_SUV, GTVn_Count,, total_volume, number_of_components
     #description:
@@ -79,7 +79,7 @@ if 1:
     # Perform t-SNE
     tsne = TSNE(n_components=2, 
                 #random_state=42,
-                perplexity=15, 
+                perplexity=12, 
                 n_iter=1000, 
                 #verbose=1
                 )
@@ -102,7 +102,8 @@ if 1:
     #plt.title('k-distance Graph')
     #plt.show()
 
-    # Adjust DBSCAN parameters based on k-distance graph
+    # Adjust 
+    # DBSCAN parameters based on k-distance graph
     eps = 6.5
     min_samples = 5  
     
@@ -189,7 +190,7 @@ if 1:
 
     plt.savefig('scatter_plot_points.png')
 
-if 0:
+if 1:
 
     # read the output.csv file
     df = pd.read_csv('output.csv')
