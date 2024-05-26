@@ -353,16 +353,16 @@ if __name__ == "__main__":
     # expName   = 'trial__PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15' # config.KEY_MYVARAUTOENCODER_V1
     
     # [2024-05-11] skipVAE
-    #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
+    expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
     #expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_KLD0.1__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
     # [2024-05-25] skipVAE
-    expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.5KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_1.0KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
-    expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
     ############################# Train
     if 0:
@@ -408,9 +408,9 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 0:
+    elif 1:
         modelName   = config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
-        epoch       = 40
+        epoch       = 100
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
            
@@ -442,7 +442,7 @@ if __name__ == "__main__":
         numberofClustersForClusteringAlgorithm = 4
         pcaDimensions = 2
 
-        epoch = 40
+        epoch = 100
         
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')
