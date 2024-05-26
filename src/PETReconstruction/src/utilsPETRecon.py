@@ -28,6 +28,8 @@ import tqdm
 from sklearn.cluster import KMeans
 from sklearn.cluster import DBSCAN
 from sklearn.preprocessing import StandardScaler
+from matplotlib.colors import ListedColormap
+
 
 #################################################
 #               MODEL FUNCTIONS                 #
@@ -592,6 +594,8 @@ def performDimReduction(expName, epoch, pathAnalyticsCSV, clusteringFilePath, in
                 tsneY = dfFinal[config.KEY_COLUMN_Y].tolist()
                 pcaX = dfFinal[config.KEY_COLUMN_PCA_1].tolist()
                 pcaY = dfFinal[config.KEY_COLUMN_PCA_2].tolist()
+                originalClustering  = dfFinal[config.KEY_COLUMN_ORIGINAL_CLUSTERING].tolist()
+
                 idxsNoGTVp = np.argwhere(gtvpVolumes == 1).flatten()
                 idxsNoGTVn = np.argwhere(gtvnVolumes == 1).flatten()
                 tsneXNoGTVp = [tsneX[idx] for idx in idxsNoGTVp]
@@ -603,28 +607,42 @@ def performDimReduction(expName, epoch, pathAnalyticsCSV, clusteringFilePath, in
                 pcaXNoGTVn = [pcaX[idx] for idx in idxsNoGTVn]
                 pcaYNoGTVn = [pcaY[idx] for idx in idxsNoGTVn]
 
+                colors = plt.cm.tab20(np.linspace(0, 1, 20))
+                cmap = ListedColormap(colors)
+                cluster_names = list(set(originalClustering))  # Get unique cluster names
+                cluster_ids = [cluster_names.index(name) for name in originalClustering]  # Convert names to IDs
+
+
                 f,axarr = plt.subplots(2,4,figsize=(20,10))
                 axarr[0,0].set_ylabel('TSNE')
-                axarr[0,0].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist())
+                #axarr[0,0].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist())
+                axarr[0,0].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), c=cluster_ids, cmap=cmap)
                 axarr[0,0].set_title('Just plain TSNE')
+
                 axarr[0,1].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), s=gtvpVolumes / np.max(gtvpVolumes)*100, alpha=0.5, edgecolors=gtvpEdgeColors)
                 axarr[0,1].set_title('s=GTVP Volumes')
                 axarr[0,1].scatter(tsneXNoGTVp, tsneYNoGTVp, c='red', s=10)
+
                 axarr[0,2].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), s=gtvnVolumes / np.max(gtvnVolumes)*100, alpha=0.5, edgecolors=gtvnEdgeColors)
                 axarr[0,2].set_title('s=GTVN Volumes')
                 axarr[0,2].scatter(tsneXNoGTVn, tsneYNoGTVn, c='red', s=10)
+
                 axarr[0,3].scatter(dfFinal[config.KEY_COLUMN_X].tolist(), dfFinal[config.KEY_COLUMN_Y].tolist(), s=gtvTotalVolumes / np.max(gtvTotalVolumes)*100, alpha=0.5)
                 axarr[0,3].set_title('s=GTV Total Volumes')
 
                 axarr[1,0].set_ylabel('PCA')
-                axarr[1,0].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist())
+                #axarr[1,0].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist())
+                axarr[1,0].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), c=cluster_ids, cmap=cmap)
                 axarr[1,0].set_title('Just plain PCA')
+
                 axarr[1,1].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), s=gtvpVolumes / np.max(gtvpVolumes)*100, alpha=0.5, edgecolors=gtvpEdgeColors)
                 axarr[1,1].set_title('s=GTVP Volumes')
                 axarr[1,1].scatter(pcaXNoGTVp, pcaYNoGTVp, c='red', s=10)
+
                 axarr[1,2].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), s=gtvnVolumes / np.max(gtvnVolumes)*100, alpha=0.5, edgecolors=gtvnEdgeColors)
                 axarr[1,2].set_title('s=GTVN Volumes')
                 axarr[1,2].scatter(pcaXNoGTVn, pcaYNoGTVn, c='red', s=10)
+
                 axarr[1,3].scatter(dfFinal[config.KEY_COLUMN_PCA_1].tolist(), dfFinal[config.KEY_COLUMN_PCA_2].tolist(), s=gtvTotalVolumes / np.max(gtvTotalVolumes)*100, alpha=0.5)
                 axarr[1,3].set_title('s=GTV Total Volumes')
 
