@@ -398,8 +398,8 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
 
     # [2024-06-01] skipVAE
-    #expName   = "PETRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
-    expName   = "PETRecon-MYZSkipVAEPETAndLabelV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
+    #expName   = "LabelRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
+    expName   = "PET_Label_Recon-MYZSkipVAEPETAndLabelV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
 
     
     ############################# Train
