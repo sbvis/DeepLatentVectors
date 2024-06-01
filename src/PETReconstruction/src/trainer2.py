@@ -185,7 +185,7 @@ class Trainer:
                 # Step 3 - Log the training loss (at end of epoch)
                 for criterion in self.trainCriteria:
                     avgTrainLoss = trainingEpochLosses[criterion] / (len(self.trainDataset)/self.trainDataloader.batch_size)
-                    
+                    if wandbLogBool: utils.wandbLog(criterion, avgTrainLoss, epoch)
                     trainingEpochLosses[criterion] = 0 # reset for next epoch
                 
                 # Step 4 - Model Save
