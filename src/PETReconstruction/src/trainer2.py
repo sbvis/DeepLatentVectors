@@ -363,6 +363,9 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.5KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_1.0KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+
+    # [2024-06-01] skipVAE
+    #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
     ############################# Train
     if 0:

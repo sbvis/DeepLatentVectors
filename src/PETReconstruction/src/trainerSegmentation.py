@@ -310,10 +310,11 @@ if __name__ == "__main__":
     # expName   = 'PETSeg-MyUNetV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' ## Works! # modelName=config.KEY_MYUNET_SEG_V1
     
     # [2024-04-21] Trial 2
-    # expName   = 'PETSeg-MyAEV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1' ## modelName=config.KEY_MYAUTOENCODER_SEG_V1
+    #expName   = 'PETSeg-MyAEV1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1' ## modelName=config.KEY_MYAUTOENCODER_SEG_V1
 
     # [2024-04-22] VAE
-    expName   = 'PETSeg-MyVAE-v1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_SEG_V1
+    #expName   = 'PETSeg-MyVAE-v1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial1' # config.KEY_MYVARAUTOENCODER_SEG_V1
+    expName  =  'PETSeg-MYZVAE-v1__1DICE1CE-woBgd-LR10e1Fac095St2__CroppedV3-15__trial2' #need to change to trial 1 #config.KEY_MYZVARAUTOENCODER_SEG_V1
     
     ################################## Train
     if 1:
@@ -333,18 +334,18 @@ if __name__ == "__main__":
                 config.KEY_MODEL_LOAD: {
                     config.KEY_MODEL_LOAD_BOOL: False, config.KEY_MODEL_LOAD_EPOCH: -1
                 },
-                config.KEY_NEURALNET: config.KEY_MYVARAUTOENCODER_SEG_V1, # [config.KEY_MYUNET_SEG_V1, config.KEY_MYAUTOENCODER_SEG_V1]
+                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_SEG_V1,#config.KEY_MYVARAUTOENCODER_SEG_V1, # [config.KEY_MYUNET_SEG_V1, config.KEY_MYAUTOENCODER_SEG_V1]
                 config.KEY_LR: 0.1,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
                     # config.KEY_LOSS_DICE:{config.KEY_WEIGHT: 1.0}   
                     config.KEY_LOSS_DICECE: {config.KEY_WEIGHT: 1.0}
-                    , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.05}           
+                   # , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.05}           
                 },
                 config.KEY_VAL_LOSS: {  
                     config.KEY_LOSS_DICE:{}
                     },
-                config.KEY_MODEL_SAVE_RATE: 10,
+                config.KEY_MODEL_SAVE_RATE: 1,
                 config.KEY_VAL_RATE       : 5
             }
             , config.KEY_LOGGER_PARAMS: {
@@ -363,8 +364,8 @@ if __name__ == "__main__":
     ################################## Validation
     elif 0:
         
-        modelName    = config.KEY_MYAUTOENCODER_SEG_V1 # [config.KEY_MYAUTOENCODER_SEG_V1, config.KEY_MYUNET_SEG_V1]
-        epoch        = 70
+        modelName    = config.KEY_MYZVARAUTOENCODER_SEG_V1#config.KEY_MYAUTOENCODER_SEG_V1 # [config.KEY_MYAUTOENCODER_SEG_V1, config.KEY_MYUNET_SEG_V1]
+        epoch        = 150
         patientNames,patientLabels = utils.getPatientNamesAndLabels(DIR_DATA, DIR_LABEL, random=None) # getPatientNames(DIR_DATA, random=2)
         
         print (f' - [Trainer.val()] patientNames: {patientNames[:10]} ... ')
@@ -392,7 +393,7 @@ if __name__ == "__main__":
         numberofClustersForClusteringAlgorithm = 6
         pcaDimensions = 2
 
-        epoch = 70
+        epoch = 150
         
         # Step 2 - Paths
         pathAnalyticsCSV = Path(DIR_MAIN).joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta', 'analytics_cropped_hecktor2022.csv')

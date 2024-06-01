@@ -109,6 +109,12 @@ def getModel(modelName):
             channels = [16, 32, 64, 128, 256]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=False)
 
+        elif modelName == config.KEY_MYZVARAUTOENCODER_SEG_V1:
+            channels = [16, 32, 64, 128, 256]
+            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=1, outChannel=3, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=False,verbose=False, useZSkip=False)
+
+
+
         # Step 2 - Move to device
         model = model.to(config.DEVICE)
         

@@ -202,7 +202,7 @@ if __name__ == "__main__":
             onnxName = 'myAESegVariational.onnx'
 
         ########## Save as .onnx
-        if 0:
+        if 1:
             print (torchsummary.summary(model, (1, 96, 96, 96)))
             torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), onnxName, verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
             import onnx
