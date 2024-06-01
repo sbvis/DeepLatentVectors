@@ -353,7 +353,7 @@ if __name__ == "__main__":
     # expName   = 'trial__PETRecon-MyVarAutoencoderV1-MSE__CroppedV3-15' # config.KEY_MYVARAUTOENCODER_V1
     
     # [2024-05-11] skipVAE
-    expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
+    #expName   = "PETRecon-MYZSkipAutoencoderV1-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V1
     #expName   = "PETRecon-MYZSkipAutoencoderV2ACTNORMCOMMENTED-MSE__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_KLD0.1__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
     
@@ -365,7 +365,7 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
 
     # [2024-06-01] skipVAE
-    #expName   = "PETRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
+    expName   = "PETRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
     #expName   = "PETRecon-MYZSkipVAEPETAndLabelV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
 
     

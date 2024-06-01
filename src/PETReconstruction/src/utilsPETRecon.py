@@ -96,7 +96,7 @@ def getModel(modelName):
         # skip-VAE
         elif modelName == config.KEY_MYZVARAUTOENCODER_V2:
             channels = [16, 32, 64, 128, 256]
-            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=1, outChannel=2, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True,verbose=False, useZSkip=False)
+            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=2, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True,verbose=False, useZSkip=False)
 
         ###################### SEGMENTATION MODELS ######################
         elif modelName == config.KEY_UNET_SEG_V1:
