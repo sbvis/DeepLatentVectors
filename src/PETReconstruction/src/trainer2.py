@@ -332,7 +332,7 @@ if __name__ == "__main__":
     DIR_THIS     = Path(__file__).resolve().parent.absolute() # ./DeepLatentVectors/src/PETReconstruction/src/
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
-    DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
+    DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels') # 'pet', 'ct', 'labels'
     DIR_CSV      = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta')
 
     # Step 1 - ExpName
@@ -365,10 +365,12 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
 
     # [2024-06-01] skipVAE
-    #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
+    #expName   = "PETRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
+    #expName   = "PETRecon-MYZSkipVAEPETAndLabelV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
+
     
     ############################# Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -411,7 +413,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 1:
+    elif 0:
         modelName   = config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 100
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
@@ -433,7 +435,7 @@ if __name__ == "__main__":
             , DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
 
     ############################## Low-Dim Visualization
-    if 1:
+    if 0:
 
         # Step 1 - tSNE params
         tsnePerplexity   = 5 # Description: The perplexity is related to the number of nearest neighbors that is used in other manifold learning algorithms. Larger datasets usually require a larger perplexity. Consider selecting a value between 5 and 50. Different values can result in significantly different results.

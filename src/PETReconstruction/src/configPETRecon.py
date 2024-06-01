@@ -33,6 +33,8 @@ KEY_MYAUTOENCODER_V2    = "myautoencoder_v2"
 KEY_MYVARAUTOENCODER_V1 = "myvarautoencoder_v1"
 KEY_MYVARAUTOENCODER_V2 = "myvarautoencoder_v2"
 KEY_MYZVARAUTOENCODER_V1 = "myzvarautoencoder_v1"
+KEY_MYZVARAUTOENCODER_V2 = "myzvarautoencoder_v2"
+
 
 
 # Model Names - Seg
