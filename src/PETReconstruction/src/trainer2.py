@@ -46,6 +46,15 @@ class Trainer:
         dir_data = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_DATA]
         assert Path(dir_data).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dir_data}"
         data_paths = [f for f in list(Path(dir_data).glob("*.nii.gz")) ]
+        
+        if self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
+            dir_labels = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_LABELS]
+            assert Path(dir_labels).exists(), f" - [Trainer._setDataloader()] dir_labels not found: {dir_labels}"
+            label_paths = [f for f in list(Path(dir_labels).glob("*.nii.gz")) ]
+            data_paths.sort()
+            label_paths.sort()
+            assert len(data_paths) == len(label_paths), f" - [Trainer._setDataloader()] len(data_paths) != len(label_paths)"
+
 
         # Step 0.2 - Get dataloader params
         batch_size = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
@@ -55,12 +64,20 @@ class Trainer:
         persistent_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PERSISTENT_WORKERS]
 
         # Step 1 - Set dataloader
-        self.trainDataset = dataset.HecktorPETDataset(data_paths)
-        self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
+        if not self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
+            self.trainDataset = dataset.HecktorPETDataset(data_paths)
+            self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
+                                    , batch_size=batch_size, shuffle=True
+                                    , num_workers=num_workers, prefetch_factor=prefetch_factor
+                                    , pin_memory=pin_memory, persistent_workers=persistent_workers
+                                    )
+        else:
+            self.trainDataset    = dataset.HecktorPETLabelDataset(data_paths, label_paths)
+            self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
                                 , batch_size=batch_size, shuffle=True
                                 , num_workers=num_workers, prefetch_factor=prefetch_factor
                                 , pin_memory=pin_memory, persistent_workers=persistent_workers
-                                )
+                                ) 
 
     def _setModel(self):
 
@@ -140,20 +157,35 @@ class Trainer:
 
                 # Step 2 - Perform training
                 with tqdm.tqdm(total=len(self.trainDataset)) as pbar:
-                    for i, (ptImage, patientName) in enumerate(self.trainDataloader):
+                    if not self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
+                        for i, (ptImage, patientName) in enumerate(self.trainDataloader):
 
-                        # Step 2.1 - Forward pass
-                        trainingEpochLosses = self._train_step(ptImage, patientName, trainingEpochLosses)
-                        
-                        # Step 2.2 - Print statistics
-                        pbar.update(batchSize)
-                        lossStr = ' '.join([f'{criteria}: {trainingEpochLosses[criteria]/(i+1):.4f}' for criteria in trainingEpochLosses])
-                        pbar.set_description_str(f' - {lossStr}')
+                            # Step 2.1 - Forward pass
+                            trainingEpochLosses = self._train_step(ptImage, patientName, trainingEpochLosses)
+                            
+                            # Step 2.2 - Print statistics
+                            pbar.update(batchSize)
+                            lossStr = ' '.join([f'{criteria}: {trainingEpochLosses[criteria]/(i+1):.4f}' for criteria in trainingEpochLosses])
+                            pbar.set_description_str(f' - {lossStr}')
+                    else:
+                        for i, (ptImage, patientName, ptLabel) in enumerate(self.trainDataloader):
+
+                            # Step 2.1 - concat ptImage and ptLabel along channel dimension
+                            ptImage = torch.cat((ptImage, ptLabel), dim=1)
+
+                            # Step 2.2 - Forward pass
+                            trainingEpochLosses = self._train_step(ptImage, patientName, trainingEpochLosses)
+
+                            # Step 2.3 - Print statistics
+                            pbar.update(batchSize)
+                            lossStr = ' '.join([f'{criteria}: {trainingEpochLosses[criteria]/(i+1):.4f}' for criteria in trainingEpochLosses])
+                            pbar.set_description_str(f' - {lossStr}')
+                            
 
                 # Step 3 - Log the training loss (at end of epoch)
                 for criterion in self.trainCriteria:
                     avgTrainLoss = trainingEpochLosses[criterion] / (len(self.trainDataset)/self.trainDataloader.batch_size)
-                    if wandbLogBool: utils.wandbLog(criterion, avgTrainLoss, epoch)
+                    
                     trainingEpochLosses[criterion] = 0 # reset for next epoch
                 
                 # Step 4 - Model Save
@@ -332,7 +364,8 @@ if __name__ == "__main__":
     DIR_THIS     = Path(__file__).resolve().parent.absolute() # ./DeepLatentVectors/src/PETReconstruction/src/
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
-    DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'labels') # 'pet', 'ct', 'labels'
+    DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet') # 'pet', 'ct', 'labels'
+    DIR_LABELS   = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5','labels')
     DIR_CSV      = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta')
 
     # Step 1 - ExpName
@@ -365,8 +398,8 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
 
     # [2024-06-01] skipVAE
-    expName   = "PETRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
-    #expName   = "PETRecon-MYZSkipVAEPETAndLabelV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
+    #expName   = "PETRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
+    expName   = "PETRecon-MYZSkipVAEPETAndLabelV2-MSE_0.01KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
 
     
     ############################# Train
@@ -376,6 +409,8 @@ if __name__ == "__main__":
             config.KEY_RANDOM_SEED: 42, 
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA          : DIR_DATA,
+                config.KEY_DIR_LABELS        : DIR_LABELS,
+                config.USE_TWO_CHANNEL_INPUTS: True,
                 config.KEY_NUM_WORKERS       : 8,
                 config.KEY_PREFETCH_FACTOR   : 2,
                 config.KEY_PIN_MEMORY        : True,
@@ -383,7 +418,7 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_UNET_V1,, config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1]
+                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V2 # [config.KEY_UNET_V1,, config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1]
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {

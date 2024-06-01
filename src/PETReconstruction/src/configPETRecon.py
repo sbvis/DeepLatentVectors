@@ -12,6 +12,10 @@ KEY_RANDOM_SEED = "random_seed"
 KEY_DATALOADER_PARAMS = "dataloader_params"
 KEY_DIR_DATA = "DIR_DATA"
 KEY_DIR_LABEL = "DIR_LABEL"
+KEY_DIR_LABELS = "DIR_LABELS"
+USE_TWO_CHANNEL_INPUTS = "use_two_channel_inputs"
+
+
 KEY_NUM_WORKERS = "num_workers"
 KEY_PREFETCH_FACTOR = "prefetch_factor"
 KEY_PIN_MEMORY = "pin_memory"
