@@ -54,7 +54,7 @@ class HecktorPETLabelDataset(torch.utils.data.Dataset):
         # Step 2 - Load and preprocess data
         ptArray    = utils.loadAndPreprocessPET(ptPath)
         labelArray = utils.loadAndPreprocessLabel(labelPath)
-        pdb.set_trace() 
+        #pdb.set_trace() 
 
         # Step 3 - Convert to tensor
         ptTensor    = torch.tensor(ptArray, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
