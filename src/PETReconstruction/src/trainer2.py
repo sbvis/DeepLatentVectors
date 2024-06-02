@@ -402,7 +402,7 @@ if __name__ == "__main__":
 
     
     ############################# Train
-    if 0:
+    if 1:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -449,7 +449,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 1:
+    elif 0:
         modelName   = config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 100
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
