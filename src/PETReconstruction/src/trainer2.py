@@ -57,10 +57,10 @@ class Trainer:
 
 
         # Step 0.2 - Get dataloader params
-        batch_size = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
-        num_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_NUM_WORKERS]
-        prefetch_factor = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PREFETCH_FACTOR]
-        pin_memory = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PIN_MEMORY]
+        batch_size         = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
+        num_workers        = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_NUM_WORKERS]
+        prefetch_factor    = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PREFETCH_FACTOR]
+        pin_memory         = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PIN_MEMORY]
         persistent_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PERSISTENT_WORKERS]
 
         # Step 1 - Set dataloader
@@ -215,18 +215,18 @@ class Trainer:
             valSliceId = 48 # i.e., pet_shape[2]//2
             valLossSlice = torch.nn.MSELoss()
             
-            if epoch ==1:
+            if epoch == 1:
                 for valPatientIdx in self.valPatientIdxs:
                     self.valGTCollectedBool[valPatientIdx]=False
+            
             # Step 2 - Loop over validation patients
-
             for valPatientIdx in self.valPatientIdxs:
 
                 # Step 2.1 - Get patient
                 petValGT, patientName = self.trainDataset[valPatientIdx]
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
-                if epoch ==1:
+                if epoch == 1:
                     self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
                 
                 # Step 2.2 - Perform inference
@@ -398,12 +398,12 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
 
     # [2024-06-01] skipVAE
-    #expName   = "LabelRecon-MYZSkipVAESingleChannelMaskLabelInputV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V1
-    expName   = "PET_Label_Recon-MYZSkipVAEPETAndLabelV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
+    expName   = "LabelRecon__MYZSkipVAE-SingleChannelMaskLabelInputV2__MSE_0.1KLDiv__CroppedV3-15__v2" # config.KEY_MYZVARAUTOENCODER_V1
+    # expName   = "PET_Label_Recon-MYZSkipVAEPETAndLabelV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
 
     
     ############################# Train
-    if 1:
+    if 0:
         trainParams = {
             config.KEY_EXP_NAME: expName,
             config.KEY_RANDOM_SEED: 42, 
@@ -418,7 +418,7 @@ if __name__ == "__main__":
                 config.KEY_BATCH_SIZE        : 2
             }
             , config.KEY_MODEL_PARAMS: {
-                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V2 # [config.KEY_UNET_V1,, config.KEY_MYVARAUTOENCODER_V1 #config.KEY_AUTOENCODER_V1]
+                config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V1 # [KEY_UNET_V1, KEY_MYVARAUTOENCODER_V1, KEY_AUTOENCODER_V1, KEY_MYZVARAUTOENCODER_V1, KEY_MYZVARAUTOENCODER_V2]
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
@@ -429,6 +429,7 @@ if __name__ == "__main__":
                 }, 
                 config.KEY_VAL_LOSS: {
                     config.KEY_LOSS_MSE: {}
+                    , config.KEY_LOSS_DICE: {}
                     # config.KEY_LOSS_SSIM_3D: {}
                     },
                 config.KEY_MODEL_SAVE_RATE: 1,
@@ -448,7 +449,7 @@ if __name__ == "__main__":
         trainerObj.train()
     
     ############################## Validation
-    elif 0:
+    elif 1:
         modelName   = config.KEY_MYZVARAUTOENCODER_V1 # [config.KEY_MYVARAUTOENCODER_V1, config.KEY_MYAUTOENCODER_V1, config.KEY_UNET_V1, config.KEY_AUTOENCODER_V1]
         epoch       = 100
         patientNames = utils.getPatientNames(DIR_DATA, random=None) # [getPatientNames(DIR_DATA, random=2), getPatientNames(DIR_DATA, random=None)]
@@ -462,6 +463,7 @@ if __name__ == "__main__":
             # , config.KEY_LOSS_PERCEPTUAL_FAKE3D_RADNET_RESNET50: {}
             #
             #,config.KEY_LOSS_KLDIV:{}
+            , config.KEY_LOSS_DICE: {}
             
         } 
 

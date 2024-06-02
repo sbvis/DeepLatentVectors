@@ -21,7 +21,7 @@ class Identity(nn.Module):
 
 class MyAutoEncoder(torch.nn.Module):
 
-    def __init__(self, inChannel, outChannel, channels, useSkipConnections, returnLatent, variationalLatent=False, verbose=False, useZSkip=False):
+    def __init__(self, inChannel, outChannel, channels, useSkipConnections, returnLatent, variationalLatent=False, useZSkip=False, verbose=False):
         # super(UNetAutoEncoder, self).__init__()
         super().__init__()
 
@@ -34,6 +34,7 @@ class MyAutoEncoder(torch.nn.Module):
         self.verbose            = verbose
         self.useZSkip           = useZSkip
         print ('\n [UNetAutoEncoder] - useSkipConnections: ', useSkipConnections, ' || returnLatent: ', returnLatent, ' || variationalLatent: ', variationalLatent)
+        print ('      --- useZSkip: ', useZSkip)
 
         # Step 1 - Build encoder
         self.encoderBlockList          = torch.nn.ModuleList()

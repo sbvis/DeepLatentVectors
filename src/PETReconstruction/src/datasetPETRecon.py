@@ -3,9 +3,9 @@ import src.configPETRecon as config
 import src.utilsPETRecon as utils
 
 # Import public libs
+import pdb
 import torch
-import numpy as np
-import nibabel as nib
+import traceback
 from pathlib import Path
 
 class HecktorPETDataset(torch.utils.data.Dataset):
@@ -54,6 +54,7 @@ class HecktorPETLabelDataset(torch.utils.data.Dataset):
         # Step 2 - Load and preprocess data
         ptArray    = utils.loadAndPreprocessPET(ptPath)
         labelArray = utils.loadAndPreprocessLabel(labelPath)
+        pdb.set_trace() 
 
         # Step 3 - Convert to tensor
         ptTensor    = torch.tensor(ptArray, dtype=torch.float32).unsqueeze(0) # [1, h,w,depth]
@@ -64,24 +65,43 @@ class HecktorPETLabelDataset(torch.utils.data.Dataset):
 
 if __name__ == "__main__":
 
-    DIR_THIS = Path(__file__).resolve().parent.absolute() # ../PETReconstruction/src/
-    DIR_MAIN = DIR_THIS.parent  
-    DIR_DATA = DIR_MAIN.parent.parent.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
-    
-    data_paths = []
-    if 1:
-        data_paths = [f for f in list(DIR_DATA.glob("*.nii.gz")) ]
-        
-    if len(data_paths) == 0:
-        print ("No data found in the directory: ", DIR_DATA)
-        exit(0) 
+    try:
+        # Step 0 - Init
+        # Step 0.1 - Set the directory paths
+        DIR_THIS = Path(__file__).resolve().parent.absolute() # ../PETReconstruction/src/
+        DIR_MAIN = DIR_THIS.parent  
+        DIR_SCANS  = DIR_MAIN.parent.parent.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
+        DIR_LABELS = DIR_MAIN.parent.parent.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5','labels')
 
-    dataset = HecktorPETDataset(data_paths=data_paths)
-    dataloader = torch.utils.data.DataLoader(dataset, batch_size=1, shuffle=True
-                                             , num_workers=4, prefetch_factor=2, pin_memory=True, persistent_workers=True
-                                            )
+        # Step 0.2 - Get data paths
+        pathScans, pathLabels = utils.getPaths(dirScans=DIR_SCANS, dirLabels=DIR_LABELS) 
+
+        # Step 1 - Make PET only dataloader
+        if 0:
+            dataset = HecktorPETDataset(data_paths=pathScans)
+            dataloader = torch.utils.data.DataLoader(dataset, batch_size=1, shuffle=True
+                                                        , num_workers=4, prefetch_factor=2, pin_memory=True, persistent_workers=True
+                                                    )
+
+            # Step 1.2 - Iterate over the dataloader
+            for i, batch in enumerate(dataloader):
+                # print (i, batch.shape)
+                if i > 10:
+                    break
+        
+        # Step 2 - Make PET and Label dataloader
+        if 1:
+            dataset = HecktorPETLabelDataset(data_paths=pathScans, label_paths=pathLabels)
+            dataloader = torch.utils.data.DataLoader(dataset, batch_size=1, shuffle=True
+                                                        , num_workers=4, prefetch_factor=2, pin_memory=True, persistent_workers=True
+                                                    )
+
+            # Step 2.2 - Iterate over the dataloader
+            for i, batch in enumerate(dataloader):
+                # print (i, batch.shape)
+                if i > 10:
+                    break
     
-    for i, batch in enumerate(dataloader):
-        print (i, batch.shape)
-        if i > 10:
-            break
+    except:
+        traceback.print_exc()
+        pdb.set_trace()

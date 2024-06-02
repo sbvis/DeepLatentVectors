@@ -88,15 +88,15 @@ def getModel(modelName):
             channels = [4, 8, 16, 32, 64]
             model = src.MonaiCodes.myUNet.UNetAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, verbose=False)
 
-        # skip-VAE
+        # skip-VAE (single-channel input)
         elif modelName == config.KEY_MYZVARAUTOENCODER_V1:
             channels = [16, 32, 64, 128, 256]
-            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True,verbose=False, useZSkip=False)
+            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=1, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, useZSkip=True, verbose=False)
 
-        # skip-VAE
+        # skip-VAE (2-channel input)
         elif modelName == config.KEY_MYZVARAUTOENCODER_V2:
             channels = [16, 32, 64, 128, 256]
-            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=2, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True,verbose=False, useZSkip=False)
+            model = src.MonaiCodes.myZSKIPAENet.MyAutoEncoder(inChannel=2, outChannel=1, channels=channels, useSkipConnections=False, returnLatent=False, variationalLatent=True, useZSkip=True, verbose=False)
 
         ###################### SEGMENTATION MODELS ######################
         elif modelName == config.KEY_UNET_SEG_V1:
@@ -274,6 +274,14 @@ def getLossValues(lossDict, yGT, yPred, latentMean=None, latentLogVar=None):
                     lossValue         = lossFunc(yPredCPU, yGTCPU)
                 elif lossStr == config.KEY_LOSS_KLDIV:
                     lossValue         = lossFunc(latentMean, latentLogVar)
+                elif lossStr == config.KEY_LOSS_DICE:
+                    pdb.set_trace()
+                    if yGT.shape[1] == 1 and yPred.shape[1] == 1:
+                        yGTOneHot   = torch.nn.functional.one_hot(yGT.long(), num_classes=3).permute(0, 4, 1, 2, 3)
+                        yPredOneHot = torch.nn.functional.one_hot(yPred.long(), num_classes=3).permute(0, 4, 1, 2, 3)
+                        lossValue = lossFunc(yPredOneHot, yGTOneHot)
+                    else:
+                        lossValue = lossFunc(yPred, yGT)
                 else:
                     lossValue         = lossFunc(yPred, yGT)
             except:
@@ -379,6 +387,34 @@ def getMinMaxNormalizedImage(image):
     image_max = np.max(image)
     image = (image - image_min) / (image_max - image_min)
     return image
+
+#################################################
+#            DATALOADER FUNCTIONS               #
+#################################################
+
+def getPaths(dirScans=None, dirLabels=None):
+    
+    pathsScans, pathLabels = [], []
+
+    try:
+        
+        if dirScans is not None:
+            pathsScans = list(Path(dirScans).rglob(f"*{config.EXT_NII_GZ}"))
+            pathsScans.sort()
+        
+        if dirLabels is not None:
+            pathLabels = list(Path(dirLabels).rglob(f"*{config.EXT_NII_GZ}"))
+            pathLabels.sort()
+        
+        if dirScans is not None and dirLabels is not None:
+            return pathsScans, pathLabels
+        elif dirScans is not None and dirLabels is None:
+            return pathsScans
+        elif dirScans is None and dirLabels is not None:
+            return pathLabels
+
+    except:
+        traceback.print_exc()
 
 #################################################
 #               OTHER FUNCTIONS                 #
@@ -725,17 +761,17 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
     """
     Params
     ------
-    expName : str, Experiment name
-    modelName : str, Model name
-    epoch : int, Epoch number
+    expName      : str, Experiment name
+    modelName    : str, Model name
+    epoch        : int, Epoch number
     patientNames : list, List of patient names
-    metricsObj : dict, Metrics object
-    saveLatent : bool, Save latent space
-    saveImage : bool, Save image
-    saveMetrics : bool, Save metrics
-    verbose : bool, Verbose
-    DIR_DATA : str, Data directory
-    DIR_MODELS : str, Models directory
+    metricsObj   : dict, Metrics object
+    saveLatent   : bool, Save latent space
+    saveImage    : bool, Save image
+    saveMetrics  : bool, Save metrics
+    verbose      : bool, Verbose
+    DIR_DATA     : str, Data directory
+    DIR_MODELS   : str, Models directory
     """
     try:
 
@@ -744,6 +780,7 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
         print (f' - expName   : {expName}')
         print (f' - modelName : {modelName}')
         print (f' - epoch     : {epoch}')
+        print (f' - metricsObj: {metricsObj}')
         print (' ----------------- ')
         print (f' - saveLatent : {saveLatent}')
         print (f' - saveImage  : {saveImage}')
