@@ -153,11 +153,11 @@ class Trainer:
                 with tqdm.tqdm(total=len(self.trainDataset)) as pbar:
                     for i, (ptImage, patientName, ptLabel) in enumerate(self.trainDataloader):
                         # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                        if(inputType.size==0):
+                        if(len(inputType)==0):
                             pdb.set_trace()
                             return
                         else:
-                            if(inputType.size==1):
+                            if(len(inputType)==1):
                                 if(inputType[0] == config.TYPE_LABEL):
                                     inputImage = ptLabel
                                 elif(inputType[0] == config.TYPE_PET):
@@ -165,7 +165,7 @@ class Trainer:
                                 else:
                                     pdb.set_trace()
                                     return
-                            elif(inputType.size==2):
+                            elif(len(inputType)==2):
                                 if((inputType[0] == config.TYPE_PET or inputType[0] == config.TYPE_LABEL) and (inputType[1] == config.TYPE_PET or inputType[1] == config.TYPE_LABEL)):
                                     inputImage = torch.cat((ptImage, ptLabel), dim=1)
                                 else:
@@ -233,11 +233,11 @@ class Trainer:
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
                     # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                    if(outputType.size==0):
+                    if(len(outputType)==0):
                         pdb.set_trace()
                         return
                     else:
-                        if(outputType.size==1):
+                        if(len(outputType)==1):
                             if(outputType[0] == config.TYPE_LABEL):
                                 outputImageGT = labelValGT
                             elif(outputType[0] == config.TYPE_PET):
@@ -245,7 +245,7 @@ class Trainer:
                             else:
                                 pdb.set_trace()
                                 return
-                        elif(outputType.size==2):
+                        elif(len(outputType)==2):
                             if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
                                 outputImageGT = torch.cat((petValGT, labelValGT), dim=1)
                             else:
