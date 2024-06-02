@@ -455,15 +455,15 @@ if __name__ == "__main__":
                     # config.KEY_LOSS_SSIM_3D: {}
                     },
                 config.KEY_MODEL_SAVE_RATE: 1,
-                config.KEY_VAL_RATE       : 100
+                config.KEY_VAL_RATE       : 300
             }
             , config.KEY_LOGGER_PARAMS: {
-                config.KEY_LOG_BOOL: False,
+                config.KEY_LOG_BOOL: True,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
                 config.KEY_IMAGE_SAVE_RATE: 10,
                 config.KEY_3D_IMAGE_SAVE_RATE: 10,
-                config.KEY_WANDB_IMAGE_PATIENTS: 100,
-                config.KEY_MESSSAGE_SHOW_RATE: 100
+                config.KEY_WANDB_IMAGE_PATIENTS: 300,
+                config.KEY_MESSSAGE_SHOW_RATE: 300
             }
         }    
 
