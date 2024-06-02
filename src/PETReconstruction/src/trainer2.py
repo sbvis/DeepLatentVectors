@@ -130,7 +130,7 @@ class Trainer:
             trainingEpochLosses = {criteria:0 for criteria in self.trainCriteria} 
             batchSize           = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
             wandbLogBool        = self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL]
-            inputType           = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_INPUT_TYPE]
+            inputType           = self.trainParams[config.KEY_DATALOADER_PARAMS][config.INPUT_TYPE]
             
             
 
@@ -199,7 +199,7 @@ class Trainer:
             valEpochLosses  = {criteria:0 for criteria in self.valCriteria} 
             epochImagePaths = Path(epochPath) / config.KEY_FOLDERNAME_IMAGES
             wandbLogBool    = self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL]
-            outputType          = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_OUTPUT_TYPE]
+            outputType          = self.trainParams[config.KEY_DATALOADER_PARAMS][config.OUTPUT_TYPE]
 
             Path(epochImagePaths).mkdir(parents=True, exist_ok=True)
             valSliceId = 48 # i.e., pet_shape[2]//2
