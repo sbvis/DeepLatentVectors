@@ -757,7 +757,7 @@ def getPatientNamesAndLabels(dirData, dirLabelData, random=None):
 #                         VAL
 ##########################################################
 
-def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=True, saveMetrics=True, DIR_DATA=None, DIR_MODELS=None, verbose=False):
+def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj, saveLatent=True, saveImage=True, saveMetrics=True, DIR_DATA=None, DIR_MODELS=None,DIR_LABELS=None, outputType=None, verbose=False):
     """
     Params
     ------
@@ -772,6 +772,7 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
     verbose      : bool, Verbose
     DIR_DATA     : str, Data directory
     DIR_MODELS   : str, Models directory
+    DIR_LABELS   : str, Labels directory
     """
     try:
 
@@ -790,6 +791,12 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
         # Step 0.1 - Init Paths
         epochPath = Path(DIR_MODELS).joinpath(expName, config.KEY_EPOCH_STR.format(epoch))
         modelPath = Path(epochPath).joinpath(config.KEY_EPOCH_MODEL_STR.format(epoch))
+
+        if outputType is None:
+            print (f" - [utils.validationReconstruction()] outputType is None.")
+            pdb.set_trace()
+            return
+        
         if not Path(modelPath).exists():
             print (f" - [utils.validationReconstruction()] Model Path {modelPath} does not exist.")
             pdb.set_trace()
@@ -820,13 +827,20 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                     patientId = patientName.split('__')[0]
                     # print (f'            - [Trainer.val()] patientName: {patientName}') # e.g. patientName: HMR-020__PT__v3
                     # print (f'            - [Trainer.val()] patientId : {patientId}') # e.g. patientId : HMR-020
+                    labelFileName=patientId+"__v3"
 
                     # Step 0.1 - Init Paths         
                     patientPETPath = Path(DIR_DATA).joinpath(patientName + config.EXT_NII_GZ)
+                    patientLabelPath = Path(DIR_LABELS).joinpath(labelFileName + config.EXT_NII_GZ)
                     if not Path(patientPETPath).exists():
                         print (f" - [trainer2.val()] Patient PET Path {patientPETPath} does not exist.")
                         pdb.set_trace()
                         return
+                    if not Path(patientLabelPath).exists():
+                        print (f" - [trainer2.val()] Patient Label Path {patientLabelPath} does not exist.")
+                        pdb.set_trace()
+                        return
+                    
 
                 # Step 1.2 - Load image and do inference
                 if 1:
@@ -834,23 +848,33 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                     # Step 1.2.1 - Load image
                     petImageGT = loadAndPreprocessPET(patientPETPath)
                     petImageGT = torch.tensor(petImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+                    labelImageGT = loadAndPreprocessPET(patientLabelPath)
+                    labelImageGT = torch.tensor(labelImageGT, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(config.DEVICE)# [1,1,H,W,D]
+
 
                     # Step 1.2.2 - Perform inference (and save)
                     with torch.no_grad():
                         model.eval()
-                        outputs = model(petImageGT)
+                        if(outputType == config.TYPE_PET or outputType == config.TYPE_LABEL):
+                            outputImageGT = torch.cat((petImageGT, labelImageGT), dim=1)
+                        elif(outputType == config.TYPE_LABEL):
+                            outputImageGT = labelImageGT
+                        else:
+                            outputImageGT = petImageGT
+                        
+                        outputs = model(outputImageGT)
             
                         if type(outputs) == tuple:
                             if len(outputs) == 2:
-                                latent, petImagePred = outputs
+                                latent, outputImagePred = outputs
                             elif len(outputs) == 3:
-                                latentMean, latentLogVar, petImagePred = outputs
+                                latentMean, latentLogVar, outputImagePred = outputs
                             elif len(outputs) == 4:
-                                latentMean, latentLogVar, latent, petImagePred = outputs
+                                latentMean, latentLogVar, latent, outputImagePred = outputs
                         else:
-                            petImagePred = outputs
+                            outputImagePred = outputs
                                     
-                        metricsVals, _ = getLossValues(metricsFuncs, petImageGT, petImagePred)
+                        metricsVals, _ = getLossValues(metricsFuncs, outputImageGT, outputImagePred)
                         metricsVals = {criteria:'{:.4f}'.format(metricsVals[criteria]) for criteria in metricsVals}
                         if verbose: print (f' - [Trainer.val()] metricsVals: {metricsVals}')
                         if saveMetrics:
@@ -865,13 +889,13 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                             
                         if saveImage:                                            
                             outputPathPredImg = outputPath / f"{patientName}Pred.nii.gz"
-                            imgPred = nib.Nifti1Image(petImagePred[0,0].cpu().detach().numpy(), np.eye(4))
+                            imgPred = nib.Nifti1Image(outputImagePred[0,0].cpu().detach().numpy(), np.eye(4))
                             imgPred.to_filename(outputPathPredImg)
 
                             outputPathGTImg = outputPath / f"{patientName}GT.nii.gz"
-                            imgGT = nib.Nifti1Image(petImageGT[0,0].cpu().detach().numpy(), np.eye(4))
+                            imgGT = nib.Nifti1Image(outputImageGT[0,0].cpu().detach().numpy(), np.eye(4))
                             imgGT.to_filename(outputPathGTImg)
-                            pet_val_pred_numpy = petImagePred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                            pet_val_pred_numpy = outputImagePred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                             pet_shape = pet_val_pred_numpy.shape
                             pet_val_axial_pred = pet_val_pred_numpy[0, :, :, pet_shape[2]//2]
                             pet_val_sagittal_pred = pet_val_pred_numpy[0, :, pet_shape[1]//2, :]
@@ -879,7 +903,7 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
 
 
                             # Step 4 - Plot into matplotlib
-                            pet_val_gt_gt = petImageGT[0].cpu().detach().numpy()
+                            pet_val_gt_gt = outputImageGT[0].cpu().detach().numpy()
                             pet_val_axial_gt = pet_val_gt_gt[0, :, :, pet_shape[2]//2]
                             pet_val_sagittal_gt = pet_val_gt_gt[0, :, pet_shape[1]//2, :]
                             pet_val_coronal_gt = pet_val_gt_gt[0, pet_shape[0]//2, :, :]

@@ -46,16 +46,11 @@ class Trainer:
         dir_data   = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_DATA]
         dir_labels = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_LABELS]
         assert Path(dir_data).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dir_data}"
-        data_paths = [f for f in list(Path(dir_data).glob("*.nii.gz")) ]
-        
-        # data_paths, label_paths = utils.getPaths(dir_data, dir_labels) # [NOTE: Please check if works, and then comment out the below code block]
-        if self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
-            dir_labels = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_LABELS]
-            assert Path(dir_labels).exists(), f" - [Trainer._setDataloader()] dir_labels not found: {dir_labels}"
-            label_paths = [f for f in list(Path(dir_labels).glob("*.nii.gz")) ]
-            data_paths.sort()
-            label_paths.sort()
-            assert len(data_paths) == len(label_paths), f" - [Trainer._setDataloader()] len(data_paths) != len(label_paths)"
+        assert Path(dir_labels).exists(), f" - [Trainer._setDataloader()] dir_labels not found: {dir_labels}"
+        data_paths, label_paths = utils.getPaths(dir_data, dir_labels) # [NOTE: Please check if works, and then comment out the below code block]
+        data_paths.sort()
+        label_paths.sort()
+        assert len(data_paths) == len(label_paths), f" - [Trainer._setDataloader()] len(data_paths) != len(label_paths)"
 
 
         # Step 0.2 - Get dataloader params
@@ -66,19 +61,11 @@ class Trainer:
         persistent_workers = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_PERSISTENT_WORKERS]
 
         # Step 1 - Set dataloader
-        if not self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
-            self.trainDataset = dataset.HecktorPETDataset(data_paths)
-            self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
-                                    , batch_size=batch_size, shuffle=True
-                                    , num_workers=num_workers, prefetch_factor=prefetch_factor
-                                    , pin_memory=pin_memory, persistent_workers=persistent_workers
-                                    )
-        else:
-            self.trainDataset    = dataset.HecktorPETLabelDataset(data_paths, label_paths)
-            self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
-                                , batch_size=batch_size, shuffle=True
-                                , num_workers=num_workers, prefetch_factor=prefetch_factor
-                                , pin_memory=pin_memory, persistent_workers=persistent_workers
+        self.trainDataset    = dataset.HecktorPETLabelDataset(data_paths, label_paths)
+        self.trainDataloader = torch.utils.data.DataLoader(self.trainDataset 
+                            , batch_size=batch_size, shuffle=True
+                            , num_workers=num_workers, prefetch_factor=prefetch_factor
+                            , pin_memory=pin_memory, persistent_workers=persistent_workers
                                 ) 
 
     def _setModel(self):
@@ -143,6 +130,11 @@ class Trainer:
             trainingEpochLosses = {criteria:0 for criteria in self.trainCriteria} 
             batchSize           = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_BATCH_SIZE]
             wandbLogBool        = self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL]
+            inputType           = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_INPUT_TYPE]
+            
+            
+
+
 
             # Step 0.1 - Init val vars
             self.valPatientIdxs = np.random.choice(len(self.trainDataset), self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_WANDB_IMAGE_PATIENTS], replace=False) # chose random patient as validation patient
@@ -159,29 +151,24 @@ class Trainer:
 
                 # Step 2 - Perform training
                 with tqdm.tqdm(total=len(self.trainDataset)) as pbar:
-                    if not self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
-                        for i, (ptImage, patientName) in enumerate(self.trainDataloader):
+                    for i, (ptImage, patientName, ptLabel) in enumerate(self.trainDataloader):
 
-                            # Step 2.1 - Forward pass
-                            trainingEpochLosses = self._train_step(ptImage, patientName, trainingEpochLosses)
-                            
-                            # Step 2.2 - Print statistics
-                            pbar.update(batchSize)
-                            lossStr = ' '.join([f'{criteria}: {trainingEpochLosses[criteria]/(i+1):.4f}' for criteria in trainingEpochLosses])
-                            pbar.set_description_str(f' - {lossStr}')
-                    else:
-                        for i, (ptImage, patientName, ptLabel) in enumerate(self.trainDataloader):
+                        # Step 2.1 - concat ptImage and ptLabel along channel dimension
+                        if(inputType == config.TYPE_PET or inputType == config.TYPE_LABEL):
+                            inputImage = torch.cat((ptImage, ptLabel), dim=1)
+                        elif(inputType == config.TYPE_LABEL):
+                            inputImage = ptLabel
+                        else:
+                            inputImage = ptImage
 
-                            # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                            ptImage = torch.cat((ptImage, ptLabel), dim=1)
 
-                            # Step 2.2 - Forward pass
-                            trainingEpochLosses = self._train_step(ptImage, patientName, trainingEpochLosses)
+                        # Step 2.2 - Forward pass
+                        trainingEpochLosses = self._train_step(inputImage, patientName, trainingEpochLosses)
 
-                            # Step 2.3 - Print statistics
-                            pbar.update(batchSize)
-                            lossStr = ' '.join([f'{criteria}: {trainingEpochLosses[criteria]/(i+1):.4f}' for criteria in trainingEpochLosses])
-                            pbar.set_description_str(f' - {lossStr}')
+                        # Step 2.3 - Print statistics
+                        pbar.update(batchSize)
+                        lossStr = ' '.join([f'{criteria}: {trainingEpochLosses[criteria]/(i+1):.4f}' for criteria in trainingEpochLosses])
+                        pbar.set_description_str(f' - {lossStr}')
                             
 
                 # Step 3 - Log the training loss (at end of epoch)
@@ -212,7 +199,8 @@ class Trainer:
             valEpochLosses  = {criteria:0 for criteria in self.valCriteria} 
             epochImagePaths = Path(epochPath) / config.KEY_FOLDERNAME_IMAGES
             wandbLogBool    = self.trainParams[config.KEY_LOGGER_PARAMS][config.KEY_LOG_BOOL]
-            
+            outputType          = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_OUTPUT_TYPE]
+
             Path(epochImagePaths).mkdir(parents=True, exist_ok=True)
             valSliceId = 48 # i.e., pet_shape[2]//2
             valLossSlice = torch.nn.MSELoss()
@@ -225,26 +213,35 @@ class Trainer:
             for valPatientIdx in self.valPatientIdxs:
 
                 # Step 2.1 - Get patient
-                petValGT, patientName = self.trainDataset[valPatientIdx]
+                petValGT, patientName, labelValGT = self.trainDataset[valPatientIdx]
                 petValGT       = petValGT.unsqueeze(0).to(config.DEVICE)
+                labelValGT     = labelValGT.unsqueeze(0).to(config.DEVICE)
                 valLossPatient = {criteria:0 for criteria in self.valCriteria} 
                 if epoch == 1:
                     self.valImageDict [patientName] = {config.KEY_WAND_IMAGE_AXIAL_GT: None, config.KEY_WAND_IMAGE_SAGITTAL_GT: None, config.KEY_WAND_IMAGE_CORONAL_GT: None}
                 
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
-                    outputs = self.model(petValGT) # [1,1,H,W,D]
+                    # Step 2.1 - concat ptImage and ptLabel along channel dimension
+                    if(outputType == config.TYPE_PET or outputType == config.TYPE_LABEL):
+                        outputImageGT = torch.cat((petValGT, labelValGT), dim=1)
+                    elif(outputType == config.TYPE_LABEL):
+                        outputImageGT = labelValGT
+                    else:
+                        outputImageGT = petValGT
+                    
+                    outputs = self.model(outputImageGT) # [1,1,H,W,D]
                     if type(outputs) == tuple:
                         if len(outputs) == 2:
-                            latent, petValPred = outputs
+                            latent, outputValPred = outputs
                         elif len(outputs) == 3:
-                            latentMean, latentLogVar, petValPred = outputs
+                            latentMean, latentLogVar, outputValPred = outputs
                         elif len(outputs) == 4:
-                            latentMean, latentLogVar, latent, petValPred = outputs
+                            latentMean, latentLogVar, latent, outputValPred = outputs
                     
                     for criterion in self.valCriteria:
                         criterionFunc = self.valCriteria[criterion][config.KEY_FUNCTION]
-                        criterionLoss = criterionFunc(petValGT, petValPred)
+                        criterionLoss = criterionFunc(outputImageGT, outputValPred)
                         valEpochLosses[criterion] += criterionLoss.item()
                         valLossPatient[criterion] += criterionLoss.item()
                     
@@ -252,7 +249,7 @@ class Trainer:
                     print (f'\n   -- [Trainer.train()] Validation Loss {patientName}: {valLossPatient}')
                     
                     # Step 2.3 - Plot into wandb
-                    petValPredNumpy = petValPred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
+                    petValPredNumpy = outputValPred[0].cpu().detach().numpy() # [1,H,W,D]  # Assuming batch size is 1
                     petShape        = petValPredNumpy.shape     
                                 
                     # Step 2.4 - Save 3D image
@@ -412,7 +409,6 @@ if __name__ == "__main__":
             config.KEY_DATALOADER_PARAMS:{
                 config.KEY_DIR_DATA          : DIR_DATA,
                 config.KEY_DIR_LABELS        : DIR_LABELS,
-                config.USE_TWO_CHANNEL_INPUTS: True,
                 config.KEY_NUM_WORKERS       : 8,
                 config.KEY_PREFETCH_FACTOR   : 2,
                 config.KEY_PIN_MEMORY        : True,
@@ -470,10 +466,10 @@ if __name__ == "__main__":
             , config.KEY_LOSS_DICE: {}
             
         } 
-
+        outputType  = [config.TYPE_LABEL] #[[config.TYPE_PET, config.TYPE_LABEL], [config.TYPE_PET], [config.TYPE_LABEL]]
         utils.validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
             , saveLatent=True, saveImage=False, saveMetrics=False
-            , DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS)
+            , DIR_DATA=DIR_DATA, DIR_MODELS=DIR_MODELS, DIR_LABELS=DIR_LABELS,outputType=outputType)
 
     ############################## Low-Dim Visualization
     if 0:
