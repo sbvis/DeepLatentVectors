@@ -153,25 +153,28 @@ class Trainer:
                 with tqdm.tqdm(total=len(self.trainDataset)) as pbar:
                     for i, (ptImage, patientName, ptLabel) in enumerate(self.trainDataloader):
                         # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                        if(len(inputType)==0):
+                        # if(len(inputType)==0):
+                        #     pdb.set_trace()
+                        #     return
+                        # else:
+                        #     if(len(inputType)==1):
+                        #         if(inputType[0] == config.TYPE_LABEL):
+                        #             inputImage = ptLabel
+                        #         elif(inputType[0] == config.TYPE_PET):
+                        #             inputImage = ptImage
+                        #         else:
+                        #             pdb.set_trace()
+                        #             return
+                        #     elif(len(inputType)==2):
+                        #         if((inputType[0] == config.TYPE_PET or inputType[0] == config.TYPE_LABEL) and (inputType[1] == config.TYPE_PET or inputType[1] == config.TYPE_LABEL)):
+                        #             inputImage = torch.cat((ptImage, ptLabel), dim=1)
+                        #         else:
+                        #             pdb.set_trace()
+                        #             return
+                        inputImage = utils.get_image(inputType, ptLabel, ptImage, config)
+                        if inputImage is None:
                             pdb.set_trace()
                             return
-                        else:
-                            if(len(inputType)==1):
-                                if(inputType[0] == config.TYPE_LABEL):
-                                    inputImage = ptLabel
-                                elif(inputType[0] == config.TYPE_PET):
-                                    inputImage = ptImage
-                                else:
-                                    pdb.set_trace()
-                                    return
-                            elif(len(inputType)==2):
-                                if((inputType[0] == config.TYPE_PET or inputType[0] == config.TYPE_LABEL) and (inputType[1] == config.TYPE_PET or inputType[1] == config.TYPE_LABEL)):
-                                    inputImage = torch.cat((ptImage, ptLabel), dim=1)
-                                else:
-                                    pdb.set_trace()
-                                    return
-                          
                         # Step 2.2 - Forward pass
                         trainingEpochLosses = self._train_step(inputImage, patientName, trainingEpochLosses)
 
@@ -233,25 +236,30 @@ class Trainer:
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
                     # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                    if(len(outputType)==0):
+                    # if(len(outputType)==0):
+                    #     pdb.set_trace()
+                    #     return
+                    # else:
+                    #     if(len(outputType)==1):
+                    #         if(outputType[0] == config.TYPE_LABEL):
+                    #             outputImageGT = labelValGT
+                    #         elif(outputType[0] == config.TYPE_PET):
+                    #             outputImageGT = petValGT
+                    #         else:
+                    #             pdb.set_trace()
+                    #             return
+                    #     elif(len(outputType)==2):
+                    #         if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
+                    #             outputImageGT = torch.cat((petValGT, labelValGT), dim=1)
+                    #         else:
+                    #             pdb.set_trace()
+                    #             return
+                    outputImageGT = utils.get_image(outputType, labelValGT, petValGT, config)
+                    if outputImageGT is None:
                         pdb.set_trace()
                         return
-                    else:
-                        if(len(outputType)==1):
-                            if(outputType[0] == config.TYPE_LABEL):
-                                outputImageGT = labelValGT
-                            elif(outputType[0] == config.TYPE_PET):
-                                outputImageGT = petValGT
-                            else:
-                                pdb.set_trace()
-                                return
-                        elif(len(outputType)==2):
-                            if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
-                                outputImageGT = torch.cat((petValGT, labelValGT), dim=1)
-                            else:
-                                pdb.set_trace()
-                                return
                     
+                    # Step 2.2 - Forward pass
                     outputs = self.model(outputImageGT) # [1,1,H,W,D]
                     if type(outputs) == tuple:
                         if len(outputs) == 2:
@@ -419,9 +427,9 @@ if __name__ == "__main__":
     #expName   = "PETRecon-MYZSkipAutoencoderV2-MSE_0.1_KLDiv__CroppedV3-15" # config.KEY_MYZSKIPAUTOENCODER_V2
 
     # [2024-06-01] skipVAE
-    expName   = "LabelRecon__MYZSkipVAE-SingleChannelMaskLabelInputV2__MSE_0.1KLDiv__CroppedV3-15__v2" # config.KEY_MYZVARAUTOENCODER_V1
+    #expName   = "LabelRecon__MYZSkipVAE-SingleChannelMaskLabelInputV2__MSE_0.1KLDiv__CroppedV3-15__v2" # config.KEY_MYZVARAUTOENCODER_V1
     # expName   = "PET_Label_Recon-MYZSkipVAEPETAndLabelV2-MSE_0.1KLDiv__CroppedV3-15" # config.KEY_MYZVARAUTOENCODER_V2
-
+    expName  ="Test"
     
     ############################# Train
     if 1:
@@ -458,7 +466,7 @@ if __name__ == "__main__":
                 config.KEY_VAL_RATE       : 300
             }
             , config.KEY_LOGGER_PARAMS: {
-                config.KEY_LOG_BOOL: True,
+                config.KEY_LOG_BOOL: False,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
                 config.KEY_IMAGE_SAVE_RATE: 10,
                 config.KEY_3D_IMAGE_SAVE_RATE: 10,

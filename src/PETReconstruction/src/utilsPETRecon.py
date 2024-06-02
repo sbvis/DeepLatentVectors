@@ -350,6 +350,34 @@ def wandbLog(key, value, epoch):
 #               IMAGE FUNCTIONS                 #
 #################################################
 
+def get_image(imageType, ptLabel, ptImage, config):
+    if len(imageType) == 0:
+        pdb.set_trace()
+        return None
+    else:
+        image = None
+        if len(imageType) == 1:
+            if imageType[0] == config.TYPE_LABEL:
+                image = ptLabel
+            elif imageType[0] == config.TYPE_PET:
+                image = ptImage
+            else:
+                pdb.set_trace()
+                return None
+        elif len(imageType) == 2:
+            if ((imageType[0] == config.TYPE_PET or imageType[0] == config.TYPE_LABEL) and 
+                (imageType[1] == config.TYPE_PET or imageType[1] == config.TYPE_LABEL)):
+                image = torch.cat((ptImage, ptLabel), dim=1)
+            else:
+                pdb.set_trace()
+                return None
+
+        if image is None:
+            print("Error: image in get_image is None")
+            return None
+        else:
+            return image
+
 def loadAndPreprocessPET(ptPath):
 
     ptArray = None
@@ -855,25 +883,28 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                     # Step 1.2.2 - Perform inference (and save)
                     with torch.no_grad():
                         model.eval()
-                        if(len(outputType)==0):
+                        # if(len(outputType)==0):
+                        #     pdb.set_trace()
+                        #     return
+                        # else:
+                        #     if(len(outputType)==1):
+                        #         if(outputType[0] == config.TYPE_LABEL):
+                        #             outputImageGT = labelImageGT
+                        #         elif(outputType[0] == config.TYPE_PET):
+                        #             outputImageGT = petImageGT
+                        #         else:
+                        #             pdb.set_trace()
+                        #             return
+                        #     elif(len(outputType)==2):
+                        #         if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
+                        #             outputImageGT = torch.cat((petImageGT, labelImageGT), dim=1)
+                        #         else:
+                        #             pdb.set_trace()
+                        #             return
+                        outputImageGT = get_image(outputType, labelImageGT, petImageGT, config)
+                        if outputImageGT is None:
                             pdb.set_trace()
                             return
-                        else:
-                            if(len(outputType)==1):
-                                if(outputType[0] == config.TYPE_LABEL):
-                                    outputImageGT = labelImageGT
-                                elif(outputType[0] == config.TYPE_PET):
-                                    outputImageGT = petImageGT
-                                else:
-                                    pdb.set_trace()
-                                    return
-                            elif(len(outputType)==2):
-                                if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
-                                    outputImageGT = torch.cat((petImageGT, labelImageGT), dim=1)
-                                else:
-                                    pdb.set_trace()
-                                    return
-                        
                         outputs = model(outputImageGT)
             
                         if type(outputs) == tuple:
