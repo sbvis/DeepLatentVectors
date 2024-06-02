@@ -415,7 +415,9 @@ if __name__ == "__main__":
                 config.KEY_PREFETCH_FACTOR   : 2,
                 config.KEY_PIN_MEMORY        : True,
                 config.KEY_PERSISTENT_WORKERS: True,
-                config.KEY_BATCH_SIZE        : 2
+                config.KEY_BATCH_SIZE        : 2,
+                config.INPUT_TYPE            : [config.TYPE_LABEL], # [[config.TYPE_PET, config.TYPE_LABEL], [config.TYPE_PET], [config.TYPE_LABEL]]
+                config.OUTPUT_TYPE           : [config.TYPE_LABEL] # [[config.TYPE_PET, config.TYPE_LABEL], [config.TYPE_PET], [config.TYPE_LABEL]]
             }
             , config.KEY_MODEL_PARAMS: {
                 config.KEY_NEURALNET: config.KEY_MYZVARAUTOENCODER_V1 # [KEY_UNET_V1, KEY_MYVARAUTOENCODER_V1, KEY_AUTOENCODER_V1, KEY_MYZVARAUTOENCODER_V1, KEY_MYZVARAUTOENCODER_V2]
@@ -429,7 +431,7 @@ if __name__ == "__main__":
                 }, 
                 config.KEY_VAL_LOSS: {
                     config.KEY_LOSS_MSE: {}
-                    , config.KEY_LOSS_DICE: {}
+                    # , config.KEY_LOSS_DICE: {}
                     # config.KEY_LOSS_SSIM_3D: {}
                     },
                 config.KEY_MODEL_SAVE_RATE: 1,

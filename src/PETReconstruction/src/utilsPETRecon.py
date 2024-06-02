@@ -276,9 +276,9 @@ def getLossValues(lossDict, yGT, yPred, latentMean=None, latentLogVar=None):
                     lossValue         = lossFunc(latentMean, latentLogVar)
                 elif lossStr == config.KEY_LOSS_DICE:
                     pdb.set_trace()
-                    if yGT.shape[1] == 1 and yPred.shape[1] == 1:
+                    if yGT.shape[1] == 1 and yPred.shape[1] == 1: # shape = [B,1,H,W,D] --> [B,3,H,W,D]
                         yGTOneHot   = torch.nn.functional.one_hot(yGT.long(), num_classes=3).permute(0, 4, 1, 2, 3)
-                        yPredOneHot = torch.nn.functional.one_hot(yPred.long(), num_classes=3).permute(0, 4, 1, 2, 3)
+                        yPredOneHot = torch.nn.functional.one_hot(yPred.long(), num_classes=3).permute(0, 4, 1, 2, 3) # yPred < 0.5 = 0, 0.5 < yPred < 1.5 = 1, yPred > 1.5 = 2
                         lossValue = lossFunc(yPredOneHot, yGTOneHot)
                     else:
                         lossValue = lossFunc(yPred, yGT)
