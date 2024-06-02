@@ -43,10 +43,12 @@ class Trainer:
     def _setDataloader(self):
 
         # Step 0.1 - Get dataset path
-        dir_data = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_DATA]
+        dir_data   = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_DATA]
+        dir_labels = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_LABELS]
         assert Path(dir_data).exists(), f" - [Trainer._setDataloader()] dir_data not found: {dir_data}"
         data_paths = [f for f in list(Path(dir_data).glob("*.nii.gz")) ]
         
+        # data_paths, label_paths = utils.getPaths(dir_data, dir_labels) # [NOTE: Please check if works, and then comment out the below code block]
         if self.trainParams[config.KEY_DATALOADER_PARAMS][config.USE_TWO_CHANNEL_INPUTS]:
             dir_labels = self.trainParams[config.KEY_DATALOADER_PARAMS][config.KEY_DIR_LABELS]
             assert Path(dir_labels).exists(), f" - [Trainer._setDataloader()] dir_labels not found: {dir_labels}"
@@ -364,7 +366,7 @@ if __name__ == "__main__":
     DIR_THIS     = Path(__file__).resolve().parent.absolute() # ./DeepLatentVectors/src/PETReconstruction/src/
     DIR_MAIN     = DIR_THIS.parent.parent.parent # ./DeepLatentVectors/
     DIR_MODELS   = DIR_MAIN.joinpath("_models", 'PETReconstruction')
-    DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet') # 'pet', 'ct', 'labels'
+    DIR_DATA     = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'pet')
     DIR_LABELS   = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5','labels')
     DIR_CSV      = DIR_MAIN.joinpath('_data', 'hecktor2022', 'processed-croppedv3-1_5', 'meta')
 
