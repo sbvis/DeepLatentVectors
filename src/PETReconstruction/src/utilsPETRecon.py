@@ -855,12 +855,24 @@ def validationReconstruction(expName, modelName, epoch, patientNames, metricsObj
                     # Step 1.2.2 - Perform inference (and save)
                     with torch.no_grad():
                         model.eval()
-                        if(outputType == config.TYPE_PET or outputType == config.TYPE_LABEL):
-                            outputImageGT = torch.cat((petImageGT, labelImageGT), dim=1)
-                        elif(outputType == config.TYPE_LABEL):
-                            outputImageGT = labelImageGT
+                        if(outputType.size==0):
+                            pdb.set_trace()
+                            return
                         else:
-                            outputImageGT = petImageGT
+                            if(outputType.size==1):
+                                if(outputType[0] == config.TYPE_LABEL):
+                                    outputImageGT = labelImageGT
+                                elif(outputType[0] == config.TYPE_PET):
+                                    outputImageGT = petImageGT
+                                else:
+                                    pdb.set_trace()
+                                    return
+                            elif(outputType.size==2):
+                                if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
+                                    outputImageGT = torch.cat((petImageGT, labelImageGT), dim=1)
+                                else:
+                                    pdb.set_trace()
+                                    return
                         
                         outputs = model(outputImageGT)
             

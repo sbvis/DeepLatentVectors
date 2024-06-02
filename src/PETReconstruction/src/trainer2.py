@@ -152,16 +152,26 @@ class Trainer:
                 # Step 2 - Perform training
                 with tqdm.tqdm(total=len(self.trainDataset)) as pbar:
                     for i, (ptImage, patientName, ptLabel) in enumerate(self.trainDataloader):
-
                         # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                        if(inputType == config.TYPE_PET or inputType == config.TYPE_LABEL):
-                            inputImage = torch.cat((ptImage, ptLabel), dim=1)
-                        elif(inputType == config.TYPE_LABEL):
-                            inputImage = ptLabel
+                        if(inputType.size==0):
+                            pdb.set_trace()
+                            return
                         else:
-                            inputImage = ptImage
-
-
+                            if(inputType.size==1):
+                                if(inputType[0] == config.TYPE_LABEL):
+                                    inputImage = ptLabel
+                                elif(inputType[0] == config.TYPE_PET):
+                                    inputImage = ptImage
+                                else:
+                                    pdb.set_trace()
+                                    return
+                            elif(inputType.size==2):
+                                if((inputType[0] == config.TYPE_PET or inputType[0] == config.TYPE_LABEL) and (inputType[1] == config.TYPE_PET or inputType[1] == config.TYPE_LABEL)):
+                                    inputImage = torch.cat((ptImage, ptLabel), dim=1)
+                                else:
+                                    pdb.set_trace()
+                                    return
+                          
                         # Step 2.2 - Forward pass
                         trainingEpochLosses = self._train_step(inputImage, patientName, trainingEpochLosses)
 
@@ -223,12 +233,24 @@ class Trainer:
                 # Step 2.2 - Perform inference
                 with torch.no_grad():
                     # Step 2.1 - concat ptImage and ptLabel along channel dimension
-                    if(outputType == config.TYPE_PET or outputType == config.TYPE_LABEL):
-                        outputImageGT = torch.cat((petValGT, labelValGT), dim=1)
-                    elif(outputType == config.TYPE_LABEL):
-                        outputImageGT = labelValGT
+                    if(outputType.size==0):
+                        pdb.set_trace()
+                        return
                     else:
-                        outputImageGT = petValGT
+                        if(outputType.size==1):
+                            if(outputType[0] == config.TYPE_LABEL):
+                                outputImageGT = labelValGT
+                            elif(outputType[0] == config.TYPE_PET):
+                                outputImageGT = petValGT
+                            else:
+                                pdb.set_trace()
+                                return
+                        elif(outputType.size==2):
+                            if((outputType[0] == config.TYPE_PET or outputType[0] == config.TYPE_LABEL) and (outputType[1] == config.TYPE_PET or outputType[1] == config.TYPE_LABEL)):
+                                outputImageGT = torch.cat((petValGT, labelValGT), dim=1)
+                            else:
+                                pdb.set_trace()
+                                return
                     
                     outputs = self.model(outputImageGT) # [1,1,H,W,D]
                     if type(outputs) == tuple:
@@ -436,7 +458,7 @@ if __name__ == "__main__":
                 config.KEY_VAL_RATE       : 100
             }
             , config.KEY_LOGGER_PARAMS: {
-                config.KEY_LOG_BOOL: True,
+                config.KEY_LOG_BOOL: False,
                 config.KEY_WANDB_PROJECT_NAME: "DeepLatentVectors",
                 config.KEY_IMAGE_SAVE_RATE: 10,
                 config.KEY_3D_IMAGE_SAVE_RATE: 10,
