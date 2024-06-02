@@ -444,9 +444,9 @@ if __name__ == "__main__":
                 ,config.KEY_LR: 0.001,
                 config.KEY_EPOCHS: 250,
                 config.KEY_TRAIN_LOSS: {
-                    config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0}
+                    config.KEY_LOSS_MSE:{config.KEY_WEIGHT: 1.0},
                     # , config.KEY_LOSS_SSIM_3D: { config.KEY_WEIGHT: 1.0, config.KEY_SSIM_WINDOW: 48}
-                    , config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.1}
+                    config.KEY_LOSS_KLDIV:{config.KEY_WEIGHT: 0.1}
                     # [config.KEY_LOSS_PERCEPTUAL, config.KEY_LOSS_SSIM, config.KEY_LOSS_JUKEBOX] 
                 }, 
                 config.KEY_VAL_LOSS: {
