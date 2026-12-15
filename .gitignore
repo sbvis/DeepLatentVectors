@@ -1,27 +1,44 @@
+# Python bytecode and local tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+*.lnk
+
+# Medical data, tables, checkpoints, and generated models
+*.nii
 *.nii.gz
+*.nrrd
 *.csv
 *.xlsx
 *.pth
-.pth
-.onnx
+*.pt
+*.ckpt
+*.onnx
 
-! _data/hecktor2022/processed-croppedv1-2_0/labels/*.nii.gz
-! _data/hecktor2022/processed-croppedv1-2_0/meta/*.csv
-! _data/hecktor2022/processed-croppedv3-1_5/labels/*.nii.gz
-! _data/hecktor2022/processed-croppedv3-1_5/pet/*.nii.gz
-! _data/hecktor2022/processed-croppedv3-1_5/ct/*.nii.gz
-! _data/hecktor2022/processed-croppedv3-1_5/meta/*.csv
-! _data/hecktor2022/processed-croppedv3-1_5/meta/*.py
+# Local experiment output
+_data/**
+_model/
+_models/
+_logs/
+_tmp/
+wandb/
+**/wandb/
+output/
+logdir/
+logs/
+*.log
 
-# Folders
-_model
-_models
-_data
-_logs
-src/PETReconstruction/wandb
-wandb
-_tmp
-
-# Python
-__pycache__
-*.py[cod]
+# Preserve the empty local dataset placeholder.
+!_data/
+!_data/hecktor2022/
+!_data/hecktor2022/.gitkeep

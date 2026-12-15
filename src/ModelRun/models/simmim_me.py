@@ -11,14 +11,14 @@ import numpy as np
 from pathlib import Path
 import SimpleITK as sitk
 
+
 def parse_option():
     parser = argparse.ArgumentParser("SimMIM pre-training script", add_help=False)
 
     # Model info
     # parser.add_argument("--model_type", type=str, default="swin", help="model type")
     # parser.add_argument("--model_type", type=str, default="swin_skip2", help="model type") #in the readme file
-    parser.add_argument("--model_type", type=str, default="swin_skip", help="model type") #in the readme file
-
+    parser.add_argument("--model_type", type=str, default="swin_skip", help="model type")  # in the readme file
 
     parser.add_argument("--in_channels", default=1, type=int, help="number of input channels")
     parser.add_argument("--num_classes", default=0, type=int, help="number of input channels")
@@ -66,7 +66,7 @@ def parse_option():
     # parser.add_argument("--auto_resume", default=True, type=bool)
     # parser.add_argument("--iso_spacing", action="store_true")
     # parser.add_argument("--local", action="store_true")
-    # 
+    #
     # parser.add_argument("--cache_dataset", default=True, action="store_true")
     # parser.add_argument("--thread_loader", default=True, action="store_true")
     # parser.add_argument("--onlycovid", default=False, action="store_true")
@@ -126,6 +126,7 @@ def parse_option():
 
     return args
 
+
 def poisonCTwithPETAroundMask(ctArray, petArray, maskArray):
     """
     This function detects bounding boxes around the maskArray==1 pixels, and then adds the voxels of petArray to the ctArray.
@@ -133,23 +134,26 @@ def poisonCTwithPETAroundMask(ctArray, petArray, maskArray):
     """
 
     # Step 0 - Init
-    assert ctArray.shape == petArray.shape == maskArray.shape, "[ERROR] - Shape mismatch: {} | {} | {}".format(ctArray.shape, petArray.shape, maskArray.shape)
+    assert ctArray.shape == petArray.shape == maskArray.shape, "[ERROR] - Shape mismatch: {} | {} | {}".format(
+        ctArray.shape, petArray.shape, maskArray.shape
+    )
     ctArrayCopy = copy.deepcopy(ctArray)
-    assert ctArray.dtype == petArray.dtype == ctArrayCopy.dtype == np.float32, "[ERROR] - dtype mismatch: {} | {} | {}".format(ctArray.dtype, petArray.dtype, ctArrayCopy.dtype)
-    
+    assert ctArray.dtype == petArray.dtype == ctArrayCopy.dtype == np.float32, (
+        "[ERROR] - dtype mismatch: {} | {} | {}".format(ctArray.dtype, petArray.dtype, ctArrayCopy.dtype)
+    )
+
     try:
-        
         # Step 1 - Do compoenet analysis on the maskArray
         maskCC = sitk.ConnectedComponent(sitk.GetImageFromArray(maskArray.astype(np.uint8)))
-        
+
         # Step 2 - Find bounding boxes around each  components
         maskCCStats = sitk.LabelShapeStatisticsImageFilter()
         maskCCStats.Execute(maskCC)
-        
+
         # Step 3 - Loop over all boudning boxes
-        for i in range(1, maskCCStats.GetNumberOfLabels()+1):
+        for i in range(1, maskCCStats.GetNumberOfLabels() + 1):
             maskCCStats.GetBoundingBox(i)
-            
+
             # Get xmin, ymin, zmin, xmax, ymax, zmax of the bounding box
             xmin = maskCCStats.GetBoundingBox(i)[0]
             ymin = maskCCStats.GetBoundingBox(i)[1]
@@ -161,88 +165,118 @@ def poisonCTwithPETAroundMask(ctArray, petArray, maskArray):
             # print ('[INFO] Total voxels=', (xmax-xmin)*(ymax-ymin)*(zmax-zmin))
 
             # Step 4 - Add petArray to ctArray
-            ctArrayCopy[zmin:zmax, ymin:ymax, xmin:xmax] = ctArray[zmin:zmax, ymin:ymax, xmin:xmax] + 30*petArray[zmin:zmax, ymin:ymax, xmin:xmax]
-        
+            ctArrayCopy[zmin:zmax, ymin:ymax, xmin:xmax] = (
+                ctArray[zmin:zmax, ymin:ymax, xmin:xmax] + 30 * petArray[zmin:zmax, ymin:ymax, xmin:xmax]
+            )
+
         # Step 99 - PLot
         if 0:
-            print (np.sum(np.abs(ctArrayCopy - ctArray), axis=(1,2)))
+            print(np.sum(np.abs(ctArrayCopy - ctArray), axis=(1, 2)))
             import matplotlib.pyplot as plt
-            f, axarr = plt.subplots(1,4)
+
+            f, axarr = plt.subplots(1, 4)
             sliceNum = 48
-            axarr[0].imshow(ctArray[sliceNum,:,:], cmap='gray')
-            axarr[0].contour(maskArray[sliceNum,:,:]==1, colors='r')
-            axarr[0].contour(maskArray[sliceNum,:,:]==2, colors='b')
-            axarr[1].imshow(petArray[sliceNum,:,:], cmap='gray')
-            axarr[1].contour(maskArray[sliceNum,:,:]==1, colors='r')
-            axarr[1].contour(maskArray[sliceNum,:,:]==2, colors='b')
-            axarr[2].imshow(ctArrayCopy[sliceNum,:,:], cmap='gray')
-            axarr[3].imshow(np.abs(ctArrayCopy[sliceNum,:,:] - ctArray[sliceNum,:,:]))
+            axarr[0].imshow(ctArray[sliceNum, :, :], cmap="gray")
+            axarr[0].contour(maskArray[sliceNum, :, :] == 1, colors="r")
+            axarr[0].contour(maskArray[sliceNum, :, :] == 2, colors="b")
+            axarr[1].imshow(petArray[sliceNum, :, :], cmap="gray")
+            axarr[1].contour(maskArray[sliceNum, :, :] == 1, colors="r")
+            axarr[1].contour(maskArray[sliceNum, :, :] == 2, colors="b")
+            axarr[2].imshow(ctArrayCopy[sliceNum, :, :], cmap="gray")
+            axarr[3].imshow(np.abs(ctArrayCopy[sliceNum, :, :] - ctArray[sliceNum, :, :]))
             plt.show(block=False)
             pdb.set_trace()
 
-
-    except:
+    except Exception:
         traceback.print_exc()
         pdb.set_trace()
-    
+
     return ctArrayCopy
 
+
 def main(args):
-    
+
     try:
         # Step 1 - Define model
         model = None
         if 1:
-            print ("[INFO] - Building model ... ")
+            print("[INFO] - Building model ... ")
             model = build_simmim(args)
 
             # Step 2 - Load pre-trained weight
-            print ("[INFO] - Loading pre-trained weights ... ")
-            pretrained_weights_path = Path("C:/Users/soumyadeep/AutoEncoderCodes/EditImage/DAE_SSL_WEIGHTS/ckpt_best.pth")
-            if pretrained_weights_path.exists() == False:
+            print("[INFO] - Loading pre-trained weights ... ")
+            pretrained_weights_path = Path(
+                "C:/Users/soumyadeep/AutoEncoderCodes/EditImage/DAE_SSL_WEIGHTS/ckpt_best.pth"
+            )
+            if not pretrained_weights_path.exists():
                 raise Exception("[ERROR] - Pre-trained weights not found at: ", pretrained_weights_path)
                 pdb.set_trace()
-            state_dict_pretrained           = torch.load(pretrained_weights_path) # len(state_dict_pretrained['model'].items()) == 170
+            state_dict_pretrained = torch.load(
+                pretrained_weights_path
+            )  # len(state_dict_pretrained['model'].items()) == 170
 
             # Step 3 - Load model weights
-            state_dict_model              = model.state_dict()
-            state_dict_model_crosschecked = {k: v for k, v in state_dict_pretrained['model'].items() if k in state_dict_model} # len=146
-            state_dict_model_crosscheckedrev = {k: v for k, v in state_dict_model.items() if k in state_dict_pretrained['model']}
-            state_dict_notpresentinmodel  = {k: v for k, v in state_dict_pretrained['model'].items() if k not in state_dict_model} # 
-            print ("[INFO] len(Model): ", len(state_dict_model))
-            print ("[INFO] len(is Pretrained in Model): ", len(state_dict_model_crosschecked))
-            print ("[INFO] len(is Model in Pretrained): ", len(state_dict_model_crosscheckedrev))
-            print ("[INFO] len(Model!=Pretrained): ", len(state_dict_notpresentinmodel))
-            
+            state_dict_model = model.state_dict()
+            state_dict_model_crosschecked = {
+                k: v for k, v in state_dict_pretrained["model"].items() if k in state_dict_model
+            }  # len=146
+            state_dict_model_crosscheckedrev = {
+                k: v for k, v in state_dict_model.items() if k in state_dict_pretrained["model"]
+            }
+            state_dict_notpresentinmodel = {
+                k: v for k, v in state_dict_pretrained["model"].items() if k not in state_dict_model
+            }  #
+            print("[INFO] len(Model): ", len(state_dict_model))
+            print("[INFO] len(is Pretrained in Model): ", len(state_dict_model_crosschecked))
+            print("[INFO] len(is Model in Pretrained): ", len(state_dict_model_crosscheckedrev))
+            print("[INFO] len(Model!=Pretrained): ", len(state_dict_notpresentinmodel))
+
             if 0:
                 pdb.set_trace()
-                for name, param in state_dict_pretrained['model'].items(): print(' - [Pretrained] Weights:', name, param.shape)
-                for name, param in state_dict_model.items(): print(' - [model] Weights:', name, param.shape)
-                for name, param in state_dict_model_crosschecked.items(): print(' - [Model==Pretrained] Weights:', name, param.shape)
-                for name, param in state_dict_notpresentinmodel.items(): print(' - [Model!=Pretrained] Weights:', name, param.shape)
+                for name, param in state_dict_pretrained["model"].items():
+                    print(" - [Pretrained] Weights:", name, param.shape)
+                for name, param in state_dict_model.items():
+                    print(" - [model] Weights:", name, param.shape)
+                for name, param in state_dict_model_crosschecked.items():
+                    print(" - [Model==Pretrained] Weights:", name, param.shape)
+                for name, param in state_dict_notpresentinmodel.items():
+                    print(" - [Model!=Pretrained] Weights:", name, param.shape)
 
             if len(state_dict_model_crosschecked):
                 state_dict_model.update(state_dict_model_crosschecked)
                 model.load_state_dict(state_dict_model)
-            
+
             # Step 4 - Check model and input compatibility
             X = torch.randn(1, 1, 96, 96, 96)
             model.eval()
             x_rec, x_loss = model(X)
-            print ("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec.shape, x_loss))
-        
+            print("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec.shape, x_loss))
+
         # Step 5 - Make dataloader
         if 1:
-            print (' ------------------------------------------------ ')
-            print ("[INFO] - Making dataloader ... ")
+            print(" ------------------------------------------------ ")
+            print("[INFO] - Making dataloader ... ")
             import SimpleITK as sitk
+
             if 1:
-                patientName = "CHUM-011" # 001, 002, 003, 004, 005, 006, 007, 008, 009, 010
-                patientName = "CHUP-011" # 001, 002, 003, 004, 005, 006, 007, 008, 009, 010
-            ctPath = Path("C:/Users/soumyadeep/AutoEncoderCodes/Main/DataProcessing/data/processed-crop/{}_Cropped_CT.nii.gz".format(patientName))
-            petPath = Path("C:/Users/soumyadeep/AutoEncoderCodes/Main/DataProcessing/data/processed-crop/{}_Cropped_PT.nii.gz".format(patientName))
-            labelPath = Path("C:/Users/soumyadeep/AutoEncoderCodes/Main/DataProcessing/data/processed-crop/{}_Cropped_Label.nii.gz".format(patientName))
-            
+                patientName = "CHUM-011"  # 001, 002, 003, 004, 005, 006, 007, 008, 009, 010
+                patientName = "CHUP-011"  # 001, 002, 003, 004, 005, 006, 007, 008, 009, 010
+            ctPath = Path(
+                "C:/Users/soumyadeep/AutoEncoderCodes/Main/DataProcessing/data/processed-crop/{}_Cropped_CT.nii.gz".format(
+                    patientName
+                )
+            )
+            petPath = Path(
+                "C:/Users/soumyadeep/AutoEncoderCodes/Main/DataProcessing/data/processed-crop/{}_Cropped_PT.nii.gz".format(
+                    patientName
+                )
+            )
+            labelPath = Path(
+                "C:/Users/soumyadeep/AutoEncoderCodes/Main/DataProcessing/data/processed-crop/{}_Cropped_Label.nii.gz".format(
+                    patientName
+                )
+            )
+
             if not ctPath.exists():
                 raise Exception("[ERROR] - CT file not found at: ", ctPath)
                 pdb.set_trace()
@@ -251,30 +285,33 @@ def main(args):
             labelArray = sitk.GetArrayFromImage(sitk.ReadImage(labelPath))
             ctArrayPoisoned = poisonCTwithPETAroundMask(ctArray, ptArray, labelArray)
 
-            print ("[INFO] - CT shape: ", ctArray.shape)
+            print("[INFO] - CT shape: ", ctArray.shape)
             ctArrayZNorm = (ctArray - ctArray.mean()) / ctArray.std()
-            ctArrayZNorm = torch.from_numpy(ctArrayZNorm).unsqueeze(0).unsqueeze(0).float() # ctArrayZNorm = (ctArray - ctArray.min()) / (ctArray.max() - ctArray.min())
+            ctArrayZNorm = (
+                torch.from_numpy(ctArrayZNorm).unsqueeze(0).unsqueeze(0).float()
+            )  # ctArrayZNorm = (ctArray - ctArray.min()) / (ctArray.max() - ctArray.min())
             ctArrayPoisonedZNorm = (ctArrayPoisoned - ctArrayPoisoned.mean()) / ctArrayPoisoned.std()
             ctArrayPoisonedZNorm = torch.from_numpy(ctArrayPoisonedZNorm).unsqueeze(0).unsqueeze(0).float()
 
-            print ("[INFO] - CT shape: ", ctArrayZNorm.shape)
+            print("[INFO] - CT shape: ", ctArrayZNorm.shape)
             if model is not None:
                 x_rec, x_loss = model(ctArrayZNorm)
-                print ("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec.shape, x_loss))
+                print("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec.shape, x_loss))
                 x_rec_poisoned, x_loss_poisoned = model(ctArrayPoisonedZNorm)
-                print ("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec_poisoned.shape, x_loss_poisoned))
+                print("[INFO] - Output shape: {} | loss={:.4f}".format(x_rec_poisoned.shape, x_loss_poisoned))
                 import matplotlib.pyplot as plt
-                f,axarr = plt.subplots(2,2)
+
+                f, axarr = plt.subplots(2, 2)
                 sliceNum = 48
-                axarr[0,0].imshow(ctArrayZNorm[0,0,sliceNum,:,:])
-                axarr[0,1].imshow(x_rec.detach().numpy()[0,0,sliceNum,:,:])
-                axarr[1,0].imshow(ctArrayPoisonedZNorm[0,0,sliceNum,:,:])
-                axarr[1,1].imshow(x_rec_poisoned.detach().numpy()[0,0,sliceNum,:,:])
+                axarr[0, 0].imshow(ctArrayZNorm[0, 0, sliceNum, :, :])
+                axarr[0, 1].imshow(x_rec.detach().numpy()[0, 0, sliceNum, :, :])
+                axarr[1, 0].imshow(ctArrayPoisonedZNorm[0, 0, sliceNum, :, :])
+                axarr[1, 1].imshow(x_rec_poisoned.detach().numpy()[0, 0, sliceNum, :, :])
                 plt.show(block=False)
 
             pdb.set_trace()
 
-    except:
+    except Exception:
         traceback.print_exc()
         pdb.set_trace()
 

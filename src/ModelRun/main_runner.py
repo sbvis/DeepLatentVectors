@@ -1,7 +1,6 @@
 import argparse
 import datetime
 import os
-import pdb
 import time
 
 import numpy as np
@@ -18,7 +17,7 @@ from lr_scheduler import build_scheduler
 from models import build_model
 from optimizer import build_optimizer
 from timm.utils import AverageMeter
-from utils import TensorboardLogger, auto_resume_helper, get_grad_norm, load_checkpoint, reduce_tensor, save_checkpoint
+from utils import TensorboardLogger, get_grad_norm, reduce_tensor, save_checkpoint
 
 try:
     # noinspection PyUnresolvedReferences
@@ -138,7 +137,6 @@ def main(args):
     model = build_model(args, is_pretrain=True)
     model.cuda()
     logger.info(str(model))
-    pretrained_dir = args.pretrained_dir
     optimizer = build_optimizer(args, model, logger, is_pretrain=True)
     if args.amp_opt_level != "O0":
         model, optimizer = amp.initialize(model, optimizer, opt_level=args.amp_opt_level)
@@ -264,6 +262,8 @@ def train_one_epoch(args, model, data_loader, optimizer, epoch, lr_scheduler):
         mask = mask.cuda(non_blocking=True)
         if args.choice == "mae":
             loss, _, _ = model(img, mask, img, cl_type)
+            loss1 = loss
+            loss2 = torch.zeros_like(loss)
         elif args.choice == "denoise":
             loss1, loss2, _, _ = model(img_noisy, mask, img, cl_type)
         elif args.choice == "superres":
@@ -375,6 +375,8 @@ def validate(data_loader, model):
         mask = mask.cuda(non_blocking=True)
         if args.choice == "mae":
             loss, img_recon, mask_out = model(img, mask, img, cl_type)
+            loss1 = loss
+            loss2 = torch.zeros_like(loss)
             mask_out_list.append(mask_out)
         elif args.choice == "denoise":
             loss1, loss2, img_recon, mask_out = model(img_noisy, mask, img, cl_type)

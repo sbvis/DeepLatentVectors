@@ -79,7 +79,7 @@ def save_checkpoint(args, epoch, model, max_accuracy, optimizer, lr_scheduler, l
         save_state["amp"] = amp.state_dict()
 
     if best_model:
-        save_path = os.path.join(args.output, f"ckpt_best.pth")
+        save_path = os.path.join(args.output, "ckpt_best.pth")
     else:
         save_path = os.path.join(args.output, f"ckpt_epoch_{epoch}.pth")
     logger.info(f"{save_path} saving......")
@@ -134,10 +134,10 @@ def load_pretrained(config, model, logger):
         logger.info("Detect non-pre-trained model, pass without doing anything.")
 
     if config.MODEL.TYPE == "swin":
-        logger.info(f">>>>>>>>>> Remapping pre-trained keys for SWIN ..........")
+        logger.info(">>>>>>>>>> Remapping pre-trained keys for SWIN ..........")
         checkpoint = remap_pretrained_keys_swin(model, checkpoint_model, logger)
     elif config.MODEL.TYPE == "vit":
-        logger.info(f">>>>>>>>>> Remapping pre-trained keys for VIT ..........")
+        logger.info(">>>>>>>>>> Remapping pre-trained keys for VIT ..........")
         checkpoint = remap_pretrained_keys_vit(model, checkpoint_model, logger)
     else:
         raise NotImplementedError

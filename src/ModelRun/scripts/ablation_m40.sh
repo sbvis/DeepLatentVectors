@@ -94,7 +94,7 @@ ngc batch run --name "${NAME}" \
    --datasetid ${NGC_DATASET_ID8}:/dataset/dataset8\
    --workspace pretrain-dlmed:/workspace:RW \
    --commandline "cd ${FOLDER_PATH} ; pip install -r requirements.txt ; pip install monai==0.8.0; python -m torch.distributed.launch --nproc_per_node=$NPROC_PER_NODE \
-    main.py --batch_size=${BATCH_SIZE} --sw_batch_size=${SW_BATCH_SIZE} --mask_ratio=${MASK_RATIO} \
+    main_runner.py --batch_size=${BATCH_SIZE} --sw_batch_size=${SW_BATCH_SIZE} --mask_ratio=${MASK_RATIO} \
     --epoch=${EPOCHS} --mask_patch_size=${MASK_PATCH_SIZE} --img_size=${IMG_SIZE} \
     --min_lr=${MIN_LR} --warmpup_epoch=${WARMUP_EPOCHS} --decoder=${DECODER} --loss_type=${LOSS_TYPE} --base_lr=${BASE_LR} --warmup_lr=${WARMUP_LR} \
     --weight_decay=${WEIGHT_DECAY} --cache_dataset --cache_rate=${CACHE_RATE} --model_type=${MODEL_TYPE} --save_freq=${SAVE_FREQ} \

@@ -1,0 +1,13 @@
+# Install a PyTorch build appropriate for the machine separately.
+monai==1.3.0
+nibabel
+Pillow
+wandb
+matplotlib
+tqdm
+torchsummary
+onnx
+lpips
+scikit-learn
+pandas
+numpy

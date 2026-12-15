@@ -1,5 +1,4 @@
 from bisect import bisect_right
-from collections import Counter
 
 import torch
 from timm.scheduler.cosine_lr import CosineLRScheduler

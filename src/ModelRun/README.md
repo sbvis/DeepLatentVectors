@@ -1,13 +1,13 @@
 
 # Installation
 
-1. Make conda env
+1. Make a Conda environment (Python 3.9 is the version used by the original experiments)
     ```
     conda create --name hecktor2022 python=3.9
     conda activate hecktor2022
     ```
 
-2. Install pytorch
+2. Install PyTorch using the command appropriate for the machine's CUDA/CPU setup
     ```
     pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
     pip install nvitop
@@ -17,13 +17,12 @@
     python -c "import torch; print (' - sum:', torch.rand((100,100,100)).cuda().sum())"
     ```
 
-3.1 Install other libs
+3. Install the project dependencies listed in `requirements.txt` from this directory
     ```
-    pip install monai==1.2.0 tqdm matplotlib scikit-learn pandas SimpleITK tqdm
-    pip install timm==0.4.12
+    pip install -r requirements.txt
     ```
 
-3.2 Install apex (_for mixed precision training_)
+4. Optionally install Apex for legacy mixed precision training
     - alternatively, you could comment it out
     ```
     git clone https://github.com/NVIDIA/apex
@@ -31,20 +30,20 @@
     python setup.py install
     ```
 
-3.3 Dunno
+5. Install optional utilities used by older experiments
     ```
     conda install cryptacular
     pip install tensorboardX
     ```
 
-4. Test this [notebook](https://github.com/Project-MONAI/tutorials/blob/c7eb750419a9a68ad412e5a047d84655ff90ab9d/2d_classification/mednist_tutorial.ipynb)
+6. To use Jupyter, install an IPython kernel in the environment
     ```
     conda install -n hecktor2022 ipykernel --update-deps --force-reinstall
     ```
 
 # Notes
 1. To get latent vectors for your 3D medical scan
-    - `python models/simmim_me.py` (_NOTE: SimMIM stands for Simple Framework for Masked Image Modeling_)
+    - `python models/simmim_me.py` (SimMIM stands for Simple Framework for Masked Image Modeling)
         - SimMIM masks input tokens, while this work (i.e. [_Disruptive AutoEncoders (DAE)_](https://github.com/Project-MONAI/research-contributions/tree/2449b45dabd859afa21a4dbba8f8f583f40c7920/DAE/Pretrain_full_contrast)) masks activation maps in the middle of the network
             - that essentially means some kind of dropout.
         - Set the `pretrained_weights_path=Path('../ckpt_best.pth')` from the above DAE link
@@ -65,6 +64,8 @@
             
             </details>
 
+
+Training through `main_runner.py` also needs the project's `data` package, which is not included in this repository snapshot. Provide that loader and dataset configuration before launching training. The `src/ModelRun/run_me_local.sh` script illustrates the legacy single-node command and its defaults.
 
 # Hecktor Dataset
     - This dataset has 437 patients with 3D CT and PET scans

@@ -1,9 +1,7 @@
 from __future__ import print_function
-import glob
 
-import pdb
 import random
-from typing import Optional, Sequence, Tuple, Type, Union
+from typing import Optional, Sequence, Tuple, Union
 
 import numpy as np
 import torch
@@ -15,30 +13,23 @@ from monai.networks.blocks import UnetOutBlock, UnetrBasicBlock, UnetrUpBlock
 from monai.networks.blocks.dynunet_block import UnetBasicBlock, UnetResBlock, get_conv_layer
 
 from swin_transformer_3d import SwinTransformer3D
-import math
-import pdb
-from functools import lru_cache, reduce
-from operator import mul
 
 
-#from monai.networks.blocks import UnetBasicBlock
-from torch.utils.data import DataLoader
+# from monai.networks.blocks import UnetBasicBlock
 from monai.transforms import Compose, LoadImage, AddChannel, ScaleIntensity, ToTensor
 from monai.data import Dataset
-from monai.losses import DiceLoss
-from monai.inferers import sliding_window_inference
-from monai.optimizers import Novograd
-from monai.transforms import AsDiscreted, EnsureTyped
 import os
 import pandas as pd
 
 import warnings
-warnings.filterwarnings('ignore')
+
+warnings.filterwarnings("ignore")
 
 
 ################################################################
 # LOSS FUNCTION
 ################################################################
+
 
 class ConLoss(nn.Module):
     """Supervised Contrastive Learning: https://arxiv.org/pdf/2004.11362.pdf.
@@ -66,7 +57,7 @@ class ConLoss(nn.Module):
         device = torch.device("cuda") if features.is_cuda else torch.device("cpu")
 
         if len(features.shape) < 3:
-            raise ValueError("`features` needs to be [bsz, n_views, ...]," "at least 3 dimensions are required")
+            raise ValueError("`features` needs to be [bsz, n_views, ...],at least 3 dimensions are required")
         if len(features.shape) > 3:
             features = features.view(features.shape[0], features.shape[1], -1)
 
@@ -150,6 +141,7 @@ class PixelShuffle3D(nn.Module):
         shuffle_out = input_view.permute(0, 1, 5, 2, 6, 3, 7, 4).contiguous()
         return shuffle_out.view(batch_size, channels, out_depth, out_height, out_width)
 
+
 ################################################################
 # ENCODERS
 ################################################################
@@ -225,7 +217,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         x = self.patch_embed(x)
         x = x.flatten(2).transpose(1, 2)
         B, L, _ = x.shape
-        
+
         if choice == "mae":
             assert mask is not None
             mask_tokens = self.mask_token.expand(B, L, -1)
@@ -309,7 +301,7 @@ class SwinTransformerSkipForSimMIM(SwinTransformer3D):
         x = x.view(-1, 2 * self.num_features, D // 32, H // 32, W // 32)
         # 20736 = 2 * 384 * 3 * 3 * 3
 
-        print (' - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x.shape: ', x.shape)
+        print(" - [DEBUG][Encoder=SwinTransformerSkipForSimMIM] x.shape: ", x.shape)
         return x, x_out
 
     @torch.jit.ignore
@@ -370,9 +362,11 @@ class DecoderForSIM(nn.Module):
     def no_weight_decay(self):
         return super().no_weight_decay() | {"mask_token"}
 
+
 ################################################################
 # DECODERS
 ################################################################
+
 
 class SimMIM(nn.Module):
     def __init__(self, encoder, encoder_stride, decoder="deconv", loss="mask_only"):
@@ -511,6 +505,7 @@ class SimMIM(nn.Module):
             return {"encoder." + i for i in self.encoder.no_weight_decay_keywords()}
         return {}
 
+
 class SimMIMSkip(nn.Module):
     def __init__(
         self,
@@ -536,7 +531,7 @@ class SimMIMSkip(nn.Module):
         temperature=0.07,
     ):
         super().__init__()
-        print (' - [DEBUG][Decoder=SimMIMSkip] choice: ', choice)
+        print(" - [DEBUG][Decoder=SimMIMSkip] choice: ", choice)
         self.encoder = encoder
         self.encoder_stride = encoder_stride
         self.decoder = decoder
@@ -650,9 +645,7 @@ class SimMIMSkip(nn.Module):
         self.inf = inf
         self.temp = temperature
         self.contrast = ConLoss(temperature=self.temp)
-        self.out = UnetOutBlock(
-            spatial_dims=spatial_dims, in_channels=feature_size, out_channels=out_channels
-        )  # type: ignore
+        self.out = UnetOutBlock(spatial_dims=spatial_dims, in_channels=feature_size, out_channels=out_channels)  # type: ignore
 
     def get_image_prior_losses(self, inputs_jit):
         # COMPUTE total variation regularization loss
@@ -686,14 +679,10 @@ class SimMIMSkip(nn.Module):
         """
         # pdb.set_trace()
         choice = self.choice
-        inf = self.inf
-
-        cont_loss = self.contrast
-
         z, hidden_states_out = self.encoder(x, mask, choice)
         # if inf=="sim":
         #     return hidden_states_out
-        print (' - [DEBUG][Decoder=SimMIMSkip] decoder: inbult UNETR blocks')
+        print(" - [DEBUG][Decoder=SimMIMSkip] decoder: inbult UNETR blocks")
         if mask is not None:
             mask = (
                 mask.repeat_interleave(self.patch_size[0], 1)
@@ -718,17 +707,25 @@ class SimMIMSkip(nn.Module):
         out = self.decoder1(dec0, enc0)
         x_rec = self.out(out)
 
-        if 1:
-            print (' - [DEBUG][Decoder=SimMIMSkip] Premature return')
-            loss_recon = -1
-            if self.loss == "all_img":
-                loss_recon = F.l1_loss(x, x_rec, reduction="mean")
-            
-            return x_rec, loss_recon
+        if choice == "mae":
+            target = x if x_org is None else x_org
+            if self.loss == "mask_only":
+                loss_recon = F.l1_loss(target, x_rec, reduction="none")
+                loss_recon = (loss_recon * mask).sum() / (mask.sum() + 1e-5) / self.in_chans
+            elif self.loss == "all_img":
+                loss_recon = F.l1_loss(target, x_rec, reduction="mean")
+            elif self.loss == "l2":
+                loss_recon = F.mse_loss(target, x_rec, reduction="mean")
+            else:
+                raise ValueError(f"Unsupported reconstruction loss: {self.loss}")
+            return loss_recon, x_rec, mask
         # mask = mask.repeat_interleave(self.patch_size[0], 1).repeat_interleave(self.patch_size[1], 2).repeat_interleave(self.patch_size[2], 3).unsqueeze(1).contiguous()
         # pdb.set_trace()
 
         # Implement MM Cont Loss
+
+        if cl_type is None:
+            raise ValueError("cl_type is required to calculate the contrastive loss")
 
         mask_tmp = []
         for i in range(len(cl_type)):
@@ -746,7 +743,7 @@ class SimMIMSkip(nn.Module):
 
         _, b = np.unique(np.array(mask_tmp), return_inverse=True)
 
-        label_tmp = torch.tensor(b).cuda()
+        label_tmp = torch.as_tensor(b, device=x.device)
 
         bsz = hidden_states_out[4].shape[0]
         # pdb.set_trace()
@@ -773,11 +770,14 @@ class SimMIMSkip(nn.Module):
             # loss = loss_recon
 
         elif self.loss == "l2":
-            loss = F.mse_loss(x_org, x_rec, reduction="mean")
+            loss_recon = F.mse_loss(x_org, x_rec, reduction="mean")
             _, loss_var_l2 = self.get_image_prior_losses(x_rec)
             bs = x.shape[0]
             img_l2_loss = torch.norm(x_rec.view(bs, -1), dim=1).mean()
-            loss = loss + 0.0001 * loss_var_l2 + 1e-5 * img_l2_loss
+            loss_recon = loss_recon + 0.0001 * loss_var_l2 + 1e-5 * img_l2_loss
+
+        else:
+            raise ValueError(f"Unsupported reconstruction loss: {self.loss}")
 
         # print(loss_recon,loss_cont)
         return loss_recon, loss_cont, x_rec, mask
@@ -821,7 +821,7 @@ class SimMIMSkip_light(nn.Module):
     ):
         super().__init__()
 
-        print (' - [DEBUG][Decoder=SimMIMSkip_light] choice: ', choice)
+        print(" - [DEBUG][Decoder=SimMIMSkip_light] choice: ", choice)
         self.encoder = encoder
         self.encoder_stride = encoder_stride
         self.decoder = decoder
@@ -969,9 +969,7 @@ class SimMIMSkip_light(nn.Module):
 
         self.choice = choice
         self.inf = inf
-        self.out = UnetOutBlock(
-            spatial_dims=spatial_dims, in_channels=feature_size, out_channels=out_channels
-        )  # type: ignore
+        self.out = UnetOutBlock(spatial_dims=spatial_dims, in_channels=feature_size, out_channels=out_channels)  # type: ignore
 
     def get_image_prior_losses(self, inputs_jit):
         # COMPUTE total variation regularization loss
@@ -990,17 +988,15 @@ class SimMIMSkip_light(nn.Module):
         loss_var_l1 = loss_var_l1 * 255.0
         return loss_var_l1, loss_var_l2
 
-    def forward(self, x, mask=None, x_org=None):
+    def forward(self, x, mask=None, x_org=None, cl_type=None):
         # pdb.set_trace()
         choice = self.choice
-        inf = self.inf
-
         z, hidden_states_out = self.encoder(x, mask, choice)
 
         # if inf == "sim":
         #     return hidden_states_out
 
-        print (' - [DEBUG][Decoder=SimMIMSkip_light] decoder: ', self.decoder)
+        print(" - [DEBUG][Decoder=SimMIMSkip_light] decoder: ", self.decoder)
         if self.decoder == "pixel_shuffle":
             x_rec = self.pixel_shuffle(self.conv1(z))
         elif self.decoder == "deconv":
@@ -1024,15 +1020,6 @@ class SimMIMSkip_light(nn.Module):
             x_rec = self.upsample(z)
         elif self.decoder == "vae2":
             x_rec = self.upsample(z)
-        
-        if 1:
-            print (' - [DEBUG][Decoder=SimMIMSkip_light] Premature return')
-            loss_recon = -1
-            if self.loss == "all_img":
-                # loss_recon = F.l1_loss(x_org, x_rec, reduction="mean")
-                loss_recon = F.l1_loss(x, x_rec, reduction="mean")
-            
-            return x_rec, loss_recon
 
         mask = (
             mask.repeat_interleave(self.patch_size[0], 1)
@@ -1041,6 +1028,22 @@ class SimMIMSkip_light(nn.Module):
             .unsqueeze(1)
             .contiguous()
         )
+
+        if choice == "mae":
+            target = x if x_org is None else x_org
+            if self.loss == "mask_only":
+                loss_recon = F.l1_loss(target, x_rec, reduction="none")
+                loss_recon = (loss_recon * mask).sum() / (mask.sum() + 1e-5) / self.in_chans
+            elif self.loss == "all_img":
+                loss_recon = F.l1_loss(target, x_rec, reduction="mean")
+            elif self.loss == "l2":
+                loss_recon = F.mse_loss(target, x_rec, reduction="mean")
+            else:
+                raise ValueError(f"Unsupported reconstruction loss: {self.loss}")
+            return loss_recon, x_rec, mask
+
+        if cl_type is None:
+            raise ValueError("cl_type is required to calculate the contrastive loss")
 
         mask_tmp = []
         for i in range(len(cl_type)):
@@ -1058,7 +1061,7 @@ class SimMIMSkip_light(nn.Module):
 
         _, b = np.unique(np.array(mask_tmp), return_inverse=True)
 
-        label_tmp = torch.tensor(b).cuda()
+        label_tmp = torch.as_tensor(b, device=x.device)
 
         bsz = hidden_states_out[4].shape[0]
         # pdb.set_trace()
@@ -1086,11 +1089,14 @@ class SimMIMSkip_light(nn.Module):
             # loss = loss_recon
 
         elif self.loss == "l2":
-            loss = F.mse_loss(x_org, x_rec, reduction="mean")
+            loss_recon = F.mse_loss(x_org, x_rec, reduction="mean")
             _, loss_var_l2 = self.get_image_prior_losses(x_rec)
             bs = x.shape[0]
             img_l2_loss = torch.norm(x_rec.view(bs, -1), dim=1).mean()
-            loss = loss + 0.0001 * loss_var_l2 + 1e-5 * img_l2_loss
+            loss_recon = loss_recon + 0.0001 * loss_var_l2 + 1e-5 * img_l2_loss
+
+        else:
+            raise ValueError(f"Unsupported reconstruction loss: {self.loss}")
 
         return loss_recon, loss_cont, x_rec, mask
 
@@ -1301,15 +1307,13 @@ class SimMIMSkip2(nn.Module):
             kernel_size=3,
             upsample_kernel_size=2,
             norm_name=norm_name,
-            stride=1
+            stride=1,
             # res_block=True,
         )
 
         self.choice = choice
 
-        self.out = UnetOutBlock(
-            spatial_dims=spatial_dims, in_channels=feature_size, out_channels=out_channels
-        )  # type: ignore
+        self.out = UnetOutBlock(spatial_dims=spatial_dims, in_channels=feature_size, out_channels=out_channels)  # type: ignore
 
     def get_image_prior_losses(self, inputs_jit):
         # COMPUTE total variation regularization loss
@@ -1341,7 +1345,6 @@ class SimMIMSkip2(nn.Module):
         )
         if choice == "mae":
             x = x * mask
-        enc0 = self.encoder1(x)
         enc1 = self.encoder2(hidden_states_out[0])
         enc2 = self.encoder3(hidden_states_out[1])
         enc3 = self.encoder4(hidden_states_out[2])
@@ -1389,9 +1392,11 @@ class SimMIMSkip2(nn.Module):
             return {"encoder." + i for i in self.encoder.no_weight_decay_keywords()}
         return {}
 
+
 ################################################################
 # MAIN
 ################################################################
+
 
 def build_simmim(args):
     model_type = args.model_type
@@ -1414,12 +1419,7 @@ def build_simmim(args):
             patch_norm=True,
         )
         encoder_stride = 32
-        model = SimMIM(
-            encoder=encoder
-            , encoder_stride=encoder_stride
-            , decoder=args.decoder
-            , loss=args.loss_type
-            )
+        model = SimMIM(encoder=encoder, encoder_stride=encoder_stride, decoder=args.decoder, loss=args.loss_type)
 
     elif model_type == "swin_skip":
         encoder = SwinTransformerSkipForSimMIM(
@@ -1456,8 +1456,8 @@ def build_simmim(args):
             temperature=args.temperature,
         )
     elif model_type == "swin_skip2":
-        print (' \n ----------------------------------------- ')
-        print (' - [DEBUG] model_type: swin_skip2')
+        print(" \n ----------------------------------------- ")
+        print(" - [DEBUG] model_type: swin_skip2")
         encoder = SwinTransformerSkipForSimMIM(
             num_classes=args.num_classes,
             img_size=args.img_size,
@@ -1476,7 +1476,7 @@ def build_simmim(args):
             use_checkpoint=False,
             patch_norm=True,
         )
-        
+
         encoder_stride = 32
         model = SimMIMSkip_light(
             encoder=encoder,
@@ -1499,9 +1499,11 @@ def build_simmim(args):
 
     return model
 
+
 ###############################################
 # ME
 ###############################################
+
 
 # Function to generate and save embeddings
 def generate_and_save_embeddingsOld(data_loader, file_prefix, image_file_name, model, device=None):
@@ -1509,9 +1511,9 @@ def generate_and_save_embeddingsOld(data_loader, file_prefix, image_file_name, m
     with torch.no_grad():
         for i, batch in enumerate(data_loader):
             # Send the batch to the device
-            print(batch['file'])  # Assuming you want to print the file names
+            print(batch["file"])  # Assuming you want to print the file names
 
-            images = batch['image'].to(device)  # Access 'image' key directly
+            images = batch["image"].to(device)  # Access 'image' key directly
 
             # Pass the batch through the model to generate embeddings
             embeddings = model(images)
@@ -1520,13 +1522,14 @@ def generate_and_save_embeddingsOld(data_loader, file_prefix, image_file_name, m
             embeddings_df = pd.DataFrame(embeddings.cpu().detach().numpy())
 
             # Get the file numbers
-            file_numbers = [os.path.basename(item).split('_')[-1] for item in batch['file']]
+            file_numbers = [os.path.basename(item).split("_")[-1] for item in batch["file"]]
 
             # Insert the file numbers at the beginning of the DataFrame
-            embeddings_df.insert(0, 'file_number', file_numbers)
+            embeddings_df.insert(0, "file_number", file_numbers)
 
             # Save the DataFrame as a CSV file
             embeddings_df.to_csv(f"EmbeddingOutput/{file_prefix}_embeddings_{i}_{image_file_name}.csv", index=False)
+
 
 def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, model, device=None):
     model.eval()
@@ -1536,9 +1539,9 @@ def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, mode
     with torch.no_grad():
         for i, batch in enumerate(data_loader):
             # Send the batch to the device
-            #print(batch['file'])  # Assuming you want to print the file names
+            # print(batch['file'])  # Assuming you want to print the file names
 
-            images = batch['image'].to(device)  # Access 'image' key directly
+            images = batch["image"].to(device)  # Access 'image' key directly
 
             # Pass the batch through the model to generate embeddings
             embeddings = model(images)
@@ -1547,7 +1550,7 @@ def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, mode
             embeddings_df = pd.DataFrame(embeddings.cpu().detach().numpy())
 
             # Get the file numbers (extract base names without extension)
-            file_numbers = [os.path.splitext(os.path.basename(item))[0] for item in batch['file']]
+            file_numbers = [os.path.splitext(os.path.basename(item))[0] for item in batch["file"]]
 
             # Append the file numbers and embeddings to the lists
             all_file_numbers.extend(file_numbers)
@@ -1557,25 +1560,22 @@ def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, mode
     result_df = pd.concat(all_embeddings, axis=0, ignore_index=True)
 
     # Insert the file numbers at the beginning of the DataFrame
-    result_df.insert(0, 'file_number', all_file_numbers)
+    result_df.insert(0, "file_number", all_file_numbers)
 
     # Save the combined DataFrame as a CSV file
     result_df.to_csv(f"EmbeddingOutput/{file_prefix}_embeddings_{image_file_name}.csv", index=False)
 
+
 # Define the transforms
-transforms = Compose([
-    LoadImage(image_only=True),
-    AddChannel(),
-    ScaleIntensity(),
-    ToTensor()
-])
+transforms = Compose([LoadImage(image_only=True), AddChannel(), ScaleIntensity(), ToTensor()])
+
 
 def collate_fn(batch):
     # Filter out items that are not dictionaries (if any)
     batch = [item for item in batch if isinstance(item, dict)]
 
-    return {'image': torch.stack([item['image'] for item in batch]),
-            'file': [item['file'] for item in batch]}
+    return {"image": torch.stack([item["image"] for item in batch]), "file": [item["file"] for item in batch]}
+
 
 class CTImagesDataset(Dataset):
     """Dataset for Computed Tomography (CT) Images."""
@@ -1597,15 +1597,15 @@ class CTImagesDataset(Dataset):
         if torch.is_tensor(idx):
             idx = idx.tolist()
 
-    # Load CT image
+        # Load CT image
         img_name = self.image_files[idx]
         image = self.load_ct_image(img_name)
 
-    # Apply transformations
+        # Apply transformations
         if self.transform:
             image = self.transform(image)
 
-        sample = {'image': image, 'file': img_name}
+        sample = {"image": image, "file": img_name}
 
         return sample
 
@@ -1613,69 +1613,3 @@ class CTImagesDataset(Dataset):
         # Load CT image using MONAI transforms
         image = Compose([LoadImage(image_only=True), AddChannel(), ScaleIntensity(), ToTensor()])(img_path)
         return image
-
-if __name__ == '__main__':
-
-
-    # Step 1 - Make the data loader
-    ct_data_loader = None
-    if 0:
-        imageFileName="Both" #"Primary"
-
-        # Define the data loaders
-        # both_image_files = glob.glob("C:\Users\soumyadeep\AutoEncoderCodes\Main\DataProcessing\data\processed-crop"+imageFileName+"/*.nii.gz")
-
-        # Filter the image files to only include CT images
-        # ct_image_files = [file for file in both_image_files if 'CT' in file]
-
-        # ct_dataset = CTImagesDataset(ct_image_files)
-        # ct_data_loader = DataLoader(ct_dataset, batch_size=2, shuffle=False, num_workers=4, collate_fn=collate_fn)
-
-    # Step 2 - Define the model
-    if 1:
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        
-        if 0:
-            encoder = SwinTransformerSkipForSimMIM(
-                num_classes=0, 
-                img_size=(96, 96, 96),
-                # patch_size=(1, 1, 1),
-                patch_size=(16, 16, 16),
-                in_chans=1,  # CT images typically have only one channel
-                # embed_dim=96,
-                embed_dim=48,
-                depths=[2, 2, 6, 2],
-                num_heads=[3, 6, 12, 24],
-                window_size=(7, 7, 7),
-                mlp_ratio=4.0,
-                qkv_bias=True,
-                qk_scale=None,
-                drop_rate=0.0,
-                attn_drop_rate=0.0,
-                drop_path_rate=0.2,
-                norm_layer=torch.nn.LayerNorm,
-                patch_norm=False,
-                use_checkpoint=False,
-            ).to(device)
-        elif 1:
-            build_simmim(args)
-        pretrained_weights_path = "C:/Users/soumyadeep/AutoEncoderCodes/EditImage/DAE_SSL_WEIGHTS/ckpt_best.pth"
-        state_dict_pretrained           = torch.load(pretrained_weights_path)
-        state_dict_encoder              = encoder.state_dict()
-        state_dict_encoder_crosschecked = {k: v for k, v in state_dict_pretrained['model'].items() if k in state_dict_encoder}
-        state_dict_notpresentinencoder  = {k: v for k, v in state_dict_pretrained.items() if k not in state_dict_encoder}
-        pdb.set_trace()
-        for name, param in state_dict_pretrained['model'].items(): print(' - [Pretrained] Weights:', name, param.shape)
-        for name, param in state_dict_encoder.items(): print(' - [Encoder] Weights:', name, param.shape)
-        for name, param in state_dict_encoder_crosschecked.items(): print(' - [Not encoder] Weights:', name, param.shape)
-
-    if len(state_dict_encoder_crosschecked):
-        state_dict_encoder.update(state_dict_encoder_crosschecked)
-        encoder.load_state_dict(state_dict_encoder)
-
-        # Generate and save embeddings for CT images
-        if ct_data_loader is not None:
-            generate_and_save_embeddings(ct_data_loader, "ct", imageFileName, encoder, device)
-    else:
-        print ("No state dict found")
-        pdb.set_trace()

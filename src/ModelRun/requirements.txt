@@ -6,3 +6,9 @@ yacs
 einops
 tensorboardX
 monai==0.8.0
+SimpleITK
+numpy
+pandas
+matplotlib
+scikit-learn
+tqdm

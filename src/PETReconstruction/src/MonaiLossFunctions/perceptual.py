@@ -17,7 +17,8 @@ from lpips import LPIPS
 from torchvision.models import ResNet50_Weights, resnet50
 from torchvision.models.feature_extraction import create_feature_extractor
 
-device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 
 class PerceptualLoss(nn.Module):
     """
@@ -139,7 +140,7 @@ class PerceptualLoss(nn.Module):
         """
         if target.shape != input.shape:
             raise ValueError(f"ground truth has differing shape ({target.shape}) from input ({input.shape})")
-        
+
         input = input.to(device)  # Add .to(device) here
         target = target.to(device)  # Add .to(device) here
 

@@ -1,5 +1,3 @@
-import math
-import pdb
 from functools import lru_cache, reduce
 from operator import mul
 
@@ -8,23 +6,20 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.utils.checkpoint as checkpoint
 from einops import rearrange
 from timm.models.layers import DropPath, trunc_normal_
 
 from monai.networks.blocks import UnetBasicBlock
-from torch.utils.data import DataLoader
 from monai.transforms import Compose, LoadImage, AddChannel, ScaleIntensity, ToTensor
 from monai.data import Dataset
-from monai.losses import DiceLoss
-from monai.inferers import sliding_window_inference
-from monai.optimizers import Novograd
-from monai.transforms import AsDiscreted, EnsureTyped
 import os
 import pandas as pd
-import glob
 
 import warnings
-warnings.filterwarnings('ignore')
+
+warnings.filterwarnings("ignore")
+
 
 class Mlp(nn.Module):
     """Multilayer perceptron."""
@@ -657,7 +652,7 @@ class SwinTransformer3D(nn.Module):
                 self.layers4.append(layer)
 
         self.num_features = int(embed_dim * 2 ** (self.num_layers - 1))  # 384 = 48 * (2**3)
-        
+
         # add a norm layer for each output
         self.norm = norm_layer(2 * self.num_features)
         self.avgpool = nn.AdaptiveAvgPool1d(1)
@@ -716,39 +711,40 @@ class SwinTransformer3D(nn.Module):
         flops += self.num_features * self.num_classes
         return flops
 
-#if __name__ == '__main__':
-    # model = SwinTransformer3D(
-    #     num_classes=0,
-    #     # img_size=(96, 96, 96),
-    #     img_size=(128, 128, 128),
-    #     patch_size=(1, 1, 1),
-    #     in_chans=4,
-    #     embed_dim=96,
-    #     depths=[2, 2, 6, 2],
-    #     num_heads=[3, 6, 12, 24],
-    #     window_size=(7, 7, 7),
-    #     mlp_ratio=4.0,
-    #     qkv_bias=True,
-    #     qk_scale=None,
-    #     drop_rate=0.0,
-    #     attn_drop_rate=0.0,
-    #     drop_path_rate=0.2,
-    #     norm_layer=nn.LayerNorm,
-    #     patch_norm=False,
-    #     use_checkpoint=False,
-    # )
-    # pretrained_weights_path = "C:/Users/soumyadeep/Downloads/TestAutoEncoder/_models/DAE_2023_RELEASE/DAE_SSL_WEIGHTS/ckpt_best.pth"
-    # state_dict = torch.load(pretrained_weights_path)
-    # model_dict = model.state_dict()
-    # state_dict = {k: v for k, v in state_dict.items() if k in model_dict}
-    # model_dict.update(state_dict)
-    # model.load_state_dict(model_dict)
 
-    # random_input = torch.randn((1, 4, 128, 128, 128))
-    # output = model(random_input)
-    # print(output.shape)
+# if __name__ == '__main__':
+# model = SwinTransformer3D(
+#     num_classes=0,
+#     # img_size=(96, 96, 96),
+#     img_size=(128, 128, 128),
+#     patch_size=(1, 1, 1),
+#     in_chans=4,
+#     embed_dim=96,
+#     depths=[2, 2, 6, 2],
+#     num_heads=[3, 6, 12, 24],
+#     window_size=(7, 7, 7),
+#     mlp_ratio=4.0,
+#     qkv_bias=True,
+#     qk_scale=None,
+#     drop_rate=0.0,
+#     attn_drop_rate=0.0,
+#     drop_path_rate=0.2,
+#     norm_layer=nn.LayerNorm,
+#     patch_norm=False,
+#     use_checkpoint=False,
+# )
+# pretrained_weights_path = "C:/Users/soumyadeep/Downloads/TestAutoEncoder/_models/DAE_2023_RELEASE/DAE_SSL_WEIGHTS/ckpt_best.pth"
+# state_dict = torch.load(pretrained_weights_path)
+# model_dict = model.state_dict()
+# state_dict = {k: v for k, v in state_dict.items() if k in model_dict}
+# model_dict.update(state_dict)
+# model.load_state_dict(model_dict)
 
-#def custom_collate(batch):
+# random_input = torch.randn((1, 4, 128, 128, 128))
+# output = model(random_input)
+# print(output.shape)
+
+# def custom_collate(batch):
 #    data = [item[0] for item in batch if isinstance(item, list) and len(item) > 0]
 #    target = [item[1] for item in batch if isinstance(item, list) and len(item) > 0]
 #    target = torch.LongTensor(target)
@@ -756,15 +752,16 @@ class SwinTransformer3D(nn.Module):
 # BATCH_SIZE = 2
 # dim = (96, 96, 96)
 
+
 # Function to generate and save embeddings
 def generate_and_save_embeddingsOld(data_loader, file_prefix, image_file_name, model, device=None):
     model.eval()
     with torch.no_grad():
         for i, batch in enumerate(data_loader):
             # Send the batch to the device
-            print(batch['file'])  # Assuming you want to print the file names
+            print(batch["file"])  # Assuming you want to print the file names
 
-            images = batch['image'].to(device)  # Access 'image' key directly
+            images = batch["image"].to(device)  # Access 'image' key directly
 
             # Pass the batch through the model to generate embeddings
             embeddings = model(images)
@@ -773,13 +770,14 @@ def generate_and_save_embeddingsOld(data_loader, file_prefix, image_file_name, m
             embeddings_df = pd.DataFrame(embeddings.cpu().detach().numpy())
 
             # Get the file numbers
-            file_numbers = [os.path.basename(item).split('_')[-1] for item in batch['file']]
+            file_numbers = [os.path.basename(item).split("_")[-1] for item in batch["file"]]
 
             # Insert the file numbers at the beginning of the DataFrame
-            embeddings_df.insert(0, 'file_number', file_numbers)
+            embeddings_df.insert(0, "file_number", file_numbers)
 
             # Save the DataFrame as a CSV file
             embeddings_df.to_csv(f"EmbeddingOutput/{file_prefix}_embeddings_{i}_{image_file_name}.csv", index=False)
+
 
 def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, model, device=None):
     model.eval()
@@ -789,9 +787,9 @@ def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, mode
     with torch.no_grad():
         for i, batch in enumerate(data_loader):
             # Send the batch to the device
-            #print(batch['file'])  # Assuming you want to print the file names
+            # print(batch['file'])  # Assuming you want to print the file names
 
-            images = batch['image'].to(device)  # Access 'image' key directly
+            images = batch["image"].to(device)  # Access 'image' key directly
 
             # Pass the batch through the model to generate embeddings
             embeddings = model(images)
@@ -800,7 +798,7 @@ def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, mode
             embeddings_df = pd.DataFrame(embeddings.cpu().detach().numpy())
 
             # Get the file numbers (extract base names without extension)
-            file_numbers = [os.path.splitext(os.path.basename(item))[0] for item in batch['file']]
+            file_numbers = [os.path.splitext(os.path.basename(item))[0] for item in batch["file"]]
 
             # Append the file numbers and embeddings to the lists
             all_file_numbers.extend(file_numbers)
@@ -810,27 +808,21 @@ def generate_and_save_embeddings(data_loader, file_prefix, image_file_name, mode
     result_df = pd.concat(all_embeddings, axis=0, ignore_index=True)
 
     # Insert the file numbers at the beginning of the DataFrame
-    result_df.insert(0, 'file_number', all_file_numbers)
+    result_df.insert(0, "file_number", all_file_numbers)
 
     # Save the combined DataFrame as a CSV file
     result_df.to_csv(f"EmbeddingOutput/{file_prefix}_embeddings_{image_file_name}.csv", index=False)
 
 
 # Define the transforms
-transforms = Compose([
-    LoadImage(image_only=True),
-    AddChannel(),
-    ScaleIntensity(),
-    ToTensor()
-])
+transforms = Compose([LoadImage(image_only=True), AddChannel(), ScaleIntensity(), ToTensor()])
+
 
 def collate_fn(batch):
     # Filter out items that are not dictionaries (if any)
     batch = [item for item in batch if isinstance(item, dict)]
 
-    return {'image': torch.stack([item['image'] for item in batch]),
-            'file': [item['file'] for item in batch]}
-
+    return {"image": torch.stack([item["image"] for item in batch]), "file": [item["file"] for item in batch]}
 
 
 class CTImagesDataset(Dataset):
@@ -853,15 +845,15 @@ class CTImagesDataset(Dataset):
         if torch.is_tensor(idx):
             idx = idx.tolist()
 
-    # Load CT image
+        # Load CT image
         img_name = self.image_files[idx]
         image = self.load_ct_image(img_name)
 
-    # Apply transformations
+        # Apply transformations
         if self.transform:
             image = self.transform(image)
 
-        sample = {'image': image, 'file': img_name}
+        sample = {"image": image, "file": img_name}
 
         return sample
 
@@ -869,52 +861,3 @@ class CTImagesDataset(Dataset):
         # Load CT image using MONAI transforms
         image = Compose([LoadImage(image_only=True), AddChannel(), ScaleIntensity(), ToTensor()])(img_path)
         return image
-
-if __name__ == '__main__':
-
-    imageFileName="Both" #"Primary"
-
-    # Define the data loaders
-    both_image_files = glob.glob("C:/Users/soumyadeep/AutoEncoderCodes/EditImage/data/RescaledImages/CroppedImages/CroppedImages"+imageFileName+"/*.nii.gz")
-
-    # Filter the image files to only include CT images
-    ct_image_files = [file for file in both_image_files if 'CT' in file]
-
-    ct_dataset = CTImagesDataset(ct_image_files)
-    ct_data_loader = DataLoader(ct_dataset, batch_size=2, shuffle=False, num_workers=4, collate_fn=collate_fn)
-
-    # Define the model
-# Define the model
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = SwinTransformer3D(
-        num_classes=0, 
-        img_size=(96, 96, 96),
-        patch_size=(1, 1, 1),
-        in_chans=1,  # CT images typically have only one channel
-        embed_dim=96,
-        depths=[2, 2, 6, 2],
-        num_heads=[3, 6, 12, 24],
-        window_size=(7, 7, 7),
-        mlp_ratio=4.0,
-        qkv_bias=True,
-        qk_scale=None,
-        drop_rate=0.0,
-        attn_drop_rate=0.0,
-        drop_path_rate=0.2,
-        norm_layer=torch.nn.LayerNorm,
-        patch_norm=False,
-        use_checkpoint=False,
-    ).to(device)
-    pretrained_weights_path = "C:/Users/soumyadeep/AutoEncoderCodes/EditImage/DAE_SSL_WEIGHTS/ckpt_best.pth"
-    state_dict = torch.load(pretrained_weights_path)
-    model_dict = model.state_dict()
-    state_dict = {k: v for k, v in state_dict.items() if k in model_dict}
-    if len(state_dict):
-        model_dict.update(state_dict)
-        model.load_state_dict(model_dict)
-
-        # Generate and save embeddings for CT images
-        generate_and_save_embeddings(ct_data_loader, "ct", imageFileName, model, device)
-    else:
-        print ("No state dict found")
-        pdb.set_trace()

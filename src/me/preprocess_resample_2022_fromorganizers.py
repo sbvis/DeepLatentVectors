@@ -3,63 +3,60 @@ https://github.com/voreille/hecktor/blob/master/src/resampling/resample_2022.py
 """
 
 from pathlib import Path
-from multiprocessing import Pool
+import os
 import logging
 
 import click
 import tqdm
-import pandas as pd
 import numpy as np
 import SimpleITK as sitk
 
-PATH_BASE = Path('L:\\', 'IMREG', 'data', 'Hecktor2022', 'hecktor2022')
-path_input_images = Path(PATH_BASE,  "imagesTr")
-path_input_labels = Path(PATH_BASE,  "labelsTr")
+PATH_BASE = Path(
+    os.environ.get(
+        "HECKTOR_DATA_DIR",
+        Path(__file__).resolve().parents[2] / "_data" / "hecktor2022",
+    )
+)
+path_input_images = Path(PATH_BASE, "imagesTr")
+path_input_labels = Path(PATH_BASE, "labelsTr")
 path_output_images = Path(PATH_BASE, "data_resampled")
 path_output_labels = Path(PATH_BASE, "data_resampled")
 
 
 @click.command()
-@click.argument('input_image_folder',
-                type=click.Path(exists=True),
-                default=path_input_images)
-@click.argument('input_label_folder',
-                type=click.Path(exists=True),
-                default=path_input_labels)
-@click.argument('output_image_folder', default=path_output_images)
-@click.argument('output_label_folder', default=path_output_labels)
-@click.option('--cores',
-              type=click.INT,
-              default=12,
-              help='The number of workers for parallelization.')
-@click.option('--resampling',
-              type=click.FLOAT,
-              nargs=3,
-            #   default=(2, 2, 2),
-                default=(1.5, 1.5, 1.5),
-              help='Expect 3 positive floats describing the output '
-              'resolution of the resampling. To avoid resampling '
-              'on one or more dimension a value of -1 can be fed '
-              'e.g. --resampling 1.0 1.0 -1 will resample the x '
-              'and y axis at 1 mm/px and left the z axis untouched.')
+@click.argument("input_image_folder", type=click.Path(exists=True), default=path_input_images)
+@click.argument("input_label_folder", type=click.Path(exists=True), default=path_input_labels)
+@click.argument("output_image_folder", default=path_output_images)
+@click.argument("output_label_folder", default=path_output_labels)
+@click.option("--cores", type=click.INT, default=12, help="The number of workers for parallelization.")
+@click.option(
+    "--resampling",
+    type=click.FLOAT,
+    nargs=3,
+    #   default=(2, 2, 2),
+    default=(1.5, 1.5, 1.5),
+    help="Expect 3 positive floats describing the output "
+    "resolution of the resampling. To avoid resampling "
+    "on one or more dimension a value of -1 can be fed "
+    "e.g. --resampling 1.0 1.0 -1 will resample the x "
+    "and y axis at 1 mm/px and left the z axis untouched.",
+)
+def main(input_image_folder, input_label_folder, output_image_folder, output_label_folder, cores, resampling):
+    """This command line interface allows to resample NIFTI files within
+    the maximal bounding box covered by the field of view of both modalites
+    (PT and CT). The images are
+    resampled with spline interpolation
+    of degree 3 and the segmentation are resampled
+    by nearest neighbor interpolation.
 
-def main(input_image_folder, input_label_folder, output_image_folder,
-         output_label_folder, cores, resampling):
-    """ This command line interface allows to resample NIFTI files within 
-        the maximal bounding box covered by the field of view of both modalites 
-        (PT and CT). The images are
-        resampled with spline interpolation
-        of degree 3 and the segmentation are resampled
-        by nearest neighbor interpolation.
-
-        INPUT_IMAGE_FOLDER is the path of the folder containing PT and CT images.
-        INPUT_LABEL_FOLDER is the path of the folder containing the labels.
-        OUTPUT_IMAGE_FOLDER is the path of the folder where to store the resampled PT and CT images.
-        OUTPUT_LABEL_FOLDER is the path of the folder where to store the resampled labels.
-        bounding boxes of each patient.
+    INPUT_IMAGE_FOLDER is the path of the folder containing PT and CT images.
+    INPUT_LABEL_FOLDER is the path of the folder containing the labels.
+    OUTPUT_IMAGE_FOLDER is the path of the folder where to store the resampled PT and CT images.
+    OUTPUT_LABEL_FOLDER is the path of the folder where to store the resampled labels.
+    bounding boxes of each patient.
     """
     logger = logging.getLogger(__name__)
-    logger.info('Resampling')
+    logger.info("Resampling")
 
     input_image_folder = Path(input_image_folder).resolve()
     input_label_folder = Path(input_label_folder).resolve()
@@ -68,11 +65,9 @@ def main(input_image_folder, input_label_folder, output_image_folder,
 
     output_image_folder.mkdir(exist_ok=True)
     output_label_folder.mkdir(exist_ok=True)
-    print('resampling is {}'.format(str(resampling)))
+    print("resampling is {}".format(str(resampling)))
 
-    patient_list = [
-        f.name.split("__")[0] for f in input_image_folder.rglob("*_CT*")
-    ]
+    patient_list = [f.name.split("__")[0] for f in input_image_folder.rglob("*_CT*")]
     if len(patient_list) == 0:
         raise ValueError("No patient found in the input folder")
 
@@ -81,12 +76,9 @@ def main(input_image_folder, input_label_folder, output_image_folder,
     resampler.SetOutputSpacing(resampling)
 
     def resample_one_patient(p):
-        ct = sitk.ReadImage(
-            str([f for f in input_image_folder.rglob(p + "__CT*")][0]))
-        pt = sitk.ReadImage(
-            str([f for f in input_image_folder.rglob(p + "__PT*")][0]))
-        labels = [(sitk.ReadImage(str(f)), f.name)
-                  for f in input_label_folder.glob(p + "*")]
+        ct = sitk.ReadImage(str([f for f in input_image_folder.rglob(p + "__CT*")][0]))
+        pt = sitk.ReadImage(str([f for f in input_image_folder.rglob(p + "__PT*")][0]))
+        labels = [(sitk.ReadImage(str(f)), f.name) for f in input_label_folder.glob(p + "*")]
         bb = get_bouding_boxes(ct, pt)
         size = np.round((bb[3:] - bb[:3]) / resampling).astype(int)
         resampler.SetOutputOrigin(bb[:3])
@@ -119,10 +111,8 @@ def get_bouding_boxes(ct, pt):
     ct_origin = np.array(ct.GetOrigin())
     pt_origin = np.array(pt.GetOrigin())
 
-    ct_position_max = ct_origin + np.array(ct.GetSize()) * np.array(
-        ct.GetSpacing())
-    pt_position_max = pt_origin + np.array(pt.GetSize()) * np.array(
-        pt.GetSpacing())
+    ct_position_max = ct_origin + np.array(ct.GetSize()) * np.array(ct.GetSpacing())
+    pt_position_max = pt_origin + np.array(pt.GetSize()) * np.array(pt.GetSpacing())
     return np.concatenate(
         [
             np.maximum(ct_origin, pt_origin),
@@ -132,11 +122,9 @@ def get_bouding_boxes(ct, pt):
     )
 
 
-if __name__ == '__main__':
-    log_fmt = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+if __name__ == "__main__":
+    log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)
     logging.captureWarnings(True)
 
-    import pdb
-    pdb.set_trace()
     main()

@@ -1,0 +1,13 @@
+# Hecktor preprocessing and inference environment. Install matching PyTorch and
+# torchvision builds separately for the local CPU/CUDA setup.
+numpy
+pandas
+scipy
+SimpleITK
+tqdm
+matplotlib
+scikit-learn
+click
+einops
+monai==1.2.0
+timm==0.4.12

@@ -1,5 +1,3 @@
-import math
-import pdb
 from functools import lru_cache, reduce
 from operator import mul
 
@@ -604,7 +602,7 @@ class SwinTransformer3D(nn.Module):
                 self.layers4.append(layer)
 
         self.num_features = int(embed_dim * 2 ** (self.num_layers - 1))  # 384 = 48 * (2**3)
-        
+
         # add a norm layer for each output
         self.norm = norm_layer(2 * self.num_features)
         self.avgpool = nn.AdaptiveAvgPool1d(1)

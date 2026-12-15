@@ -5,16 +5,16 @@ import numpy as np
 import SimpleITK as sitk
 import shutil
 
-output_folder = 'RescaledImages'
-input_folder_labels = 'E:/AutoEncodersDatasets/Hecktor2022/hecktor2022/labelsTr/'
-input_folder = 'E:/AutoEncodersDatasets/Hecktor2022/hecktor2022/imagesTr/'
-filenameStart = ['CHUM', 'CHUP', 'CHUS', 'CHUV', 'MDA', 'HGJ', 'HMR']
+output_folder = "RescaledImages"
+input_folder_labels = "E:/AutoEncodersDatasets/Hecktor2022/hecktor2022/labelsTr/"
+input_folder = "E:/AutoEncodersDatasets/Hecktor2022/hecktor2022/imagesTr/"
+filenameStart = ["CHUM", "CHUP", "CHUS", "CHUV", "MDA", "HGJ", "HMR"]
 
 ctSpacings = {clinicName: [] for clinicName in filenameStart}
 DEBUG = True
 
 for name in filenameStart:
-    print (' - Clinic: ', name)
+    print(" - Clinic: ", name)
     data_folder_input = input_folder
     data_folder_input_labels = input_folder_labels
     data_folder_output = output_folder
@@ -24,23 +24,22 @@ for name in filenameStart:
 
     for num_str in range(1, 600):
         formatted_number = str(num_str).zfill(3)
-        
 
         if num_str > 500:
             continue
-        
+
         ct_file = os.path.join(data_folder_input, f"{name}-{formatted_number}__CT.nii.gz")
         pt_file = os.path.join(data_folder_input, f"{name}-{formatted_number}__PT.nii.gz")
         label_file = os.path.join(data_folder_input_labels, f"{name}-{formatted_number}.nii.gz")
 
         if not all(os.path.exists(file) for file in [ct_file, pt_file, label_file]):
-            #print("CT path:", ct_file)
-            #print("PT path:", pt_file)
-            #print("Label path:", label_file)
-            #print(f"Files not found: CT - {os.path.exists(ct_file)}, PT - {os.path.exists(pt_file)}, Label - {os.path.exists(label_file)}")
+            # print("CT path:", ct_file)
+            # print("PT path:", pt_file)
+            # print("Label path:", label_file)
+            # print(f"Files not found: CT - {os.path.exists(ct_file)}, PT - {os.path.exists(pt_file)}, Label - {os.path.exists(label_file)}")
             continue
-        print(f'  --- {name}-{formatted_number}')
-        
+        print(f"  --- {name}-{formatted_number}")
+
         if DEBUG:
             # Get ctpacing
             reader = sitk.ImageFileReader()
@@ -57,10 +56,9 @@ for name in filenameStart:
             ctSpacings[name].append(ctSpacing)
 
         elif 0:
-
-            #petImg = sitk.ReadImage(pt_file)
+            petImg = sitk.ReadImage(pt_file)
             ctImg = sitk.ReadImage(ct_file)
-            #labelImg = sitk.ReadImage(label_file)
+            labelImg = sitk.ReadImage(label_file)
 
             # Resample PET image
             resample_pet = sitk.ResampleImageFilter()
@@ -85,46 +83,59 @@ for name in filenameStart:
             resampled_label = resample_label.Execute(labelImg)
 
             # Save resampled PET image
-            sitk.WriteImage(resampled_pt, os.path.join(data_folder_output, f'{name}-{formatted_number}_Rescaled_PT.nii.gz'))
+            sitk.WriteImage(
+                resampled_pt, os.path.join(data_folder_output, f"{name}-{formatted_number}_Rescaled_PT.nii.gz")
+            )
 
             # Copy original CT image to the output folder
-            shutil.copy(ct_file, os.path.join(data_folder_output, f'{name}-{formatted_number}_CT.nii.gz'))
+            shutil.copy(ct_file, os.path.join(data_folder_output, f"{name}-{formatted_number}_CT.nii.gz"))
 
             # Save resampled label image
-            sitk.WriteImage(resampled_label, os.path.join(data_folder_output, f'{name}-{formatted_number}_Rescaled_Label.nii.gz'))
+            sitk.WriteImage(
+                resampled_label, os.path.join(data_folder_output, f"{name}-{formatted_number}_Rescaled_Label.nii.gz")
+            )
 
-            print('File:', formatted_number, '- size -->  PET:', resampled_pt.GetSize(), ' || Label:', resampled_label.GetSize(), ' || CT:', ctImg.GetSize())
+            print(
+                "File:",
+                formatted_number,
+                "- size -->  PET:",
+                resampled_pt.GetSize(),
+                " || Label:",
+                resampled_label.GetSize(),
+                " || CT:",
+                ctImg.GetSize(),
+            )
 
 
 if DEBUG:
     try:
         import matplotlib.pyplot as plt
-        f,axarr = plt.subplots(2,4, figsize=(15,7))
+
+        f, axarr = plt.subplots(2, 4, figsize=(15, 7))
         row = 0
         column = 0
         for clinicId, clinicaName in enumerate(ctSpacings):
             zVals = [x[2] for x in ctSpacings[clinicaName]]
-            axarr[row,column].hist([x[0] for x in ctSpacings[clinicaName]], bins=10, label='x', color='r', alpha=0.5)
-            #axarr[row,column].hist([x[1] for x in ctSpacings[clinicaName]], bins=10,label='y', color='g', alpha=0.5)
-            #axarr[row,column].hist([x[2] for x in ctSpacings[clinicaName]], bins=10, label='z', color='b', alpha=0.5)
-            axarr[row,column].set_ylim([0, 120])
-            zUnique = np.unique([round(each,2) for each in np.unique(zVals)])
-            #axarr[row,column].set_title(clinicaName + '\nz=' + str(zUnique))
-            axarr[row,column].set_title(clinicaName)
-            print (clinicId, clinicaName, row, column)
+            axarr[row, column].hist([x[0] for x in ctSpacings[clinicaName]], bins=10, label="x", color="r", alpha=0.5)
+            # axarr[row,column].hist([x[1] for x in ctSpacings[clinicaName]], bins=10,label='y', color='g', alpha=0.5)
+            # axarr[row,column].hist([x[2] for x in ctSpacings[clinicaName]], bins=10, label='z', color='b', alpha=0.5)
+            axarr[row, column].set_ylim([0, 120])
+            zUnique = np.unique([round(each, 2) for each in np.unique(zVals)])
+            # axarr[row,column].set_title(clinicaName + '\nz=' + str(zUnique))
+            axarr[row, column].set_title(clinicaName)
+            print(clinicId, clinicaName, row, column)
             if clinicId == 3:
                 row += 1
                 column = 0
             else:
                 column += 1
 
-        #plt.show()
+        # plt.show()
         plt.tight_layout()
-        plt.savefig('plot/'+name+str(num_str)+'x.png')
+        plt.savefig("plot/" + name + str(num_str) + "x.png")
         plt.show()
         plt.close()
 
-    except:
+    except Exception:
         traceback.print_exc()
         pdb.set_trace()
-

@@ -121,7 +121,7 @@ class AutoEncoder(nn.Module):
         dropout: float = 0.0,
         bias: bool = True,
         adn_ordering: str = "NDA",
-        autoencoder=False
+        autoencoder=False,
     ) -> None:
         super().__init__()
 
@@ -170,35 +170,62 @@ class AutoEncoder(nn.Module):
             s = strides[0]
 
             subblock: nn.Module
-            
+
             if len(channels) > 2:
                 subblock = _create_block(channels[0], channels[0], channels[1:], strides[1:], False)
                 if self.autoencoder:
                     upc = channels[0]
-                else:    # continue recursion down
+                else:  # continue recursion down
                     upc = channels[0] * 2
             else:
                 # the next layer is the bottom so stop recursion, create the bottom layer as the sublock for this layer
-                
+
                 subblock = self._get_bottom_layer(channels[0], channels[1])
                 if self.autoencoder:
                     upc = channels[1]
                 else:
                     upc = channels[0] + channels[1]
-                
-                print (' - [create_block()] channels:', channels, ' || (down) inc:', inc, ' || channels[0]: ', channels[0], ' || (up) upc:', upc, ' || outc:', outc, ' || (subblock):', channels[0], ' --> ', channels[1])
-            
+
+                print(
+                    " - [create_block()] channels:",
+                    channels,
+                    " || (down) inc:",
+                    inc,
+                    " || channels[0]: ",
+                    channels[0],
+                    " || (up) upc:",
+                    upc,
+                    " || outc:",
+                    outc,
+                    " || (subblock):",
+                    channels[0],
+                    " --> ",
+                    channels[1],
+                )
+
             if len(channels) > 2:
-                print (' - [create_block()] channels:', channels, ' || (down) inc:', inc, ' || channels[0]: ', channels[0], ' || (up) upc:', upc, ' || outc:', outc)
+                print(
+                    " - [create_block()] channels:",
+                    channels,
+                    " || (down) inc:",
+                    inc,
+                    " || channels[0]: ",
+                    channels[0],
+                    " || (up) upc:",
+                    upc,
+                    " || outc:",
+                    outc,
+                )
             down = self._get_down_layer(inc, channels[0], s, is_top)  # create layer in downsampling path
             up = self._get_up_layer(upc, outc, s, is_top)  # create layer in upsampling path
-            
 
             return self._get_connection_block(down, up, subblock, channels)
 
         self.model = _create_block(in_channels, out_channels, self.channels, self.strides, True)
 
-    def _get_connection_block(self, down_path: nn.Module, up_path: nn.Module, subblock: nn.Module, channels: nn.Module) -> nn.Module:
+    def _get_connection_block(
+        self, down_path: nn.Module, up_path: nn.Module, subblock: nn.Module, channels: nn.Module
+    ) -> nn.Module:
         """
         Returns the block object defining a layer of the UNet structure including the implementation of the skip
         between encoding (down) and decoding (up) sides of the network.
@@ -279,7 +306,7 @@ class AutoEncoder(nn.Module):
             is_top: True if this is the top block.
         """
         conv: Convolution | nn.Sequential
-        print ('  -----> [get_up_layer()] in_channels:', in_channels, 'out_channels:', out_channels, 'is_top:', is_top)
+        print("  -----> [get_up_layer()] in_channels:", in_channels, "out_channels:", out_channels, "is_top:", is_top)
         conv = Convolution(
             self.dimensions,
             in_channels,
@@ -316,22 +343,40 @@ class AutoEncoder(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         import pdb
+
         pdb.set_trace()
         x = self.model(x)
         return x
 
-if __name__ == "__main__":
 
+if __name__ == "__main__":
     if 1:
-        model = AutoEncoder(autoencoder=False,in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
+        model = AutoEncoder(
+            autoencoder=False,
+            in_channels=1,
+            out_channels=1,
+            spatial_dims=3,
+            channels=[16, 32, 64, 128, 256],
+            strides=[2, 2, 2, 2],
+        )
     elif 0:
-        model = AutoEncoder(autoencoder=True,in_channels=1, out_channels=1, spatial_dims=3, channels=[16, 32, 64, 128, 256], strides=[2, 2, 2, 2])
-    import pdb; pdb.set_trace()
+        model = AutoEncoder(
+            autoencoder=True,
+            in_channels=1,
+            out_channels=1,
+            spatial_dims=3,
+            channels=[16, 32, 64, 128, 256],
+            strides=[2, 2, 2, 2],
+        )
+    import pdb
+
+    pdb.set_trace()
     model = model.cuda()
     import torchsummary
-    print (torchsummary.summary(model, (1, 96, 96, 96)))
+
+    print(torchsummary.summary(model, (1, 96, 96, 96)))
     output = model(torch.randn(1, 1, 96, 96, 96).cuda())
-    print ('\n - output: ', output.shape)
+    print("\n - output: ", output.shape)
 
     # To visualize using netron.app
     # torch.onnx.export(model, torch.randn(1, 1, 96, 96, 96).cuda(), 'autoencoder.onnx', verbose=True, input_names=['input'], output_names=['output']) # pip install onnx
